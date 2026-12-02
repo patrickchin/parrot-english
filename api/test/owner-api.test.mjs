@@ -199,6 +199,26 @@ test('publication copies referenced files server-side and activates catalog last
   assert.ok(state.storage.maximum <= 8);
 });
 
+test('audio scenes publish their reference recording with the pack and require that file', async () => {
+  const state = setup();
+  const files = packageFiles('reading');
+  const manifest = 'scenes/reading/scene.json', audio = 'scenes/reading/reference.m4a';
+  const { video, ...scene } = JSON.parse(files.get(manifest));
+  files.delete('scenes/reading/' + video);
+  files.set(manifest, encode({ ...scene, audio: 'reference.m4a' }));
+  const incomplete = await upload(state, files);
+  const rejected = await state.call('POST', `/uploads/${incomplete}/publish`);
+  assert.equal(rejected.statusCode, 400, rejected.body);
+  assert.match(rejected.value.error, /Missing referenced media file/);
+  files.set(audio, Buffer.from('reference recording fixture'));
+  const complete = await upload(state, files);
+  const result = await state.call('POST', `/uploads/${complete}/publish`);
+  assert.equal(result.statusCode, 200, result.body);
+  const object = state.storage.object(`content/releases/${complete}/packs/pack_reading/${audio}`);
+  assert.equal(object.headers['content-type'], 'audio/mp4');
+  assert.deepEqual(object.bytes, files.get(audio));
+});
+
 test('validation failures never activate missing, unsafe, malformed, duplicate or unavailable content', async () => {
   for (const mutate of [
     (files, state, id) => state.storage.objects.delete(`content/uploads/${id}/files/scenes/alpha/poster.jpg`),

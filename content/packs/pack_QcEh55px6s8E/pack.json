@@ -1,0 +1,676 @@
+{
+  "version": 1,
+  "id": "pack_QcEh55px6s8E",
+  "title": "Poetry",
+  "category": "poetry",
+  "description": "Practice pace and phrasing with recorded English poetry.",
+  "author": "Various",
+  "scenes": [
+    {
+      "id": "scene_ocBsSDDiJ3u6",
+      "slug": "summer",
+      "title": "Shall I Compare Thee to a Summer’s Day?",
+      "english": "Shall I compare thee to a summer’s day?",
+      "note": "William Shakespeare",
+      "source": "https://commons.wikimedia.org/wiki/File:Sonnet18.ogg",
+      "cohort": "older-audience",
+      "level": "advanced",
+      "poster": "scenes/summer/poster-v1.jpg",
+      "manifest": "scenes/summer/scene.json",
+      "tags": [
+        "Poetry",
+        "advanced",
+        "William Shakespeare",
+        "Wrad"
+      ],
+      "quotes": [
+        "Shall I compare thee to a summer’s day?",
+        "",
+        "Thou art more lovely and more temperate.",
+        "",
+        "Rough winds do shake the darling buds of May,",
+        "",
+        "And summer’s lease hath all too short a date.",
+        "",
+        "Sometime too hot the eye of heaven shines,",
+        "",
+        "And often is his gold complexion dimmed,",
+        "",
+        "And every fair from fair sometime declines,",
+        "",
+        "By chance or nature’s changing course untrimmed.",
+        "",
+        "But thy eternal summer shall not fade,",
+        "",
+        "Nor lose possession of that fair thou ow’st,",
+        "",
+        "Nor shall death brag thou wander’st in his shade,",
+        "",
+        "When in eternal lines to time thou grow’st.",
+        "",
+        "So long as men can breathe or eyes can see,",
+        "",
+        "So long lives this, and this gives life to thee.",
+        ""
+      ]
+    },
+    {
+      "id": "scene_pfilBPMWpSwT",
+      "slug": "sonnet43",
+      "title": "How Do I Love Thee?",
+      "english": "How do I love thee? Let me count the ways.",
+      "note": "Elizabeth Barrett Browning",
+      "source": "https://librivox.org/short-poetry-collection-072/",
+      "cohort": "older-audience",
+      "level": "advanced",
+      "poster": "scenes/sonnet43/poster-v1.jpg",
+      "manifest": "scenes/sonnet43/scene.json",
+      "tags": [
+        "Poetry",
+        "advanced",
+        "Elizabeth Barrett Browning",
+        "Stewart Nairn"
+      ],
+      "quotes": [
+        "How do I love thee? Let me count the ways.",
+        "",
+        "I love thee to the depth and breadth and height",
+        "",
+        "My soul can reach, when feeling out of sight",
+        "",
+        "For the ends of being and ideal grace.",
+        "",
+        "I love thee to the level of every day’s",
+        "",
+        "Most quiet need, by sun and candle-light.",
+        "",
+        "I love thee freely, as men strive for right.",
+        "",
+        "I love thee purely, as they turn from praise.",
+        "",
+        "I love thee with the passion put to use",
+        "",
+        "In my old griefs, and with my childhood’s faith.",
+        "",
+        "I love thee with a love I seemed to lose",
+        "",
+        "With my lost saints. I love thee with the breath,",
+        "",
+        "Smiles, tears, of all my life; and, if God choose,",
+        "",
+        "I shall love thee better after death.",
+        ""
+      ]
+    },
+    {
+      "id": "scene_zR9aAvvTLvht",
+      "slug": "ozymandias",
+      "title": "Ozymandias",
+      "english": "I met a traveller from an antique land",
+      "note": "Percy Bysshe Shelley",
+      "source": "https://librivox.org/short-poetry-collection-072/",
+      "cohort": "older-audience",
+      "level": "advanced",
+      "poster": "scenes/ozymandias/poster-v1.jpg",
+      "manifest": "scenes/ozymandias/scene.json",
+      "tags": [
+        "Poetry",
+        "advanced",
+        "Percy Bysshe Shelley",
+        "David Federman"
+      ],
+      "quotes": [
+        "I met a traveller from an antique land",
+        "",
+        "Who said: Two vast and trunkless legs of stone",
+        "",
+        "Stand in the desert. Near them, on the sand,",
+        "",
+        "Half sunk, a shattered visage lies, whose frown,",
+        "",
+        "And wrinkled lip, and sneer of cold command,",
+        "",
+        "Tell that its sculptor well those passions read",
+        "",
+        "Which yet survive, stamped on these lifeless things,",
+        "",
+        "The hand that mocked them and the heart that fed.",
+        "",
+        "And on the pedestal these words appear:",
+        "",
+        "“My name is Ozymandias, King of Kings.",
+        "",
+        "Look on my works, ye Mighty, and despair!”",
+        "",
+        "Nothing beside remains. Round the decay",
+        "",
+        "Of that colossal wreck, boundless and bare,",
+        "",
+        "The lone and level sands stretch far away.",
+        ""
+      ]
+    },
+    {
+      "id": "scene_LSsqs-_pUMyD",
+      "slug": "the-tyger",
+      "title": "The Tyger",
+      "english": "Tyger Tyger, burning bright,",
+      "note": "William Blake",
+      "source": "https://librivox.org/the-tiger-by-william-blake/",
+      "cohort": "older-audience",
+      "level": "advanced",
+      "poster": "scenes/the-tyger/poster-v1.jpg",
+      "manifest": "scenes/the-tyger/scene.json",
+      "tags": [
+        "Poetry",
+        "advanced",
+        "William Blake",
+        "The Tiger",
+        "Romantic poetry",
+        "rhythm",
+        "questions",
+        "Erin K. Sullivan"
+      ],
+      "quotes": [
+        "Tyger Tyger, burning bright,",
+        "",
+        "In the forests of the night;",
+        "",
+        "What immortal hand or eye,",
+        "",
+        "Could frame thy fearful symmetry?",
+        "",
+        "In what distant deeps or skies",
+        "",
+        "Burnt the fire of thine eyes?",
+        "",
+        "On what wings dare he aspire?",
+        "",
+        "What the hand, dare seize the fire?",
+        "",
+        "And what shoulder, and what art,",
+        "",
+        "Could twist the sinews of thy heart?",
+        "",
+        "And when thy heart began to beat,",
+        "",
+        "What dread hand? and what dread feet?",
+        "",
+        "What the hammer? what the chain,",
+        "",
+        "In what furnace was thy brain?",
+        "",
+        "What the anvil? what dread grasp,",
+        "",
+        "Dare its deadly terrors clasp!",
+        "",
+        "When the stars threw down their spears",
+        "",
+        "And water'd heaven with their tears:",
+        "",
+        "Did he smile his work to see?",
+        "",
+        "Did he who made the Lamb make thee?",
+        "",
+        "Tyger Tyger burning bright,",
+        "",
+        "In the forests of the night:",
+        "",
+        "What immortal hand or eye,",
+        "",
+        "Dare frame thy fearful symmetry?",
+        ""
+      ]
+    },
+    {
+      "id": "scene_aLdUSzyqG86L",
+      "slug": "daffodils",
+      "title": "I Wandered Lonely as a Cloud",
+      "english": "I wandered lonely as a cloud",
+      "note": "William Wordsworth",
+      "source": "https://librivox.org/short-poetry-collection-251-by-various/",
+      "cohort": "older-audience",
+      "level": "advanced",
+      "poster": "scenes/daffodils/poster-v1.jpg",
+      "manifest": "scenes/daffodils/scene.json",
+      "tags": [
+        "Poetry",
+        "advanced",
+        "William Wordsworth",
+        "Daffodils",
+        "Romantic poetry",
+        "nature",
+        "Majenko"
+      ],
+      "quotes": [
+        "I wandered lonely as a cloud",
+        "",
+        "That floats on high o'er vales and hills,",
+        "",
+        "When all at once I saw a crowd,",
+        "",
+        "A host of golden daffodils;",
+        "",
+        "Beside the lake, beneath the trees,",
+        "",
+        "Fluttering and dancing in the breeze.",
+        "",
+        "Continuous as the stars that shine",
+        "",
+        "And twinkle on the Milky Way,",
+        "",
+        "They stretched in never-ending line",
+        "",
+        "Along the margin of a bay:",
+        "",
+        "Ten thousand saw I at a glance,",
+        "",
+        "Tossing their heads in sprightly dance.",
+        "",
+        "The waves beside them danced; but they",
+        "",
+        "Out-did the sparkling waves in glee:",
+        "",
+        "A poet could not but be gay,",
+        "",
+        "In such a jocund company:",
+        "",
+        "I gazed—and gazed—but little thought",
+        "",
+        "What wealth the show to me had brought:",
+        "",
+        "For oft, when on my couch I lie",
+        "",
+        "In vacant or in pensive mood,",
+        "",
+        "They flash upon that inward eye",
+        "",
+        "Which is the bliss of solitude;",
+        "",
+        "And then my heart with pleasure fills,",
+        "",
+        "And dances with the daffodils.",
+        ""
+      ]
+    },
+    {
+      "id": "scene_4AJp3JtiloLI",
+      "slug": "hope-is-the-thing-with-feathers",
+      "title": "“Hope” Is the Thing with Feathers",
+      "english": "“Hope” is the thing with feathers",
+      "note": "Emily Dickinson",
+      "source": "https://librivox.org/selected-poems-of-emily-dickinson/",
+      "cohort": "older-audience",
+      "level": "advanced",
+      "poster": "scenes/hope-is-the-thing-with-feathers/poster-v1.jpg",
+      "manifest": "scenes/hope-is-the-thing-with-feathers/scene.json",
+      "tags": [
+        "Poetry",
+        "advanced",
+        "Emily Dickinson",
+        "hope",
+        "metaphor",
+        "bird",
+        "Becky Miller"
+      ],
+      "quotes": [
+        "“Hope” is the thing with feathers",
+        "",
+        "That perches in the soul,",
+        "",
+        "And sings the tune without the words,",
+        "",
+        "And never stops at all,",
+        "",
+        "And sweetest in the gale is heard;",
+        "",
+        "And sore must be the storm",
+        "",
+        "That could abash the little bird",
+        "",
+        "That kept so many warm.",
+        "",
+        "I've heard it in the chillest land,",
+        "",
+        "And on the strangest sea;",
+        "",
+        "Yet, never, in extremity,",
+        "",
+        "It asked a crumb of me.",
+        ""
+      ]
+    }
+  ],
+  "locales": {
+    "en": {
+      "scenes": {
+        "scene_ocBsSDDiJ3u6": {
+          "title": "Shall I Compare Thee to a Summer’s Day?",
+          "licence": "Public domain dedication · Wikimedia Commons",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "Listen for the rise of the opening question. Then try the line again with a different word stressed."
+        },
+        "scene_pfilBPMWpSwT": {
+          "title": "How Do I Love Thee?",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "Listen for the stress in “depth,” “breadth” and “height.” Carry the thought into the next line of the poem."
+        },
+        "scene_zR9aAvvTLvht": {
+          "title": "Ozymandias",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "Give the ruler’s words a commanding voice. After a pause, read “Nothing beside remains” quietly."
+        },
+        "scene_LSsqs-_pUMyD": {
+          "title": "The Tyger",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Keep a steady pulse in the repeated questions and compare the opening “could” with the closing “dare”."
+        },
+        "scene_aLdUSzyqG86L": {
+          "title": "I Wandered Lonely as a Cloud",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Follow the rise and fall of the lines and hear how the rhymes connect the images."
+        },
+        "scene_4AJp3JtiloLI": {
+          "title": "“Hope” Is the Thing with Feathers",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Keep the pauses light and listen to how the bird image carries through the three stanzas."
+        }
+      },
+      "roles": {
+        "role_ocBsSDDiJ3u6": {
+          "name": "William Shakespeare",
+          "hint": ""
+        },
+        "role_pfilBPMWpSwT": {
+          "name": "Elizabeth Barrett Browning",
+          "hint": ""
+        },
+        "role_zR9aAvvTLvht": {
+          "name": "Percy Bysshe Shelley",
+          "hint": ""
+        },
+        "role_tWTBtdjndqsI": {
+          "name": "William Blake",
+          "hint": ""
+        },
+        "role_VgnoPkfYogtl": {
+          "name": "William Wordsworth",
+          "hint": ""
+        },
+        "role_4YZ2H1yF9cjs": {
+          "name": "Emily Dickinson",
+          "hint": ""
+        }
+      }
+    },
+    "es": {
+      "scenes": {
+        "scene_ocBsSDDiJ3u6": {
+          "title": "Shall I Compare Thee to a Summer’s Day?",
+          "licence": "Public domain dedication · Wikimedia Commons",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "Escucha cómo sube la voz en la pregunta inicial. Repite el verso acentuando otra palabra."
+        },
+        "scene_pfilBPMWpSwT": {
+          "title": "How Do I Love Thee?",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "Fíjate en el énfasis de «depth», «breadth» y «height». Sigue leyendo hasta completar la idea en el verso siguiente."
+        },
+        "scene_zR9aAvvTLvht": {
+          "title": "Ozymandias",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "Lee las palabras del rey con autoridad. Tras una pausa, di «Nothing beside remains» en voz baja."
+        },
+        "scene_LSsqs-_pUMyD": {
+          "title": "The Tyger",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Keep a steady pulse in the repeated questions and compare the opening “could” with the closing “dare”."
+        },
+        "scene_aLdUSzyqG86L": {
+          "title": "I Wandered Lonely as a Cloud",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Follow the rise and fall of the lines and hear how the rhymes connect the images."
+        },
+        "scene_4AJp3JtiloLI": {
+          "title": "“Hope” Is the Thing with Feathers",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Keep the pauses light and listen to how the bird image carries through the three stanzas."
+        }
+      },
+      "roles": {
+        "role_ocBsSDDiJ3u6": {
+          "name": "William Shakespeare",
+          "hint": ""
+        },
+        "role_pfilBPMWpSwT": {
+          "name": "Elizabeth Barrett Browning",
+          "hint": ""
+        },
+        "role_zR9aAvvTLvht": {
+          "name": "Percy Bysshe Shelley",
+          "hint": ""
+        },
+        "role_tWTBtdjndqsI": {
+          "name": "William Blake",
+          "hint": ""
+        },
+        "role_VgnoPkfYogtl": {
+          "name": "William Wordsworth",
+          "hint": ""
+        },
+        "role_4YZ2H1yF9cjs": {
+          "name": "Emily Dickinson",
+          "hint": ""
+        }
+      }
+    },
+    "ja": {
+      "scenes": {
+        "scene_ocBsSDDiJ3u6": {
+          "title": "Shall I Compare Thee to a Summer’s Day?",
+          "licence": "Public domain dedication · Wikimedia Commons",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "冒頭の疑問文で声が上がるところを聞き取り、次は別の単語を強調して読んでみましょう。"
+        },
+        "scene_pfilBPMWpSwT": {
+          "title": "How Do I Love Thee?",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "「depth」「breadth」「height」の強調に注目しましょう。文の意味が続くので、次の行まで読み進めます。"
+        },
+        "scene_zR9aAvvTLvht": {
+          "title": "Ozymandias",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "王の言葉を威厳のある声で読みましょう。間を置いて、「Nothing beside remains」を静かに読みます。"
+        },
+        "scene_LSsqs-_pUMyD": {
+          "title": "The Tyger",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Keep a steady pulse in the repeated questions and compare the opening “could” with the closing “dare”."
+        },
+        "scene_aLdUSzyqG86L": {
+          "title": "I Wandered Lonely as a Cloud",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Follow the rise and fall of the lines and hear how the rhymes connect the images."
+        },
+        "scene_4AJp3JtiloLI": {
+          "title": "“Hope” Is the Thing with Feathers",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Keep the pauses light and listen to how the bird image carries through the three stanzas."
+        }
+      },
+      "roles": {
+        "role_ocBsSDDiJ3u6": {
+          "name": "William Shakespeare",
+          "hint": ""
+        },
+        "role_pfilBPMWpSwT": {
+          "name": "Elizabeth Barrett Browning",
+          "hint": ""
+        },
+        "role_zR9aAvvTLvht": {
+          "name": "Percy Bysshe Shelley",
+          "hint": ""
+        },
+        "role_tWTBtdjndqsI": {
+          "name": "William Blake",
+          "hint": ""
+        },
+        "role_VgnoPkfYogtl": {
+          "name": "William Wordsworth",
+          "hint": ""
+        },
+        "role_4YZ2H1yF9cjs": {
+          "name": "Emily Dickinson",
+          "hint": ""
+        }
+      }
+    },
+    "ko": {
+      "scenes": {
+        "scene_ocBsSDDiJ3u6": {
+          "title": "Shall I Compare Thee to a Summer’s Day?",
+          "licence": "Public domain dedication · Wikimedia Commons",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "첫 질문에서 억양이 올라가는 부분을 들어 보세요. 다시 읽을 때는 다른 단어에 강세를 주어 보세요."
+        },
+        "scene_pfilBPMWpSwT": {
+          "title": "How Do I Love Thee?",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "“depth”, “breadth”, “height”에 놓인 강세에 귀 기울여 보세요. 의미가 이어지는 다음 행까지 읽어 보세요."
+        },
+        "scene_zR9aAvvTLvht": {
+          "title": "Ozymandias",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "왕의 말은 위엄 있게 읽어 보세요. 잠시 쉰 후 “Nothing beside remains”는 조용히 읽어 보세요."
+        },
+        "scene_LSsqs-_pUMyD": {
+          "title": "The Tyger",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Keep a steady pulse in the repeated questions and compare the opening “could” with the closing “dare”."
+        },
+        "scene_aLdUSzyqG86L": {
+          "title": "I Wandered Lonely as a Cloud",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Follow the rise and fall of the lines and hear how the rhymes connect the images."
+        },
+        "scene_4AJp3JtiloLI": {
+          "title": "“Hope” Is the Thing with Feathers",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Keep the pauses light and listen to how the bird image carries through the three stanzas."
+        }
+      },
+      "roles": {
+        "role_ocBsSDDiJ3u6": {
+          "name": "William Shakespeare",
+          "hint": ""
+        },
+        "role_pfilBPMWpSwT": {
+          "name": "Elizabeth Barrett Browning",
+          "hint": ""
+        },
+        "role_zR9aAvvTLvht": {
+          "name": "Percy Bysshe Shelley",
+          "hint": ""
+        },
+        "role_tWTBtdjndqsI": {
+          "name": "William Blake",
+          "hint": ""
+        },
+        "role_VgnoPkfYogtl": {
+          "name": "William Wordsworth",
+          "hint": ""
+        },
+        "role_4YZ2H1yF9cjs": {
+          "name": "Emily Dickinson",
+          "hint": ""
+        }
+      }
+    },
+    "zh-CN": {
+      "scenes": {
+        "scene_ocBsSDDiJ3u6": {
+          "title": "Shall I Compare Thee to a Summer’s Day?",
+          "licence": "Public domain dedication · Wikimedia Commons",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "听开头问句的升调，再读一遍，试着把重音放在另一个词上。"
+        },
+        "scene_pfilBPMWpSwT": {
+          "title": "How Do I Love Thee?",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "留意 “depth”、“breadth” 和 “height” 的重音。句意未完，顺势读到下一行。"
+        },
+        "scene_zR9aAvvTLvht": {
+          "title": "Ozymandias",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "用威严的语气读国王的话。停顿片刻，再轻声读出 “Nothing beside remains”。"
+        },
+        "scene_LSsqs-_pUMyD": {
+          "title": "The Tyger",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Keep a steady pulse in the repeated questions and compare the opening “could” with the closing “dare”."
+        },
+        "scene_aLdUSzyqG86L": {
+          "title": "I Wandered Lonely as a Cloud",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Follow the rise and fall of the lines and hear how the rhymes connect the images."
+        },
+        "scene_4AJp3JtiloLI": {
+          "title": "“Hope” Is the Thing with Feathers",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Keep the pauses light and listen to how the bird image carries through the three stanzas."
+        }
+      },
+      "roles": {
+        "role_ocBsSDDiJ3u6": {
+          "name": "William Shakespeare",
+          "hint": ""
+        },
+        "role_pfilBPMWpSwT": {
+          "name": "Elizabeth Barrett Browning",
+          "hint": ""
+        },
+        "role_zR9aAvvTLvht": {
+          "name": "Percy Bysshe Shelley",
+          "hint": ""
+        },
+        "role_tWTBtdjndqsI": {
+          "name": "William Blake",
+          "hint": ""
+        },
+        "role_VgnoPkfYogtl": {
+          "name": "William Wordsworth",
+          "hint": ""
+        },
+        "role_4YZ2H1yF9cjs": {
+          "name": "Emily Dickinson",
+          "hint": ""
+        }
+      }
+    }
+  }
+}

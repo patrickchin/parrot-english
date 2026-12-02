@@ -1,16 +1,16 @@
-import type { Clip, PublishedPack } from './content-pack.ts';
+import { levels, type Level, type Clip, type PublishedPack } from './content-pack.ts';
 
 // Learners browse shows, then scenes. Browse tags are non-exclusive filters:
 // one estimated English level per scene plus any number of topics. Packs stay
 // the publishing unit; authored keyword tags still power search.
-export const levels = ['starter', 'beginner', 'intermediate'] as const;
-export type Level = typeof levels[number];
+export { levels, type Level };
 
 /**
  * Estimated from average words per spoken line, which tracks how much a learner
  * must say per turn. A rough guide until levels are authored and reviewed.
  */
-export function sceneLevel(clip: Pick<Clip, 'quotes'>): Level {
+export function sceneLevel(clip: Pick<Clip, 'quotes' | 'level'>): Level {
+  if (clip.level) return clip.level;
   const words = clip.quotes.join(' ').split(/\s+/).filter(Boolean).length / Math.max(1, clip.quotes.length);
   return words <= 2.5 ? 'starter' : words <= 4.5 ? 'beginner' : 'intermediate';
 }
@@ -35,14 +35,14 @@ export function sceneTopics(clip: Pick<Clip, 'tags'>): Topic[] {
   return (Object.entries(topics) as [Topic, readonly string[]][]).filter(([, words]) => words.some(word => keywords.has(word))).map(([topic]) => topic);
 }
 
-export const hasTag = (clip: Pick<Clip, 'tags' | 'quotes'>, tag: BrowseTag) =>
+export const hasTag = (clip: Pick<Clip, 'tags' | 'quotes' | 'level'>, tag: BrowseTag) =>
   (levels as readonly string[]).includes(tag) ? sceneLevel(clip) === tag : sceneTopics(clip).includes(tag as Topic);
 
 const packScenes = (pack: PublishedPack, clips: readonly Clip[]) => clips.filter(clip => clip.packId === pack.id);
 
 /** A collection gathers scenes from several sources; a show comes from one. */
 export function isCollection(pack: PublishedPack, clips: readonly Clip[]) {
-  return new Set(packScenes(pack, clips).map(clip => clip.note)).size > 1;
+  return !!pack.category || new Set(packScenes(pack, clips).map(clip => clip.note)).size > 1;
 }
 
 export type Shelf =

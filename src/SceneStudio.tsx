@@ -141,6 +141,7 @@ export function SceneStudio() {
         return;
       }
       const { base: _base, ...scene } = validateScene(value, '');
+      if ('audio' in scene) throw new Error('The video timeline requires a video scene.');
       load({
         id: id('draft_'), title: scene.title, source: youtubeId(scene.credit.source) ? scene.credit.source : '',
         clipStart: 0, clipEnd: scene.duration, roles: scene.roles.map(({ id, name }) => ({ id, name })),

@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "id": "scene_jeHeh-Md7xcU",
+  "title": "We Choose to Go to the Moon",
+  "description": "Stress “easy” and “hard” to make the contrast audible. Try the same pattern with another pair of adjectives.",
+  "duration": 27.089,
+  "tags": [
+    "Speeches",
+    "advanced",
+    "John F. Kennedy"
+  ],
+  "audio": "reference-v1.m4a",
+  "poster": "poster-v1.jpg",
+  "waveform": "waveform-v1.json",
+  "roles": [
+    {
+      "id": "role_jeHeh-Md7xcU",
+      "name": "John F. Kennedy",
+      "label": "John F. Kennedy",
+      "hint": ""
+    }
+  ],
+  "lines": [
+    {
+      "id": "line_jeHeh-Md7xcU_1",
+      "roleId": "role_jeHeh-Md7xcU",
+      "start": 0,
+      "end": 3.96,
+      "text": "We choose to go to the Moon in this decade and do the other things,",
+      "hint": ""
+    },
+    {
+      "id": "line_jeHeh-Md7xcU_2",
+      "roleId": "role_jeHeh-Md7xcU",
+      "start": 4.38,
+      "end": 6.05,
+      "text": "not because they are easy,",
+      "hint": ""
+    },
+    {
+      "id": "line_jeHeh-Md7xcU_3",
+      "roleId": "role_jeHeh-Md7xcU",
+      "start": 6.42,
+      "end": 7.66,
+      "text": "but because they are hard.",
+      "hint": ""
+    },
+    {
+      "id": "line_jeHeh-Md7xcU_4",
+      "roleId": "role_jeHeh-Md7xcU",
+      "start": 8.76,
+      "end": 15.23,
+      "text": "Because that goal will serve to organize and measure the best of our energies and skills,",
+      "hint": ""
+    },
+    {
+      "id": "line_jeHeh-Md7xcU_5",
+      "roleId": "role_jeHeh-Md7xcU",
+      "start": 15.86,
+      "end": 19.13,
+      "text": "because that challenge is one that we are willing to accept,",
+      "hint": ""
+    },
+    {
+      "id": "line_jeHeh-Md7xcU_6",
+      "roleId": "role_jeHeh-Md7xcU",
+      "start": 19.86,
+      "end": 21.86,
+      "text": "one we are unwilling to postpone,",
+      "hint": ""
+    },
+    {
+      "id": "line_jeHeh-Md7xcU_7",
+      "roleId": "role_jeHeh-Md7xcU",
+      "start": 22.62,
+      "end": 24.32,
+      "text": "and one we intend to win,",
+      "hint": ""
+    },
+    {
+      "id": "line_jeHeh-Md7xcU_8",
+      "roleId": "role_jeHeh-Md7xcU",
+      "start": 24.54,
+      "end": 25.54,
+      "text": "and the others, too.",
+      "hint": ""
+    }
+  ],
+  "credit": {
+    "title": "We Choose to Go to the Moon",
+    "attribution": "John F. Kennedy",
+    "source": "https://www.nasa.gov/historical-sounds/",
+    "licence": "NASA historical recording",
+    "licenceUrl": "https://www.nasa.gov/historical-sounds/",
+    "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped."
+  },
+  "creditLinks": {
+    "transcript": {
+      "name": "Rice University",
+      "url": "https://www.rice.edu/kennedy"
+    },
+    "image": {
+      "name": "Wikimedia Commons",
+      "url": "https://commons.wikimedia.org/wiki/File:Kennedy_at_Rice_University_-_Flickr_-_NASA_on_The_Commons.jpg"
+    }
+  }
+}

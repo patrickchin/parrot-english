@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { asset, type Scene, type Line } from './scene';
+import { asset, type PracticeScene, type Line } from './scene';
 import { waveformStep, type WaveformTimeline } from './waveform';
 import { encodePcmWav } from './pcm-recording';
 import { audibleContextTime, decodeTake, sustainedDrift, waitForAudioClock } from './audio-timing';
@@ -11,10 +11,12 @@ import { mediaSnapshot } from './media-diagnostics';
 export type Take = { blob: Blob; duration: number; start: number; peaks: number[] };
 export type Takes = Record<string, Take>;
 
-export function useDubbing(video: RefObject<HTMLVideoElement | null>, scene: Scene, onTake: (id: string, take: Take) => void) {
+export function useDubbing(video: RefObject<HTMLMediaElement | null>, scene: PracticeScene, onTake: (id: string, take: Take) => void) {
   // WebKit's MediaElementAudioSourceNode misreports the media element clock
   // (WebKit #204228). Keep its native output; Chromium shares one audio graph.
-  const sharedOutput = /(?:Chrome|Chromium)\//.test(navigator.userAgent);
+  // Reference audio can come from archives that only support native streaming.
+  const audioOnly = 'audio' in scene;
+  const sharedOutput = !audioOnly && /(?:Chrome|Chromium)\//.test(navigator.userAgent);
   // Worklet callbacks and rendering share one machine, including before React
   // commits a render. This prevents a second capture lifecycle drifting from it.
   const machine = useRef(idleMedia);
@@ -77,7 +79,7 @@ export function useDubbing(video: RefObject<HTMLVideoElement | null>, scene: Sce
   const finishRecording = useRef<(() => void) | null>(null);
   const backing = useRef<{ controller: AbortController; pending: Promise<AudioBuffer> } | null>(null);
   const loadBacking = useCallback((ctx: AudioContext) => {
-    if (!scene.backing) return;
+    if ('audio' in scene || !scene.backing) return;
     if (!backing.current) {
       const controller = new AbortController();
       const pending = fetch(asset(scene, scene.backing), { signal: controller.signal }).then(async response => {
@@ -198,7 +200,7 @@ export function useDubbing(video: RefObject<HTMLVideoElement | null>, scene: Sce
       }).catch(finish);
     });
   }
-  function playVideo(el: HTMLVideoElement, id: number, options: Parameters<typeof waitForVideo>[3] = {}) {
+  function playVideo(el: HTMLMediaElement, id: number, options: Parameters<typeof waitForVideo>[3] = {}) {
     if (id !== operation.current) throw new DOMException('Cancelled', 'AbortError');
     return waitForVideo(el, 'playing', cancellation.current.signal, {
       progress: true, timeoutMessage: "errors.videoPlayback",
@@ -242,7 +244,7 @@ export function useDubbing(video: RefObject<HTMLVideoElement | null>, scene: Sce
     if (!sharedOutput || el.networkState !== HTMLMediaElement.NETWORK_LOADING) el.load();
   }
 
-  function endOfScene(el: HTMLVideoElement) {
+  function endOfScene(el: HTMLMediaElement) {
     return Number.isFinite(el.duration) ? Math.min(scene.duration, el.duration) : scene.duration;
   }
 
@@ -393,7 +395,7 @@ export function useDubbing(video: RefObject<HTMLVideoElement | null>, scene: Sce
       captured.getAudioTracks().forEach(track => { track.onended = () => {
         if (id === operation.current && (machine.current.phase === 'loading' || machine.current.phase === 'recording')) stop("errors.microphoneDisconnected");
       }; });
-      const el = await readyVideo(window.start, window.start >= line.start);
+      const el = await readyVideo(window.start, audioOnly || window.start >= line.start);
       if (id !== operation.current) return;
       // Acknowledge the first retained PCM frame before releasing the picture.
       await new Promise<void>((resolve, reject) => {
@@ -433,7 +435,7 @@ export function useDubbing(video: RefObject<HTMLVideoElement | null>, scene: Sce
       };
       watch(id, window.end, {
         audio: { context: ctx, position: () => captureStart + ctx.currentTime - captureContextStart, reason: 'capture-drift' },
-        mute: time => time >= line.start && time < line.end,
+        mute: time => audioOnly || (time >= line.start && time < line.end),
         onEnd: finishRecording.current,
       });
     } catch (e) { fail(id, e); }
@@ -477,7 +479,7 @@ export function useDubbing(video: RefObject<HTMLVideoElement | null>, scene: Sce
       const backingBuffer = await backingReady;
       if (id !== operation.current) return;
       advance('BACKING_READY', id);
-      const el = await readyVideo(start, scene.lines.some(l => takes[l.id] && start >= l.start && start < l.end));
+      const el = await readyVideo(start, (audioOnly && !!line) || scene.lines.some(l => takes[l.id] && start >= l.start && start < l.end));
       if (id !== operation.current) return;
       // Wait for real picture startup before scheduling any voice. A healthy
       // native play() can take hundreds of milliseconds after canplay; starting
@@ -492,7 +494,7 @@ export function useDubbing(video: RefObject<HTMLVideoElement | null>, scene: Sce
         // opening voice in time. Rewind and queue its full opening ahead of the
         // speaker, then start the picture when those samples reach the output.
         el.pause();
-        await readyVideo(start, scene.lines.some(l => takes[l.id] && start >= l.start && start < l.end));
+        await readyVideo(start, (audioOnly && !!line) || scene.lines.some(l => takes[l.id] && start >= l.start && start < l.end));
         if (id !== operation.current) return;
         base = ctx.currentTime + 0.06 - start;
       }
@@ -530,7 +532,7 @@ export function useDubbing(video: RefObject<HTMLVideoElement | null>, scene: Sce
       advance('PLAYING', id);
       watch(id, end, {
         audio: { context: ctx, position: () => audibleContextTime(ctx) - base, reason: 'replay-drift' },
-        mute: time => scene.lines.some(line => takes[line.id] && time >= line.start && time < line.end),
+        mute: time => (audioOnly && !!line) || scene.lines.some(line => takes[line.id] && time >= line.start && time < line.end),
       });
     } catch (e) { fail(id, e); }
   }

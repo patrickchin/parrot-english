@@ -32,8 +32,9 @@ not build or deploy the player. Player releases use their separate application
 workflow. `/api/health` reports the last deployed application commit and can lag
 `main` after content-only changes; it does not identify the published content.
 
-Keep source clips and generated media in ignored `content/local-dubbing/` while
-authoring. Published videos, audio, posters, portraits, pack JSON, and waveforms
+Keep working media in ignored `content/local-dubbing/` while authoring. A pack
+can include its reviewed media beside its scene manifests, as the Speeches and
+Poetry packs do. Published videos, audio, posters, portraits, pack JSON, and waveforms
 belong in OSS. Upload media referenced by `mediaBase` before publishing the pack;
 media bytes never belong in the application function bundle.
 

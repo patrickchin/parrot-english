@@ -1,4 +1,20 @@
 {
+  "speaking": {
+    "title": "スピーチと詩",
+    "readAndListen": "読んで聞く · {{publisher}}",
+    "transcript": "スピーチ全文 · {{publisher}}",
+    "passageLabel": "「{{title}}」の本文",
+    "playMyRecitation": "自分の朗読を再生",
+    "practiceComplete": "練習完了",
+    "finishPractice": "練習を終える",
+    "reloadAudio": "音声を再読み込み",
+    "practiceAudioError": "お手本の音声を再生できませんでした。もう一度お試しください。",
+    "practiceHelp": "お手本を一行聞いてから、自分の声を録音して聞き返しましょう。「次へ」で進みます。録音はこの端末に保存されます。",
+    "search": "スピーチや詩を探す",
+    "browseAll": "スピーチと詩を探す",
+    "playOriginal": "お手本の音声を再生",
+    "imageCredit": "画像の出典"
+  },
   "errors": {
     "sceneLoad": "シーンを読み込めませんでした。もう一度お試しください。",
     "sceneLoadFailed": "シーンを読み込めませんでした。",
@@ -403,6 +419,7 @@
     "resultCount_other": "{{count}}件",
     "tagFilter": "レベルやテーマでシーンを絞り込む",
     "levels": {
+      "advanced": "上級",
       "starter": "はじめて",
       "beginner": "初級",
       "intermediate": "中級"

@@ -1,5 +1,5 @@
 import { languages, pathLanguage, type Language } from '../../src/locale';
-import { test as base, expect, type Page, type Locator } from '@playwright/test';
+import { test as base, expect, type Page, type Locator, type Route } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
@@ -8,10 +8,22 @@ import type { Clip, Pack } from '../../src/content-pack';
 import { browseShelves, hasTag, levels, sceneLevel, shelfCount, topics, type BrowseTag, type Level, type Shelf, type Topic } from '../../src/browse';
 
 export const catalogUrl = 'https://parrotbook-media-f6e09412.oss-cn-hongkong.aliyuncs.com/content/catalog.json';
+const mediaTypes: Record<string, string> = { '.mp4': 'video/mp4', '.m4a': 'audio/mp4', '.jpg': 'image/jpeg' };
+function fulfillMedia(route: Route, body: Buffer, contentType: string) {
+  const headers = { 'Access-Control-Allow-Origin': '*', 'Accept-Ranges': 'bytes' };
+  const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range ?? '');
+  if (range) {
+    const start = Number(range[1]), end = Math.min(Number(range[2] || body.length - 1), body.length - 1);
+    return route.fulfill({ status: 206, body: body.subarray(start, end + 1), contentType, headers: { ...headers, 'Content-Range': `bytes ${start}-${end}/${body.length}` } });
+  }
+  return route.fulfill({ body, contentType, headers });
+}
 export async function routeContent(page: Page, sampleScene = false) {
   await page.route('https://parrotbook-media-f6e09412.oss-cn-hongkong.aliyuncs.com/content/**', async route => {
     const relative = new URL(route.request().url()).pathname.slice('/content/'.length);
-    if (!/^[A-Za-z0-9_/-]+\.json$/.test(relative)) return route.abort();
+    if (!/^[A-Za-z0-9_/-]+\.(json|m4a|jpg)$/.test(relative)) return route.abort();
+    const type = mediaTypes[extname(relative)];
+    if (type) return fulfillMedia(route, await readFile(new URL(relative, contentRoot)), type);
     const data = relative === 'catalog.json' ? structuredClone(publishedCatalog) : JSON.parse(await readFile(new URL(relative, contentRoot), 'utf8'));
     for (const pack of sampleScene && relative === 'catalog.json' ? Object.values(data.packData) as Pack[] : []) {
       const clip = pack.scenes.find((clip: { slug: string }) => clip.slug === 'patrick');
@@ -61,14 +73,8 @@ export const test = base.extend<{ sampleScene: boolean }>({
       if (!match) return route.abort();
       const folder = match[1] === 'sintel' ? 'content/media/sintel' : 'content/local-dubbing';
       if (!existsSync(`${folder}/${match[2]}`)) return route.continue();
-      const types: Record<string, string> = { '.mp4': 'video/mp4', '.m4a': 'audio/mp4', '.jpg': 'image/jpeg' };
       const body = await readFile(`${folder}/${match[2]}`);
-      const headers = { 'Access-Control-Allow-Origin': '*', 'Accept-Ranges': 'bytes' };
-      const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range ?? '');
-      if (range) {
-        const start = Number(range[1]), end = Math.min(Number(range[2] || body.length - 1), body.length - 1);
-        await route.fulfill({ status: 206, body: body.subarray(start, end + 1), contentType: types[extname(match[2])], headers: { ...headers, 'Content-Range': `bytes ${start}-${end}/${body.length}` } });
-      } else await route.fulfill({ body, contentType: types[extname(match[2])], headers });
+      await fulfillMedia(route, body, mediaTypes[extname(match[2])]);
     });
     await use(page);
   },

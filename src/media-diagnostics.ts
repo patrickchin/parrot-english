@@ -1,5 +1,5 @@
 // Whitelist playback state only: no media URLs, recording data, or learner text.
-export function mediaSnapshot(video: HTMLVideoElement | null, context: AudioContext | null) {
+export function mediaSnapshot(video: HTMLMediaElement | null, context: AudioContext | null) {
   let output: AudioTimestamp | undefined;
   try { output = context?.getOutputTimestamp(); } catch { /* Diagnostics must not interrupt cleanup. */ }
   return {

@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "id": "scene_zR9aAvvTLvht",
+  "title": "Ozymandias",
+  "description": "Give the ruler’s words a commanding voice. After a pause, read “Nothing beside remains” quietly.",
+  "duration": 82.311,
+  "tags": [
+    "Poetry",
+    "advanced",
+    "Percy Bysshe Shelley",
+    "David Federman"
+  ],
+  "audio": "reference-v1.m4a",
+  "poster": "poster-v1.jpg",
+  "waveform": "waveform-v1.json",
+  "roles": [
+    {
+      "id": "role_zR9aAvvTLvht",
+      "name": "Percy Bysshe Shelley",
+      "label": "Percy Bysshe Shelley",
+      "hint": ""
+    }
+  ],
+  "lines": [
+    {
+      "id": "line_zR9aAvvTLvht_1",
+      "roleId": "role_zR9aAvvTLvht",
+      "start": 13.16,
+      "end": 15.54,
+      "text": "I met a traveller from an antique land",
+      "hint": ""
+    },
+    {
+      "id": "line_zR9aAvvTLvht_2",
+      "roleId": "role_zR9aAvvTLvht",
+      "start": 15.54,
+      "end": 20.36,
+      "text": "Who said: Two vast and trunkless legs of stone",
+      "hint": ""
+    },
+    {
+      "id": "line_zR9aAvvTLvht_3",
+      "roleId": "role_zR9aAvvTLvht",
+      "start": 20.82,
+      "end": 24.86,
+      "text": "Stand in the desert. Near them, on the sand,",
+      "hint": ""
+    },
+    {
+      "id": "line_zR9aAvvTLvht_4",
+      "roleId": "role_zR9aAvvTLvht",
+      "start": 25.38,
+      "end": 30.17,
+      "text": "Half sunk, a shattered visage lies, whose frown,",
+      "hint": ""
+    },
+    {
+      "id": "line_zR9aAvvTLvht_5",
+      "roleId": "role_zR9aAvvTLvht",
+      "start": 30.51,
+      "end": 34.61,
+      "text": "And wrinkled lip, and sneer of cold command,",
+      "hint": ""
+    },
+    {
+      "id": "line_zR9aAvvTLvht_6",
+      "roleId": "role_zR9aAvvTLvht",
+      "start": 35.15,
+      "end": 38.17,
+      "text": "Tell that its sculptor well those passions read",
+      "hint": ""
+    },
+    {
+      "id": "line_zR9aAvvTLvht_7",
+      "roleId": "role_zR9aAvvTLvht",
+      "start": 38.55,
+      "end": 41.97,
+      "text": "Which yet survive, stamped on these lifeless things,",
+      "hint": ""
+    },
+    {
+      "id": "line_zR9aAvvTLvht_8",
+      "roleId": "role_zR9aAvvTLvht",
+      "start": 43.05,
+      "end": 46.17,
+      "text": "The hand that mocked them and the heart that fed.",
+      "hint": ""
+    },
+    {
+      "id": "line_zR9aAvvTLvht_9",
+      "roleId": "role_zR9aAvvTLvht",
+      "start": 47.21,
+      "end": 49.81,
+      "text": "And on the pedestal these words appear:",
+      "hint": ""
+    },
+    {
+      "id": "line_zR9aAvvTLvht_10",
+      "roleId": "role_zR9aAvvTLvht",
+      "start": 51.51,
+      "end": 55.05,
+      "text": "“My name is Ozymandias, King of Kings.",
+      "hint": ""
+    },
+    {
+      "id": "line_zR9aAvvTLvht_11",
+      "roleId": "role_zR9aAvvTLvht",
+      "start": 55.05,
+      "end": 58.02,
+      "text": "Look on my works, ye Mighty, and despair!”",
+      "hint": ""
+    },
+    {
+      "id": "line_zR9aAvvTLvht_12",
+      "roleId": "role_zR9aAvvTLvht",
+      "start": 59.58,
+      "end": 62.92,
+      "text": "Nothing beside remains. Round the decay",
+      "hint": ""
+    },
+    {
+      "id": "line_zR9aAvvTLvht_13",
+      "roleId": "role_zR9aAvvTLvht",
+      "start": 62.92,
+      "end": 66.2,
+      "text": "Of that colossal wreck, boundless and bare,",
+      "hint": ""
+    },
+    {
+      "id": "line_zR9aAvvTLvht_14",
+      "roleId": "role_zR9aAvvTLvht",
+      "start": 67.26,
+      "end": 71.28,
+      "text": "The lone and level sands stretch far away.",
+      "hint": ""
+    }
+  ],
+  "credit": {
+    "title": "Ozymandias",
+    "attribution": "Percy Bysshe Shelley · read by David Federman",
+    "source": "https://librivox.org/short-poetry-collection-072/",
+    "licence": "Public domain in the United States · LibriVox",
+    "licenceUrl": "https://librivox.org/short-poetry-collection-072/",
+    "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped."
+  },
+  "creditLinks": {
+    "alternate": {
+      "name": "Kit Wright · Poetry Archive",
+      "url": "https://poetryarchive.org/poem/ozymandias/"
+    },
+    "image": {
+      "name": "Wikimedia Commons",
+      "url": "https://commons.wikimedia.org/wiki/File:Percy_Bysshe_Shelley_by_Alfred_Clint.jpg"
+    }
+  }
+}
