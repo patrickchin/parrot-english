@@ -110,10 +110,15 @@ test('finished-dub Previous returns to the last line and accepted takes survive 
   await page.evaluate(() => {
     const original = Blob.prototype.arrayBuffer;
     const state = window as unknown as { rejectSave?: () => void; restoreSave: () => void };
+    const pendingReads: (() => void)[] = [];
     state.restoreSave = () => { Blob.prototype.arrayBuffer = original; };
     Blob.prototype.arrayBuffer = function () {
       if (!this.type.startsWith('audio/')) return original.call(this);
-      return new Promise<ArrayBuffer>((_, reject) => { state.rejectSave = () => reject(new DOMException('Full', 'QuotaExceededError')); });
+      return new Promise<ArrayBuffer>((_, reject) => {
+        pendingReads.push(() => reject(new DOMException('Full', 'QuotaExceededError')));
+        // Playback may already be warming this take while autosave reads it.
+        state.rejectSave = () => pendingReads.splice(0).forEach(fail => fail());
+      });
     };
   });
   await page.getByRole('button', { name: 'Record', exact: true }).click();
