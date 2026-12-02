@@ -202,7 +202,8 @@ export function createOwnerApi({ client, bucket = ownerBucket, region = ownerReg
       }
       const mediaBase = scene.mediaBase ?? scene.base;
       if (new URL(mediaBase).origin !== origin) reject(400, 'Media must use the configured OSS origin.');
-      for (const [name, ext] of [[scene.video, 'mp4'], [scene.backing, 'm4a'], [scene.poster, 'jpg'], ...scene.roles.map(role => [role.portrait, 'jpg'])]) {
+      const primary = 'audio' in scene ? [[scene.audio, 'm4a']] : [[scene.video, 'mp4'], [scene.backing, 'm4a']];
+      for (const [name, ext] of [...primary, [scene.poster, 'jpg'], ...scene.roles.map(role => [role.portrait, 'jpg'])]) {
         if (name) media(assetKey(name, mediaBase, ext), ext);
       }
       media(assetKey(summary.poster, packUrl, 'jpg'), 'jpg');

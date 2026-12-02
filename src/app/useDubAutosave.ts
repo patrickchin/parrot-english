@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { LessonState } from '../lesson-state';
 import { newDubId, saveDub, storageError, type RestoredDub } from '../dub-store';
-import type { Scene } from '../scene';
+import type { PracticeScene } from '../scene';
 import { autosaveView, transitionAutosave, type AutosaveState, type DubSnapshot } from '../autosave-state';
 
-export function useDubAutosave(scene: Scene, slug: string, lesson: LessonState, initial: RestoredDub | undefined, source?: Blob) {
+export function useDubAutosave(scene: PracticeScene, slug: string, lesson: LessonState, initial: RestoredDub | undefined, source?: Blob) {
   const [identity, setIdentity] = useState(() => ({ id: initial?.saved.id ?? newDubId(), createdAt: initial?.saved.createdAt ?? Date.now() }));
   const [retry, setRetry] = useState(0);
   const operation = useRef(0);

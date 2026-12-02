@@ -1,12 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPath, useBeforeUnload, useBlocker, useLocation, useNavigate, type BlockerFunction } from 'react-router';
-import { libraryPath, packPath, readRoute, scenePath } from './routes';
+import { libraryPath, packPath, packsPath, readRoute, scenePath, speakingPath } from './routes';
 import { languagePath, type Language } from '../locale';
 import { useContent } from './ContentProvider';
 
 type Page = ReturnType<typeof readRoute>;
 function languageOnly(previous: Page, next: Page) {
-  return previous.language !== next.language && !!next.slug && next.slug === previous.slug && !next.draftId && !!previous.draftId;
+  return previous.page === next.page && previous.language !== next.language && !!next.slug && next.slug === previous.slug && !next.draftId && !!previous.draftId;
 }
 function samePage(previous: Page, next: Page) {
   return next.page === previous.page && next.slug === previous.slug && next.folder === previous.folder && next.packId === previous.packId && next.shareId === previous.shareId &&
@@ -84,9 +84,18 @@ function useNavigationState() {
       const params = new URL(href, window.location.origin).searchParams;
       const targetPack = page.packId ?? (draftId ? clips.find(clip => clip.slug === slug)?.packId : undefined);
       if (slug && targetPack) params.set('pack', targetPack);
-      if (!slug) params.delete('pack');
+      const from = params.get('from');
+      if (!slug) {
+        params.delete('pack');
+        params.delete('from');
+      }
       const search = params.size ? '?' + params : '';
-      void go((slug ? scenePath(slug, draftId, page.language, clips) : page.packId ? packPath(page.packId, page.language) : libraryPath('all', page.language)) + search);
+      const destination = slug ? scenePath(slug, draftId, page.language, clips)
+        : from === 'home' ? languagePath('/', page.language)
+        : from === 'browse' ? packsPath(page.language)
+        : from === 'speaking' ? speakingPath(page.language)
+        : page.packId ? packPath(page.packId, page.language) : libraryPath('all', page.language);
+      void go(destination + search);
     },
     confirm() { if (blocker.state === 'blocked') blocker.proceed(); },
     cancel() { if (blocker.state === 'blocked') blocker.reset(); },

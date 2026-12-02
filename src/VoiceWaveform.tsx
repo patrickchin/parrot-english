@@ -4,11 +4,11 @@ import type { LoadState } from './load-state';
 import type { Scene } from './scene';
 import { drawWaveform, validateWaveform, waveformStep, type ReferenceWaveform, type WaveformRecording, type WaveformTimeline } from './waveform';
 
-export function VoiceWaveform({ scene, start, end, target, timeline, recordings, recording, active, idleTime }: {
-  scene: Scene; start: number; end: number; timeline: RefObject<WaveformTimeline>;
+export function VoiceWaveform({ scene, start, end, target, timeline, recordings, recording, active, idleTime, showReference = true }: {
+  scene: Pick<Scene, 'base' | 'duration' | 'waveform'>; start: number; end: number; timeline: RefObject<WaveformTimeline>;
   target?: { start: number; end: number };
   recordings: WaveformRecording[]; recording: boolean; active: boolean;
-  idleTime?: number;
+  idleTime?: number; showReference?: boolean;
 }) {
   const { t } = useTranslation();
   const [load, setLoad] = useState<LoadState<ReferenceWaveform>>({ status: 'loading' });
@@ -20,6 +20,7 @@ export function VoiceWaveform({ scene, start, end, target, timeline, recordings,
   const playhead = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const abort = new AbortController();
+    if (!showReference) return;
     setLoad({ status: 'loading' });
     if (!scene.waveform) { setLoad({ status: 'error', error: 'waveform.unavailable' }); return; }
     fetch(scene.base + scene.waveform, { signal: abort.signal })
@@ -27,7 +28,7 @@ export function VoiceWaveform({ scene, start, end, target, timeline, recordings,
       .then(data => { const wave = validateWaveform(data); if (Math.abs(wave.duration - scene.duration) > 0.05) throw new Error(); if (!abort.signal.aborted) setLoad({ status: 'ready', value: wave }); })
       .catch(() => { if (!abort.signal.aborted) setLoad({ status: 'error', error: "errors.waveformUnavailable" }); });
     return () => abort.abort();
-  }, [scene]);
+  }, [scene, showReference]);
   useLayoutEffect(() => {
     const original = originalCanvas.current!, recorded = recordedCanvas.current!, cursor = playhead.current!;
     const originalContext = original.getContext('2d')!, recordedContext = recorded.getContext('2d')!;
@@ -86,7 +87,7 @@ export function VoiceWaveform({ scene, start, end, target, timeline, recordings,
   return <section aria-label={t("waveform.voiceWaveformComparison")} className="mx-auto min-w-0 w-full max-w-4xl">
     <div className="voice-comparison">
       <div className="sr-only">
-        <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-0.5 w-4 bg-muted-foreground/80" />{t('player.original')}</span>
+        {showReference && <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-0.5 w-4 bg-muted-foreground/80" />{t('player.original')}</span>}
         <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-0.5 w-4 bg-coral" />{t('waveform.yourVoice')}<span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-danger" style={{ visibility: recording ? 'visible' : 'hidden' }} />{recording && <span className="sr-only">{t('player.recording')}</span>}</span>
       </div>
       <div ref={plot} className="voice-waveform relative overflow-hidden rounded-xl bg-brand/4">
@@ -97,6 +98,6 @@ export function VoiceWaveform({ scene, start, end, target, timeline, recordings,
         <div ref={playhead} role="progressbar" aria-label={t('waveform.dubbingPlayhead')} aria-valuemin={0} aria-valuemax={Number((end - start).toFixed(3))} aria-valuenow={0} className="voice-playhead pointer-events-none absolute inset-y-0 left-0 w-px bg-ink/80"><span className="absolute -left-1 top-0 h-2.5 w-2.5 rotate-45 bg-ink" /></div>
       </div>
     </div>
-    {!reference && <p role="status" className="mt-2 px-3 text-center text-xs text-muted-foreground">{error ? t(error, { defaultValue: t('errors.unexpected') }) : t('waveform.loadingTheOriginalWaveform')}</p>}
+    {showReference && !reference && <p role="status" className="mt-2 px-3 text-center text-xs text-muted-foreground">{error ? t(error, { defaultValue: t('errors.unexpected') }) : t('waveform.loadingTheOriginalWaveform')}</p>}
   </section>;
 }

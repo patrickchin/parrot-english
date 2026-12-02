@@ -1,0 +1,346 @@
+{
+  "version": 1,
+  "id": "pack_YEKHg0kogJgq",
+  "title": "Speeches",
+  "category": "speeches",
+  "description": "Practice rhythm and emphasis with historical speeches.",
+  "author": "Various",
+  "scenes": [
+    {
+      "id": "scene_jeHeh-Md7xcU",
+      "slug": "moon",
+      "title": "We Choose to Go to the Moon",
+      "english": "We choose to go to the Moon in this decade and do the other things,",
+      "note": "John F. Kennedy",
+      "source": "https://www.nasa.gov/historical-sounds/",
+      "cohort": "older-audience",
+      "level": "advanced",
+      "poster": "scenes/moon/poster-v1.jpg",
+      "manifest": "scenes/moon/scene.json",
+      "tags": [
+        "Speeches",
+        "advanced",
+        "John F. Kennedy"
+      ],
+      "quotes": [
+        "We choose to go to the Moon in this decade and do the other things,",
+        "",
+        "not because they are easy,",
+        "",
+        "but because they are hard.",
+        "",
+        "Because that goal will serve to organize and measure the best of our energies and skills,",
+        "",
+        "because that challenge is one that we are willing to accept,",
+        "",
+        "one we are unwilling to postpone,",
+        "",
+        "and one we intend to win,",
+        "",
+        "and the others, too.",
+        ""
+      ]
+    },
+    {
+      "id": "scene_iXAclJ0wp-V4",
+      "slug": "gettysburg",
+      "title": "The Gettysburg Address",
+      "english": "Fourscore and seven years ago",
+      "note": "Abraham Lincoln",
+      "source": "https://commons.wikimedia.org/wiki/File:Gettysburg_by_Britton.ogg",
+      "cohort": "older-audience",
+      "level": "advanced",
+      "poster": "scenes/gettysburg/poster-v1.jpg",
+      "manifest": "scenes/gettysburg/scene.json",
+      "tags": [
+        "Speeches",
+        "advanced",
+        "Abraham Lincoln",
+        "Britton Rea"
+      ],
+      "quotes": [
+        "Fourscore and seven years ago",
+        "",
+        "our fathers brought forth on this continent a new nation,",
+        "",
+        "conceived in liberty, and",
+        "",
+        "dedicated to the proposition that all men are created equal.",
+        "",
+        "Now we are engaged in a great civil war,",
+        "",
+        "testing whether that nation, or any nation so conceived and so dedicated, can long endure.",
+        "",
+        "We are met on a great battlefield of that war.",
+        "",
+        "We have come to dedicate a portion of that field",
+        "",
+        "as a final resting place for those who here gave their lives",
+        "",
+        "that that nation might live.",
+        "",
+        "It is altogether fitting and proper that we should do this.",
+        "",
+        "But, in a larger sense,",
+        "",
+        "we cannot dedicate,",
+        "",
+        "we cannot consecrate,",
+        "",
+        "we cannot hallow this ground.",
+        "",
+        "The brave men, living and dead, who struggled here,",
+        "",
+        "have consecrated it far above our poor power to add or detract.",
+        "",
+        "The world will little note, nor long remember what we say here,",
+        "",
+        "but it can never forget what they did here.",
+        "",
+        "It is for us, the living, rather,",
+        "",
+        "to be dedicated here to the unfinished work",
+        "",
+        "which they who fought here have thus so far nobly advanced.",
+        "",
+        "It is rather for us to be here dedicated to the great task remaining before us,",
+        "",
+        "that from these honored dead we take increased devotion",
+        "",
+        "to that cause for which they gave the last full measure of devotion,",
+        "",
+        "that we here highly resolve that these dead shall not have died in vain,",
+        "",
+        "that this nation, under God, shall have a new birth of freedom,",
+        "",
+        "and that government of the people,",
+        "",
+        "by the people,",
+        "",
+        "for the people,",
+        "",
+        "shall not perish from the earth.",
+        ""
+      ]
+    },
+    {
+      "id": "scene_afRoyBf3b--6",
+      "slug": "infamy",
+      "title": "Day of Infamy",
+      "english": "Yesterday, December 7, 1941,",
+      "note": "Franklin D. Roosevelt",
+      "source": "https://www.archives.gov/education/lessons/day-of-infamy/activities.html",
+      "cohort": "older-audience",
+      "level": "advanced",
+      "poster": "scenes/infamy/poster-v1.jpg",
+      "manifest": "scenes/infamy/scene.json",
+      "tags": [
+        "Speeches",
+        "advanced",
+        "Franklin D. Roosevelt"
+      ],
+      "quotes": [
+        "Yesterday, December 7, 1941,",
+        "",
+        "a date which will live in infamy,",
+        "",
+        "the United States of America",
+        "",
+        "was suddenly and deliberately attacked",
+        "",
+        "by naval and air forces of the Empire of Japan.",
+        "",
+        "The United States was at peace with that nation and,",
+        "",
+        "at the solicitation of Japan,",
+        "",
+        "was still in conversation with its government and its emperor,",
+        "",
+        "looking toward the maintenance of peace in the Pacific.",
+        ""
+      ]
+    }
+  ],
+  "locales": {
+    "en": {
+      "scenes": {
+        "scene_jeHeh-Md7xcU": {
+          "title": "We Choose to Go to the Moon",
+          "licence": "NASA historical recording",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "Stress “easy” and “hard” to make the contrast audible. Try the same pattern with another pair of adjectives."
+        },
+        "scene_iXAclJ0wp-V4": {
+          "title": "The Gettysburg Address",
+          "licence": "Public domain dedication · Wikimedia Commons",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "Give “of,” “by” and “for” a similar beat. Pause briefly before the final phrase."
+        },
+        "scene_afRoyBf3b--6": {
+          "title": "Day of Infamy",
+          "licence": "National Archives historical recording",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "Pause on either side of the aside. “Infamy” means being remembered for something shameful."
+        }
+      },
+      "roles": {
+        "role_jeHeh-Md7xcU": {
+          "name": "John F. Kennedy",
+          "hint": ""
+        },
+        "role_iXAclJ0wp-V4": {
+          "name": "Abraham Lincoln",
+          "hint": ""
+        },
+        "role_afRoyBf3b--6": {
+          "name": "Franklin D. Roosevelt",
+          "hint": ""
+        }
+      }
+    },
+    "es": {
+      "scenes": {
+        "scene_jeHeh-Md7xcU": {
+          "title": "We Choose to Go to the Moon",
+          "licence": "NASA historical recording",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "Acentúa «easy» y «hard» para marcar el contraste. Prueba el mismo patrón con otros dos adjetivos."
+        },
+        "scene_iXAclJ0wp-V4": {
+          "title": "The Gettysburg Address",
+          "licence": "Public domain dedication · Wikimedia Commons",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "Dale un ritmo similar a «of», «by» y «for». Haz una pausa breve antes de la frase final."
+        },
+        "scene_afRoyBf3b--6": {
+          "title": "Day of Infamy",
+          "licence": "National Archives historical recording",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "Haz una pausa antes y después del inciso. «Infamy» significa ser recordado por algo vergonzoso."
+        }
+      },
+      "roles": {
+        "role_jeHeh-Md7xcU": {
+          "name": "John F. Kennedy",
+          "hint": ""
+        },
+        "role_iXAclJ0wp-V4": {
+          "name": "Abraham Lincoln",
+          "hint": ""
+        },
+        "role_afRoyBf3b--6": {
+          "name": "Franklin D. Roosevelt",
+          "hint": ""
+        }
+      }
+    },
+    "ja": {
+      "scenes": {
+        "scene_jeHeh-Md7xcU": {
+          "title": "We Choose to Go to the Moon",
+          "licence": "NASA historical recording",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "「easy」と「hard」を強く読んで対比を際立たせましょう。別の形容詞の組み合わせでも試してください。"
+        },
+        "scene_iXAclJ0wp-V4": {
+          "title": "The Gettysburg Address",
+          "licence": "Public domain dedication · Wikimedia Commons",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "「of」「by」「for」を同じようなリズムで読み、最後の句の前に短い間を置きましょう。"
+        },
+        "scene_afRoyBf3b--6": {
+          "title": "Day of Infamy",
+          "licence": "National Archives historical recording",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "挿入句の前後で少し間を置きましょう。「infamy」は恥ずべき行為で知られる悪名のことです。"
+        }
+      },
+      "roles": {
+        "role_jeHeh-Md7xcU": {
+          "name": "John F. Kennedy",
+          "hint": ""
+        },
+        "role_iXAclJ0wp-V4": {
+          "name": "Abraham Lincoln",
+          "hint": ""
+        },
+        "role_afRoyBf3b--6": {
+          "name": "Franklin D. Roosevelt",
+          "hint": ""
+        }
+      }
+    },
+    "ko": {
+      "scenes": {
+        "scene_jeHeh-Md7xcU": {
+          "title": "We Choose to Go to the Moon",
+          "licence": "NASA historical recording",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "“easy”와 “hard”를 강조해 대조를 살려 보세요. 다른 형용사 두 개로도 같은 방식으로 연습해 보세요."
+        },
+        "scene_iXAclJ0wp-V4": {
+          "title": "The Gettysburg Address",
+          "licence": "Public domain dedication · Wikimedia Commons",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "“of”, “by”, “for”를 비슷한 박자로 읽고, 마지막 구절 앞에서 잠시 쉬어 보세요."
+        },
+        "scene_afRoyBf3b--6": {
+          "title": "Day of Infamy",
+          "licence": "National Archives historical recording",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "삽입구 앞뒤에서 잠시 쉬어 보세요. “Infamy”는 부끄러운 일로 알려져 생긴 악명을 뜻합니다."
+        }
+      },
+      "roles": {
+        "role_jeHeh-Md7xcU": {
+          "name": "John F. Kennedy",
+          "hint": ""
+        },
+        "role_iXAclJ0wp-V4": {
+          "name": "Abraham Lincoln",
+          "hint": ""
+        },
+        "role_afRoyBf3b--6": {
+          "name": "Franklin D. Roosevelt",
+          "hint": ""
+        }
+      }
+    },
+    "zh-CN": {
+      "scenes": {
+        "scene_jeHeh-Md7xcU": {
+          "title": "We Choose to Go to the Moon",
+          "licence": "NASA historical recording",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "重读 “easy” 和 “hard”，突出对比。再换一对形容词，用同样的方式练习。"
+        },
+        "scene_iXAclJ0wp-V4": {
+          "title": "The Gettysburg Address",
+          "licence": "Public domain dedication · Wikimedia Commons",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "用相近的节奏读出 “of”、“by” 和 “for”，在最后一个短语前稍作停顿。"
+        },
+        "scene_afRoyBf3b--6": {
+          "title": "Day of Infamy",
+          "licence": "National Archives historical recording",
+          "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
+          "description": "在插入语前后各停顿一下。“Infamy” 指因可耻之事而留下的恶名。"
+        }
+      },
+      "roles": {
+        "role_jeHeh-Md7xcU": {
+          "name": "John F. Kennedy",
+          "hint": ""
+        },
+        "role_iXAclJ0wp-V4": {
+          "name": "Abraham Lincoln",
+          "hint": ""
+        },
+        "role_afRoyBf3b--6": {
+          "name": "Franklin D. Roosevelt",
+          "hint": ""
+        }
+      }
+    }
+  }
+}

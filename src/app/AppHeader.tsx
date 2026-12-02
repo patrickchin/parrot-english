@@ -6,7 +6,7 @@ import { LanguageSelect } from './LanguageSelect';
 import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { Menu as MenuIcon } from 'lucide-react';
-import { dubsPath, packsPath } from './routes';
+import { dubsPath, packsPath, speakingPath } from './routes';
 import { useSceneNavigation } from './useSceneNavigation';
 import { languagePath } from '../locale';
 
@@ -16,6 +16,7 @@ export function AppHeader({ onHelp, onBack }: { onHelp?: () => void; onBack?: ()
   const navigation = useSceneNavigation();
   const destinations = [
     { page: 'packs', label: "navigation.packs", href: packsPath(language) },
+    { page: 'speaking', label: 'speaking.title', href: speakingPath(language) },
     { page: 'dubs', label: "navigation.dubs", href: dubsPath(language) },
   ];
   function follow(event: MouseEvent<HTMLAnchorElement>, href: string, onFollow?: () => void) {

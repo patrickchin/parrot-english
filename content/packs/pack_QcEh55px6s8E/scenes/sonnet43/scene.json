@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "id": "scene_pfilBPMWpSwT",
+  "title": "How Do I Love Thee?",
+  "description": "Listen for the stress in “depth,” “breadth” and “height.” Carry the thought into the next line of the poem.",
+  "duration": 78.054,
+  "tags": [
+    "Poetry",
+    "advanced",
+    "Elizabeth Barrett Browning",
+    "Stewart Nairn"
+  ],
+  "audio": "reference-v1.m4a",
+  "poster": "poster-v1.jpg",
+  "waveform": "waveform-v1.json",
+  "roles": [
+    {
+      "id": "role_pfilBPMWpSwT",
+      "name": "Elizabeth Barrett Browning",
+      "label": "Elizabeth Barrett Browning",
+      "hint": ""
+    }
+  ],
+  "lines": [
+    {
+      "id": "line_pfilBPMWpSwT_1",
+      "roleId": "role_pfilBPMWpSwT",
+      "start": 13.32,
+      "end": 16.58,
+      "text": "How do I love thee? Let me count the ways.",
+      "hint": ""
+    },
+    {
+      "id": "line_pfilBPMWpSwT_2",
+      "roleId": "role_pfilBPMWpSwT",
+      "start": 18.94,
+      "end": 21.96,
+      "text": "I love thee to the depth and breadth and height",
+      "hint": ""
+    },
+    {
+      "id": "line_pfilBPMWpSwT_3",
+      "roleId": "role_pfilBPMWpSwT",
+      "start": 21.96,
+      "end": 24.54,
+      "text": "My soul can reach, when feeling out of sight",
+      "hint": ""
+    },
+    {
+      "id": "line_pfilBPMWpSwT_4",
+      "roleId": "role_pfilBPMWpSwT",
+      "start": 24.54,
+      "end": 26.63,
+      "text": "For the ends of being and ideal grace.",
+      "hint": ""
+    },
+    {
+      "id": "line_pfilBPMWpSwT_5",
+      "roleId": "role_pfilBPMWpSwT",
+      "start": 28.31,
+      "end": 30.29,
+      "text": "I love thee to the level of every day’s",
+      "hint": ""
+    },
+    {
+      "id": "line_pfilBPMWpSwT_6",
+      "roleId": "role_pfilBPMWpSwT",
+      "start": 30.29,
+      "end": 32.67,
+      "text": "Most quiet need, by sun and candle-light.",
+      "hint": ""
+    },
+    {
+      "id": "line_pfilBPMWpSwT_7",
+      "roleId": "role_pfilBPMWpSwT",
+      "start": 34.83,
+      "end": 37.39,
+      "text": "I love thee freely, as men strive for right.",
+      "hint": ""
+    },
+    {
+      "id": "line_pfilBPMWpSwT_8",
+      "roleId": "role_pfilBPMWpSwT",
+      "start": 38.75,
+      "end": 41.01,
+      "text": "I love thee purely, as they turn from praise.",
+      "hint": ""
+    },
+    {
+      "id": "line_pfilBPMWpSwT_9",
+      "roleId": "role_pfilBPMWpSwT",
+      "start": 42.81,
+      "end": 45.39,
+      "text": "I love thee with the passion put to use",
+      "hint": ""
+    },
+    {
+      "id": "line_pfilBPMWpSwT_10",
+      "roleId": "role_pfilBPMWpSwT",
+      "start": 45.39,
+      "end": 48.11,
+      "text": "In my old griefs, and with my childhood’s faith.",
+      "hint": ""
+    },
+    {
+      "id": "line_pfilBPMWpSwT_11",
+      "roleId": "role_pfilBPMWpSwT",
+      "start": 49.69,
+      "end": 52.15,
+      "text": "I love thee with a love I seemed to lose",
+      "hint": ""
+    },
+    {
+      "id": "line_pfilBPMWpSwT_12",
+      "roleId": "role_pfilBPMWpSwT",
+      "start": 52.15,
+      "end": 55.98,
+      "text": "With my lost saints. I love thee with the breath,",
+      "hint": ""
+    },
+    {
+      "id": "line_pfilBPMWpSwT_13",
+      "roleId": "role_pfilBPMWpSwT",
+      "start": 57.1,
+      "end": 62.72,
+      "text": "Smiles, tears, of all my life; and, if God choose,",
+      "hint": ""
+    },
+    {
+      "id": "line_pfilBPMWpSwT_14",
+      "roleId": "role_pfilBPMWpSwT",
+      "start": 63.99,
+      "end": 66.06,
+      "text": "I shall love thee better after death.",
+      "hint": ""
+    }
+  ],
+  "credit": {
+    "title": "How Do I Love Thee?",
+    "attribution": "Elizabeth Barrett Browning · read by Stewart Nairn",
+    "source": "https://librivox.org/short-poetry-collection-072/",
+    "licence": "Public domain in the United States · LibriVox",
+    "licenceUrl": "https://librivox.org/short-poetry-collection-072/",
+    "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped."
+  },
+  "creditLinks": {
+    "alternate": {
+      "name": "Judi Dench · Poetry Archive",
+      "url": "https://poetryarchive.org/poem/how-do-i-love-thee-sonnet-43/"
+    },
+    "image": {
+      "name": "Wikimedia Commons",
+      "url": "https://commons.wikimedia.org/wiki/File:ElizabethBarrettBrowning.jpg"
+    }
+  }
+}

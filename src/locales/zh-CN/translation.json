@@ -1,4 +1,20 @@
 {
+  "speaking": {
+    "title": "演讲与诗歌",
+    "readAndListen": "阅读与收听 · {{publisher}}",
+    "transcript": "完整讲稿 · {{publisher}}",
+    "passageLabel": "《{{title}}》原文",
+    "playMyRecitation": "播放我的朗诵",
+    "practiceComplete": "练习完成",
+    "finishPractice": "完成练习",
+    "reloadAudio": "重新加载音频",
+    "practiceAudioError": "无法播放原声。请重试。",
+    "practiceHelp": "先听这一句原声，再录下你的朗读并回听。点击“下一步”继续。录音保存在此设备上。",
+    "search": "查找演讲或诗歌",
+    "browseAll": "浏览演讲与诗歌",
+    "playOriginal": "播放原声录音",
+    "imageCredit": "图片来源"
+  },
   "errors": {
     "sceneLoad": "片段没能加载成功，请再试一次。",
     "sceneLoadFailed": "片段加载失败。",
@@ -403,6 +419,7 @@
     "resultCount_other": "{{count}} 个结果",
     "tagFilter": "按难度或主题筛选片段",
     "levels": {
+      "advanced": "高阶",
       "starter": "启蒙",
       "beginner": "初级",
       "intermediate": "中级"

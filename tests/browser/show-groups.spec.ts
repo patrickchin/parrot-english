@@ -13,8 +13,8 @@ const memesShelf = collectionShelves.find(shelf => shelf.pack.id === memesPack.e
 test('home lists every show in one grid, then collections with complete rows and a See all link', async ({ page }, info) => {
   await page.goto('/en/');
   await expect(page.getByRole('heading', { level: 1, name: 'Pick a scene to dub', exact: true })).toBeVisible();
-  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(['Shows', 'Memes']);
-  expect(homeShelves.map(shelf => shelfTitle(shelf, 'en'))).toEqual(['Shows', 'Memes']);
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(['Shows', 'Memes', 'Speeches', 'Poetry']);
+  expect(homeShelves.map(shelf => shelfTitle(shelf, 'en'))).toEqual(['Shows', 'Memes', 'Speeches', 'Poetry']);
   expect(homeShows.length + collectionShelves.length).toBe(packs.length);
   const shows = showsShelf(page);
   await expect(shows.getByRole('link')).toHaveCount(homeShows.length);
@@ -87,7 +87,7 @@ test('home search finds shows by title and scenes by content, without uploader m
   await clear.last().click();
   await expect(search).toHaveValue('');
   await expect(status).toHaveCount(0);
-  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveCount(homeShelves.length);
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveCount(homeShelves.length + 2);
   await search.fill('Shrek');
   await clear.first().click();
   await expect(search).toHaveValue('');
@@ -130,7 +130,7 @@ test('pack and all-scene pages support history, reload, language, scene search a
   await expect(sceneItems(page)).toHaveCount(clips.length);
   await page.goBack(); await expect(page.getByRole('heading', { level: 1, name: '选一个片段来配音', exact: true })).toBeVisible();
   await expect(showsShelf(page, 'zh-CN').getByRole('link')).toHaveCount(homeShows.length);
-  await expect(page.getByRole('button', { name: /^选择片段：/ })).toHaveCount(shelfShown(memesShelf, page));
+  await expect(page.getByRole('region', { name: 'Memes', exact: true }).getByRole('button', { name: /^选择片段：/ })).toHaveCount(shelfShown(memesShelf, page));
   await page.goForward(); await expect(sceneItems(page)).toHaveCount(clips.length);
 });
 

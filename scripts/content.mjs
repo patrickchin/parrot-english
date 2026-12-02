@@ -50,7 +50,8 @@ export async function validateDirectory(root = 'content') {
         const wave = validateWaveform(await readJson(join(sceneFolder, scene.waveform)));
         if (wave.duration !== scene.duration) throw new Error(`Waveform duration does not match: ${path}`);
       }
-      const media = [scene.video, scene.backing, scene.poster, ...scene.roles.map(role => role.portrait)].filter(Boolean);
+      const primary = 'audio' in scene ? [scene.audio] : [scene.video, scene.backing];
+      const media = [...primary, scene.poster, ...scene.roles.map(role => role.portrait)].filter(Boolean);
       if (scene.mediaBase) {
         if (new URL(scene.mediaBase).origin !== new URL(contentBase).origin) throw new Error(`Media must use the content storage origin: ${path}`);
         media.forEach(name => remote.add(storageUrl(name, scene.mediaBase, 'mp4|m4a|jpg')));

@@ -1,7 +1,34 @@
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, normalizePath, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import { relativeContentPath, validateCatalog } from './src/content-pack.ts';
+
+function authoringPreview(): Plugin {
+  const root = new URL('./content/', import.meta.url);
+  return { name: 'authoring-preview', configureServer(server) {
+    server.middlewares.use(async (request, response, next) => {
+      const prefix = '/__content/';
+      if (!request.url?.startsWith(prefix) || (request.method !== 'GET' && request.method !== 'HEAD')) return next();
+      const path = request.url.slice(prefix.length);
+      if (path === 'catalog.json') {
+        try {
+          const read = async (name: string) => JSON.parse(await readFile(new URL(name, root), 'utf8'));
+          const catalog = validateCatalog(await read('catalog.json'));
+          const packData = Object.fromEntries(await Promise.all(catalog.packs.map(async pack => [pack.id, await read(pack.manifest)])));
+          response.setHeader('Content-Type', 'application/json');
+          response.setHeader('Cache-Control', 'no-store');
+          response.end(JSON.stringify({ ...catalog, packData }));
+        } catch (error) { next(error); }
+      } else if (path.startsWith('packs/') && relativeContentPath(path, 'json|mp4|m4a|jpg')) {
+        // Vite's normal file middleware serves range requests for native media.
+        request.url = '/@fs/' + normalizePath(fileURLToPath(new URL(path, root))).replace(/^\//, '');
+        next();
+      } else next();
+    });
+  } };
+}
 
 // Public service endpoints only. Owner authentication stays in the private page.
 function apiConfiguration(): Plugin {
@@ -20,4 +47,4 @@ function apiConfiguration(): Plugin {
   };
   return { name: 'public-api-configuration', configureServer(server) { server.middlewares.use(middleware); }, configurePreviewServer(server) { server.middlewares.use(middleware); } };
 }
-export default defineConfig({ define: { __APP_REVISION__: JSON.stringify(execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()) }, plugins: [react(), apiConfiguration()], resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } } });
+export default defineConfig({ define: { __APP_REVISION__: JSON.stringify(execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()) }, plugins: [react(), apiConfiguration(), authoringPreview()], resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } } });

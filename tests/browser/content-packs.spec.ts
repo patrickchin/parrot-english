@@ -95,15 +95,15 @@ for (const failure of ['an unavailable catalog', 'a malformed inline pack']) tes
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('an empty published catalog keeps categories and a single meaningful heading usable', async ({ page }) => {
+test('an empty published catalog has a single meaningful heading and no scenes', async ({ page }) => {
   await page.route(catalogUrl, route => route.fulfill({ json: { version: 1, packs: [], packData: {} } }));
   await page.goto('/en/');
   await expect(page.getByRole('heading', { level: 1, name: 'Pick a scene to dub', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   await expect(page.getByRole('status')).toHaveText('No collections yet');
+  await expect(page.getByRole('region', { name: 'Poetry', exact: true })).toHaveCount(0);
+  await page.getByRole('searchbox').fill('Ozymandias');
   await expect(page.getByRole('button', { name: /^Choose scene:/ })).toHaveCount(0);
-  // Without scenes there is nothing to search or list from home.
-  await expect(page.getByRole('searchbox')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'All scenes', exact: true })).toHaveCount(0);
   await expect(page.getByRole('alert')).toHaveCount(0);
   await page.goto('/en/library/all');

@@ -13,7 +13,7 @@ export const catalog = packs.flatMap(pack => pack.value.scenes);
 function destinationPack(slug, source, tags = []) {
   const franchise = source === undefined ? undefined : franchiseGroup({ note: source, tags });
   const owner = packs.find(pack => pack.value.scenes.some(scene => scene.slug === slug));
-  if (owner && (!franchise || owner.value.franchise === franchise)) return owner;
+  if (owner && (owner.value.category || !franchise || owner.value.franchise === franchise)) return owner;
   const candidates = packs.filter(pack => pack.value.franchise === franchise);
   if (candidates.length !== 1) throw new Error(`${candidates.length ? 'Ambiguous' : 'No'} content pack for ${slug} (${franchise ?? 'franchise required'}). Create or select a pack before authoring its scenes.`);
   return candidates[0];

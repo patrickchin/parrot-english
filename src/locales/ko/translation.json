@@ -1,4 +1,20 @@
 {
+  "speaking": {
+    "title": "연설과 시",
+    "readAndListen": "읽고 듣기 · {{publisher}}",
+    "transcript": "연설문 전문 · {{publisher}}",
+    "passageLabel": "{{title}} 원문",
+    "playMyRecitation": "내 낭독 재생",
+    "practiceComplete": "연습 완료",
+    "finishPractice": "연습 마치기",
+    "reloadAudio": "오디오 다시 불러오기",
+    "practiceAudioError": "원본 오디오를 재생할 수 없습니다. 다시 시도해 보세요.",
+    "practiceHelp": "원본 한 줄을 듣고 내 목소리를 녹음한 뒤 다시 들어 보세요. 다음을 눌러 계속하세요. 녹음은 이 기기에 저장됩니다.",
+    "search": "연설이나 시 찾기",
+    "browseAll": "연설과 시 둘러보기",
+    "playOriginal": "원본 녹음 재생",
+    "imageCredit": "이미지 출처"
+  },
   "errors": {
     "sceneLoad": "장면을 불러오지 못했어요. 다시 시도해 주세요.",
     "sceneLoadFailed": "장면을 불러오지 못했어요.",
@@ -403,6 +419,7 @@
     "resultCount_other": "결과 {{count}}개",
     "tagFilter": "레벨이나 주제로 장면 필터링",
     "levels": {
+      "advanced": "고급",
       "starter": "입문",
       "beginner": "초급",
       "intermediate": "중급"

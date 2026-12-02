@@ -1,4 +1,20 @@
 {
+  "speaking": {
+    "title": "Discursos y poesía",
+    "readAndListen": "Leer y escuchar · {{publisher}}",
+    "transcript": "Transcripción completa · {{publisher}}",
+    "passageLabel": "Texto de {{title}}",
+    "playMyRecitation": "Reproducir mi recitación",
+    "practiceComplete": "Práctica completada",
+    "finishPractice": "Terminar la práctica",
+    "reloadAudio": "Volver a cargar el audio",
+    "practiceAudioError": "No se pudo reproducir el audio original. Inténtalo de nuevo.",
+    "practiceHelp": "Escucha la línea original, graba tu versión y reprodúcela. Pulsa Siguiente para continuar. Las grabaciones se guardan en este dispositivo.",
+    "search": "Buscar un discurso o poema",
+    "browseAll": "Explorar discursos y poesía",
+    "playOriginal": "Reproducir la grabación original",
+    "imageCredit": "Crédito de la imagen"
+  },
   "errors": {
     "sceneLoad": "No se pudo cargar la escena. Inténtalo de nuevo.",
     "sceneLoadFailed": "No se pudo cargar la escena.",
@@ -403,6 +419,7 @@
     "resultCount_other": "{{count}} resultados",
     "tagFilter": "Filtrar escenas por nivel o tema",
     "levels": {
+      "advanced": "Avanzado",
       "starter": "Inicial",
       "beginner": "Principiante",
       "intermediate": "Intermedio"

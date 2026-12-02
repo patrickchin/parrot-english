@@ -1,4 +1,20 @@
 {
+  "speaking": {
+    "title": "Speeches & poetry",
+    "readAndListen": "Read and listen · {{publisher}}",
+    "transcript": "Full transcript · {{publisher}}",
+    "passageLabel": "Text of {{title}}",
+    "playMyRecitation": "Play my recitation",
+    "practiceComplete": "Practice complete",
+    "finishPractice": "Finish practice",
+    "reloadAudio": "Reload audio",
+    "practiceAudioError": "The reference audio could not play. Try again.",
+    "practiceHelp": "Listen to the original line, record your take, then play it back. Use Next to move on. Your takes stay on this device.",
+    "search": "Find a speech or poem",
+    "browseAll": "Browse speeches & poetry",
+    "playOriginal": "Play original recording",
+    "imageCredit": "Image credit"
+  },
   "errors": {
     "sceneLoad": "The scene could not load. Please try again.",
     "sceneLoadFailed": "The scene could not load.",
@@ -403,6 +419,7 @@
     "resultCount_other": "{{count}} results",
     "tagFilter": "Filter scenes by level or topic",
     "levels": {
+      "advanced": "Advanced",
       "starter": "Starter",
       "beginner": "Beginner",
       "intermediate": "Intermediate"

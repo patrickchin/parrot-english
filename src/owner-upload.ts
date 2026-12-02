@@ -60,7 +60,8 @@ export async function preparePack(selected: File[]): Promise<PreparedPack> {
     catch { throw new OwnerUploadError('scene', summary.manifest); }
     if (scene.id !== summary.id) throw new OwnerUploadError('scene', summary.manifest);
     if (scene.waveform) requireFile(folder + scene.waveform);
-    const media = [scene.video, scene.backing, scene.poster, ...scene.roles.map(role => role.portrait)].filter((name): name is string => !!name);
+    const primary = 'audio' in scene ? [scene.audio] : [scene.video, scene.backing];
+    const media = [...primary, scene.poster, ...scene.roles.map(role => role.portrait)].filter((name): name is string => !!name);
     if (scene.mediaBase) {
       try { for (const name of media) storageUrl(new URL(name, scene.mediaBase).href, contentBase, 'mp4|m4a|jpg'); }
       catch { throw new OwnerUploadError('scene', summary.manifest); }

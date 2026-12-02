@@ -23,8 +23,8 @@ for (const initialPath of ['/en/packs', '/en/library/all']) test(`first visit to
   const requests: { method: string; url: string; type: string }[] = [];
   page.on('request', request => requests.push({ method: request.method(), url: request.url(), type: request.resourceType() }));
   await page.goto(initialPath);
-  expect(packs).toHaveLength(21);
-  expect(clips).toHaveLength(132);
+  expect(packs).toHaveLength(23);
+  expect(clips).toHaveLength(138);
   if (initialPath === '/en/packs') {
     // Every published pack is either a show in the home grid or a collection shelf.
     expect(homeShows.length + collectionShelves.length).toBe(packs.length);
@@ -105,7 +105,7 @@ test('production prepares player code from a scene list and defers owner JavaScr
   const codecsRequested = () => [...scripts].some(path => /\/assets\/(?:src|mediabunny[^/]*|export-dub)-[^/]+\.js$/.test(path));
   await page.route('**/api/owner-config', route => route.fulfill({ json: { apiBase: 'https://owner.example.test' } }));
   await page.goto('/en/');
-  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveCount(homeShelves.length);
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveCount(homeShelves.length + 2);
   // This verifies request presence, not HTTP-cache behavior; routing fixtures
   // deliberately disable the browser cache in this test suite.
   for (const prefix of ['Player', 'OwnerPacks', 'SavedDubs', 'SharedDub', 'share-client', 'dialog']) {
