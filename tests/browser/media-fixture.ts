@@ -1,13 +1,20 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import type { Scene } from '../../src/scene';
+import { encodePcmWav } from '../../src/pcm-recording';
 import { routeShortScene } from './short-scene';
 
 // Real video, PCM capture, Web Audio playback, and IndexedDB; only the mic
 // hardware and remote content are substituted so runs are reproducible offline.
-export async function prepareMediaTest(page: Page) {
+export async function prepareMediaTest(page: Page, { withBacking = false } = {}) {
   const scene: Scene = JSON.parse(await readFile('tests/fixtures/sintel/scene.json', 'utf8'));
-  delete scene.backing;
+  if (withBacking) {
+    scene.backing = 'test-backing.m4a';
+    // Use an allowed manifest path and serve PCM with its actual MIME type so
+    // the test can exercise native decoding across the browser fixtures.
+    const body = Buffer.from(await encodePcmWav([new Float32Array(4 * 48000).fill(.05)], 48000).arrayBuffer());
+    await page.route('**/test-backing.m4a', route => route.fulfill({ body, contentType: 'audio/wav', headers: { 'Access-Control-Allow-Origin': '*' } }));
+  } else delete scene.backing;
   scene.roles = scene.roles.slice(0, 1);
   scene.duration = 3.2;
   scene.lines = scene.lines.filter(line => line.roleId === scene.roles[0].id).map((line, index) => ({
