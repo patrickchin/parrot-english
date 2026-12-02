@@ -8,15 +8,17 @@ import { Menu } from '@base-ui/react/menu';
 import { Menu as MenuIcon } from 'lucide-react';
 import { dubsPath, packsPath, speakingPath } from './routes';
 import { useSceneNavigation } from './useSceneNavigation';
+import { useContent } from './ContentProvider';
 import { languagePath } from '../locale';
 
 export function AppHeader({ onHelp, onBack }: { onHelp?: () => void; onBack?: () => void }) {
   const { language } = useLanguage();
   const { t } = useTranslation();
   const navigation = useSceneNavigation();
+  const { packs } = useContent();
   const destinations = [
     { page: 'packs', label: "navigation.packs", href: packsPath(language) },
-    { page: 'speaking', label: 'speaking.title', href: speakingPath(language) },
+    ...(packs.some(pack => pack.category) ? [{ page: 'speaking', label: 'speaking.title', href: speakingPath(language) }] : []),
     { page: 'dubs', label: "navigation.dubs", href: dubsPath(language) },
   ];
   function follow(event: MouseEvent<HTMLAnchorElement>, href: string, onFollow?: () => void) {

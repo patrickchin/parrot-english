@@ -102,6 +102,7 @@ test('an empty published catalog has a single meaningful heading and no scenes',
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   await expect(page.getByRole('status')).toHaveText('No collections yet');
   await expect(page.getByRole('region', { name: 'Poetry', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /speeches & poetry/i })).toHaveCount(0);
   await page.getByRole('searchbox').fill('Ozymandias');
   await expect(page.getByRole('button', { name: /^Choose scene:/ })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'All scenes', exact: true })).toHaveCount(0);
