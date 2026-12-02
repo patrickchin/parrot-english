@@ -498,6 +498,7 @@ button:disabled { cursor: not-allowed; }
 .owner-pack-link { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
 .owner-pack-link:focus-visible { outline: 3px solid var(--ring); outline-offset: 4px; }
 .owner-management { margin-top: 28px; }
+.owner-management, .owner-feature { grid-template-columns: minmax(0, 1fr); }
 .owner-feature { display: grid; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--border); font-size: 14px; }
 .owner-feature > label { font-weight: 600; }
 .owner-feature select { flex: 1 1 15rem; min-width: 0; max-width: 100%; min-height: 44px; padding-inline: 10px; border: 1px solid var(--input); border-radius: var(--radius); background: var(--card); color: var(--card-foreground); }
