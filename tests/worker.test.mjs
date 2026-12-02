@@ -16,6 +16,18 @@ test('serves application assets, health, and HEAD requests without exposing unkn
   assert.equal((await health.json()).revision, 'test-revision');
 });
 
+test('permanently redirects www to the root hostname with the path and query intact', async () => {
+  const worker = createWorker({});
+  const path = '/zh/library/all?show=Toy%20Story&tag=a%2Fb';
+  const page = await worker.fetch(new Request(`https://www.parrotbook.com${path}`));
+  assert.equal(page.status, 301);
+  assert.equal(page.headers.get('location'), `https://parrotbook.com${path}`);
+  const health = await worker.fetch(new Request('https://www.parrotbook.com/api/health', { method: 'HEAD' }));
+  assert.equal(health.status, 301);
+  assert.equal(health.headers.get('location'), 'https://parrotbook.com/api/health');
+  assert.equal((await worker.fetch(new Request(health.headers.get('location')))).status, 200);
+});
+
 test('serves the app on page paths while missing assets and API routes stay 404', async () => {
   const worker = createWorker({ '/index.html': { type: 'text/html; charset=utf-8', body: 'app', encoding: 'utf8' } });
   const get = (path, method = 'GET') => worker.fetch(new Request('https://parrotbook.test' + path, { method }));

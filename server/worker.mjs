@@ -1,9 +1,11 @@
 export function createWorker(assets, revision = null) {
   return {
     async fetch(request, context, env = {}) {
-      const path = new URL(request.url).pathname;
+      const url = new URL(request.url);
+      const path = url.pathname;
       const headers = { 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' };
       if (!['GET', 'HEAD'].includes(request.method)) return new Response('Method not allowed', { status: 405, headers: { ...headers, Allow: 'GET, HEAD' } });
+      if (url.hostname === 'www.parrotbook.com') return Response.redirect(`https://parrotbook.com${path}${url.search}`, 301);
       if (path === '/api/health') return new Response(request.method === 'HEAD' ? null : JSON.stringify({ ok: true, platform: 'Alibaba ESA', revision, serverTime: new Date().toISOString() }), { headers: { ...headers, 'Content-Type': 'application/json' } });
       if (['/api/owner-config', '/api/share-config'].includes(path)) {
         let apiBase;
