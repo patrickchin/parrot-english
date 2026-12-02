@@ -118,6 +118,7 @@ test('replay reuses decoded takes and aligns a rendered audio transient with the
   await page.getByRole('button', { name: '停止录音', exact: true }).click();
   const listen = page.getByRole('button', { name: '听我的录音', exact: true });
   await expect(listen).toBeEnabled();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { replayAudit: { decodes: number } }).replayAudit.decodes)).toBe(1);
   const onset = await waveformOnset(page.getByRole('img', { name: '你的声音波形', exact: true }), line.start, line.end);
   expect(onset).toBeGreaterThan(line.start + 0.1);
   const before = await page.evaluate(async () => {
@@ -160,7 +161,7 @@ test('replay reuses decoded takes and aligns a rendered audio transient with the
     return { decodes: audit.decodes, mediaAtTransient: nearest.media, sampleDistanceMs: Math.abs(nearest.now - atOutput) };
   });
   await test.info().attach('rendered-sync-measurement', { body: JSON.stringify({ onset, ...measured }), contentType: 'application/json' });
-  expect(before).toBeLessThanOrEqual(1);
+  expect(before).toBe(1);
   expect(measured.decodes).toBe(1);
   expect(measured.sampleDistanceMs).toBeLessThan(30);
   expect(Math.abs(measured.mediaAtTransient - onset)).toBeLessThan(0.06);

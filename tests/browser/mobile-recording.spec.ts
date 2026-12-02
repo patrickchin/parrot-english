@@ -42,16 +42,14 @@ type StartupAudit = { contexts: AudioContext[]; resumes: number };
 async function blockFirstAudioContext(page: Page) {
   await page.evaluate(() => {
     const NativeContext = AudioContext;
-    const audit: StartupAudit = { contexts: [], resumes: 0 };
+    const prepared = (window as unknown as { mediaAudit: MediaAudit }).mediaAudit.context!;
+    const audit: StartupAudit = { contexts: [prepared], resumes: 0 };
     (window as unknown as { startupAudit: StartupAudit }).startupAudit = audit;
     // The fixture retains its own constructor for the synthetic microphone.
-    // Only the first application context models a stuck mobile audio session.
+    // Only the prepared application context models a stuck mobile audio session.
+    prepared.resume = () => { audit.resumes++; return new Promise<void>(() => {}); };
     window.AudioContext = class extends NativeContext {
       constructor(options?: AudioContextOptions) { super(options); audit.contexts.push(this); }
-      resume() {
-        if (audit.contexts[0] === this) { audit.resumes++; return new Promise<void>(() => {}); }
-        return super.resume();
-      }
     };
   });
 }
