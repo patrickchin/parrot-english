@@ -21,9 +21,9 @@ test('staging is deterministic, includes only referenced content, and rejects sy
   const second = await stageDirectory('content', join(folder, 'second'));
   assert.equal(first.revision, second.revision);
   assert.deepEqual(first.catalog, second.catalog);
-  assert.equal(first.sceneCount, 138);
+  assert.equal(first.sceneCount, 143);
   assert.equal(first.catalog.packs.length, 23);
-  assert.equal(first.files.size, 311);
+  assert.equal(first.files.size, 331);
   assert.ok(first.catalog.packs.every(pack => /^releases\/[a-f0-9]{24}\/packs\//.test(pack.manifest)));
   assert.ok([...first.files.keys()].every(path => path.startsWith('packs/')));
   const expected = first.catalog.packs.flatMap(pack => {

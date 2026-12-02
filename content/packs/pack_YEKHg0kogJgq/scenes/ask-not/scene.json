@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "id": "scene_EnP1VWv9v1Fc",
+  "title": "Ask Not What Your Country Can Do for You",
+  "description": "Stress the words Kennedy reverses in his 1961 inaugural address, and leave space for the pauses.",
+  "duration": 30.449,
+  "tags": [
+    "Speeches",
+    "advanced",
+    "John F. Kennedy",
+    "inaugural address",
+    "ask not",
+    "public service"
+  ],
+  "audio": "reference-v1.m4a",
+  "poster": "poster-v1.jpg",
+  "waveform": "waveform-v1.json",
+  "roles": [
+    {
+      "id": "role_7Ibot0O6eQXc",
+      "name": "John F. Kennedy",
+      "label": "John F. Kennedy",
+      "hint": ""
+    }
+  ],
+  "lines": [
+    {
+      "id": "line_wx9V_FIn_cjc",
+      "roleId": "role_7Ibot0O6eQXc",
+      "start": 0.176,
+      "end": 2.12,
+      "text": "And so, my fellow Americans:",
+      "hint": ""
+    },
+    {
+      "id": "line_6YzLzDwgRZ-a",
+      "roleId": "role_7Ibot0O6eQXc",
+      "start": 3.297,
+      "end": 7.262,
+      "text": "ask not what your country can do for you,",
+      "hint": ""
+    },
+    {
+      "id": "line_aUD4GnjnYs9s",
+      "roleId": "role_7Ibot0O6eQXc",
+      "start": 8.138,
+      "end": 10.343,
+      "text": "ask what you can do for your country.",
+      "hint": ""
+    },
+    {
+      "id": "line_96rHTMYscUZ5",
+      "roleId": "role_7Ibot0O6eQXc",
+      "start": 18.422,
+      "end": 20.886,
+      "text": "My fellow citizens of the world:",
+      "hint": ""
+    },
+    {
+      "id": "line_Ndvv_LuzyhC0",
+      "roleId": "role_7Ibot0O6eQXc",
+      "start": 22.143,
+      "end": 25.588,
+      "text": "ask not what America will do for you,",
+      "hint": ""
+    },
+    {
+      "id": "line_KJtvZK4CDTUJ",
+      "roleId": "role_7Ibot0O6eQXc",
+      "start": 26.624,
+      "end": 30.249,
+      "text": "but what together we can do for the freedom of man.",
+      "hint": ""
+    }
+  ],
+  "credit": {
+    "title": "Ask Not What Your Country Can Do for You",
+    "attribution": "John F. Kennedy",
+    "source": "https://commons.wikimedia.org/wiki/File:JFK_inaugural_address.ogg",
+    "licence": "Public domain in the United States · U.S. federal government recording",
+    "licenceUrl": "https://commons.wikimedia.org/wiki/File:JFK_inaugural_address.ogg",
+    "changes": "Excerpt from the original address. Audio converted to AAC and timed for line-by-line practice. Image cropped."
+  },
+  "creditLinks": {
+    "transcript": {
+      "name": "National Archives",
+      "url": "https://www.archives.gov/milestone-documents/president-john-f-kennedys-inaugural-address#transcript"
+    },
+    "image": {
+      "name": "CWO Donald Mingfield, U.S. Army Signal Corps · JFK Presidential Library and Museum",
+      "url": "https://commons.wikimedia.org/wiki/File:President_Kennedy_inaugural_address_(color)_(cropped).jpg"
+    }
+  }
+}

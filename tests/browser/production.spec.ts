@@ -24,7 +24,7 @@ for (const initialPath of ['/en/packs', '/en/library/all']) test(`first visit to
   page.on('request', request => requests.push({ method: request.method(), url: request.url(), type: request.resourceType() }));
   await page.goto(initialPath);
   expect(packs).toHaveLength(23);
-  expect(clips).toHaveLength(138);
+  expect(clips).toHaveLength(143);
   if (initialPath === '/en/packs') {
     // Every published pack is either a show in the home grid or a collection shelf.
     expect(homeShows.length + collectionShelves.length).toBe(packs.length);

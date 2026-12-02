@@ -129,7 +129,7 @@
       "title": "Day of Infamy",
       "english": "Yesterday, December 7, 1941,",
       "note": "Franklin D. Roosevelt",
-      "source": "https://www.archives.gov/education/lessons/day-of-infamy/activities.html",
+      "source": "https://www.archives.gov/education/lessons/day-of-infamy",
       "cohort": "older-audience",
       "level": "advanced",
       "poster": "scenes/infamy/poster-v1.jpg",
@@ -159,6 +159,72 @@
         "looking toward the maintenance of peace in the Pacific.",
         ""
       ]
+    },
+    {
+      "id": "scene__8C0A_jXyyq-",
+      "slug": "fear-itself",
+      "title": "Fear Itself",
+      "english": "Let me assert my firm belief",
+      "note": "Franklin D. Roosevelt",
+      "source": "https://commons.wikimedia.org/wiki/File:First_Inauguration_of_FDR_-_Fear_Itself_Excerpt.ogg",
+      "cohort": "older-audience",
+      "level": "advanced",
+      "poster": "scenes/fear-itself/poster-v1.jpg",
+      "manifest": "scenes/fear-itself/scene.json",
+      "tags": [
+        "Speeches",
+        "advanced",
+        "Franklin D. Roosevelt",
+        "first inaugural address",
+        "fear itself",
+        "Great Depression"
+      ],
+      "quotes": [
+        "Let me assert my firm belief",
+        "",
+        "that the only thing we have to fear is fear itself:",
+        "",
+        "nameless, unreasoning, unjustified terror",
+        "",
+        "which paralyzes needed efforts",
+        "",
+        "to convert retreat into advance.",
+        ""
+      ]
+    },
+    {
+      "id": "scene_EnP1VWv9v1Fc",
+      "slug": "ask-not",
+      "title": "Ask Not What Your Country Can Do for You",
+      "english": "And so, my fellow Americans:",
+      "note": "John F. Kennedy",
+      "source": "https://commons.wikimedia.org/wiki/File:JFK_inaugural_address.ogg",
+      "cohort": "older-audience",
+      "level": "advanced",
+      "poster": "scenes/ask-not/poster-v1.jpg",
+      "manifest": "scenes/ask-not/scene.json",
+      "tags": [
+        "Speeches",
+        "advanced",
+        "John F. Kennedy",
+        "inaugural address",
+        "ask not",
+        "public service"
+      ],
+      "quotes": [
+        "And so, my fellow Americans:",
+        "",
+        "ask not what your country can do for you,",
+        "",
+        "ask what you can do for your country.",
+        "",
+        "My fellow citizens of the world:",
+        "",
+        "ask not what America will do for you,",
+        "",
+        "but what together we can do for the freedom of man.",
+        ""
+      ]
     }
   ],
   "locales": {
@@ -181,6 +247,18 @@
           "licence": "National Archives historical recording",
           "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
           "description": "Pause on either side of the aside. “Infamy” means being remembered for something shameful."
+        },
+        "scene__8C0A_jXyyq-": {
+          "title": "Fear Itself",
+          "licence": "Public Domain Mark 1.0 · U.S. archival recording",
+          "changes": "Excerpt from the original address. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Practice the measured pauses and the emphasis on “fear itself” in Roosevelt’s first inaugural address."
+        },
+        "scene_EnP1VWv9v1Fc": {
+          "title": "Ask Not What Your Country Can Do for You",
+          "licence": "Public domain in the United States · U.S. federal government recording",
+          "changes": "Excerpt from the original address. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Stress the words Kennedy reverses in his 1961 inaugural address, and leave space for the pauses."
         }
       },
       "roles": {
@@ -194,6 +272,14 @@
         },
         "role_afRoyBf3b--6": {
           "name": "Franklin D. Roosevelt",
+          "hint": ""
+        },
+        "role_dnW6hHPb2-KP": {
+          "name": "Franklin D. Roosevelt",
+          "hint": ""
+        },
+        "role_7Ibot0O6eQXc": {
+          "name": "John F. Kennedy",
           "hint": ""
         }
       }
@@ -217,6 +303,18 @@
           "licence": "National Archives historical recording",
           "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
           "description": "Haz una pausa antes y después del inciso. «Infamy» significa ser recordado por algo vergonzoso."
+        },
+        "scene__8C0A_jXyyq-": {
+          "title": "Fear Itself",
+          "licence": "Public Domain Mark 1.0 · U.S. archival recording",
+          "changes": "Excerpt from the original address. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Practice the measured pauses and the emphasis on “fear itself” in Roosevelt’s first inaugural address."
+        },
+        "scene_EnP1VWv9v1Fc": {
+          "title": "Ask Not What Your Country Can Do for You",
+          "licence": "Public domain in the United States · U.S. federal government recording",
+          "changes": "Excerpt from the original address. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Stress the words Kennedy reverses in his 1961 inaugural address, and leave space for the pauses."
         }
       },
       "roles": {
@@ -230,6 +328,14 @@
         },
         "role_afRoyBf3b--6": {
           "name": "Franklin D. Roosevelt",
+          "hint": ""
+        },
+        "role_dnW6hHPb2-KP": {
+          "name": "Franklin D. Roosevelt",
+          "hint": ""
+        },
+        "role_7Ibot0O6eQXc": {
+          "name": "John F. Kennedy",
           "hint": ""
         }
       }
@@ -253,6 +359,18 @@
           "licence": "National Archives historical recording",
           "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
           "description": "挿入句の前後で少し間を置きましょう。「infamy」は恥ずべき行為で知られる悪名のことです。"
+        },
+        "scene__8C0A_jXyyq-": {
+          "title": "Fear Itself",
+          "licence": "Public Domain Mark 1.0 · U.S. archival recording",
+          "changes": "Excerpt from the original address. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Practice the measured pauses and the emphasis on “fear itself” in Roosevelt’s first inaugural address."
+        },
+        "scene_EnP1VWv9v1Fc": {
+          "title": "Ask Not What Your Country Can Do for You",
+          "licence": "Public domain in the United States · U.S. federal government recording",
+          "changes": "Excerpt from the original address. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Stress the words Kennedy reverses in his 1961 inaugural address, and leave space for the pauses."
         }
       },
       "roles": {
@@ -266,6 +384,14 @@
         },
         "role_afRoyBf3b--6": {
           "name": "Franklin D. Roosevelt",
+          "hint": ""
+        },
+        "role_dnW6hHPb2-KP": {
+          "name": "Franklin D. Roosevelt",
+          "hint": ""
+        },
+        "role_7Ibot0O6eQXc": {
+          "name": "John F. Kennedy",
           "hint": ""
         }
       }
@@ -289,6 +415,18 @@
           "licence": "National Archives historical recording",
           "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
           "description": "삽입구 앞뒤에서 잠시 쉬어 보세요. “Infamy”는 부끄러운 일로 알려져 생긴 악명을 뜻합니다."
+        },
+        "scene__8C0A_jXyyq-": {
+          "title": "Fear Itself",
+          "licence": "Public Domain Mark 1.0 · U.S. archival recording",
+          "changes": "Excerpt from the original address. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Practice the measured pauses and the emphasis on “fear itself” in Roosevelt’s first inaugural address."
+        },
+        "scene_EnP1VWv9v1Fc": {
+          "title": "Ask Not What Your Country Can Do for You",
+          "licence": "Public domain in the United States · U.S. federal government recording",
+          "changes": "Excerpt from the original address. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Stress the words Kennedy reverses in his 1961 inaugural address, and leave space for the pauses."
         }
       },
       "roles": {
@@ -302,6 +440,14 @@
         },
         "role_afRoyBf3b--6": {
           "name": "Franklin D. Roosevelt",
+          "hint": ""
+        },
+        "role_dnW6hHPb2-KP": {
+          "name": "Franklin D. Roosevelt",
+          "hint": ""
+        },
+        "role_7Ibot0O6eQXc": {
+          "name": "John F. Kennedy",
           "hint": ""
         }
       }
@@ -325,6 +471,18 @@
           "licence": "National Archives historical recording",
           "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
           "description": "在插入语前后各停顿一下。“Infamy” 指因可耻之事而留下的恶名。"
+        },
+        "scene__8C0A_jXyyq-": {
+          "title": "Fear Itself",
+          "licence": "Public Domain Mark 1.0 · U.S. archival recording",
+          "changes": "Excerpt from the original address. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Practice the measured pauses and the emphasis on “fear itself” in Roosevelt’s first inaugural address."
+        },
+        "scene_EnP1VWv9v1Fc": {
+          "title": "Ask Not What Your Country Can Do for You",
+          "licence": "Public domain in the United States · U.S. federal government recording",
+          "changes": "Excerpt from the original address. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Stress the words Kennedy reverses in his 1961 inaugural address, and leave space for the pauses."
         }
       },
       "roles": {
@@ -338,6 +496,14 @@
         },
         "role_afRoyBf3b--6": {
           "name": "Franklin D. Roosevelt",
+          "hint": ""
+        },
+        "role_dnW6hHPb2-KP": {
+          "name": "Franklin D. Roosevelt",
+          "hint": ""
+        },
+        "role_7Ibot0O6eQXc": {
+          "name": "John F. Kennedy",
           "hint": ""
         }
       }

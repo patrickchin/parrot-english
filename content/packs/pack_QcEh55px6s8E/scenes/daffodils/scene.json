@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "id": "scene_aLdUSzyqG86L",
+  "title": "I Wandered Lonely as a Cloud",
+  "description": "Follow the rise and fall of the lines and hear how the rhymes connect the images.",
+  "duration": 63.82,
+  "tags": [
+    "Poetry",
+    "advanced",
+    "William Wordsworth",
+    "Daffodils",
+    "Romantic poetry",
+    "nature",
+    "Majenko"
+  ],
+  "audio": "reference-v1.m4a",
+  "poster": "poster-v1.jpg",
+  "waveform": "waveform-v1.json",
+  "roles": [
+    {
+      "id": "role_VgnoPkfYogtl",
+      "name": "William Wordsworth",
+      "label": "William Wordsworth",
+      "hint": ""
+    }
+  ],
+  "lines": [
+    {
+      "id": "line_p0uxA4n9Ffzp",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 0.176,
+      "end": 2.151,
+      "text": "I wandered lonely as a cloud",
+      "hint": ""
+    },
+    {
+      "id": "line_OJk463RIT7CN",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 2.151,
+      "end": 5.062,
+      "text": "That floats on high o'er vales and hills,",
+      "hint": ""
+    },
+    {
+      "id": "line_INEj2UioA40M",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 5.758,
+      "end": 7.683,
+      "text": "When all at once I saw a crowd,",
+      "hint": ""
+    },
+    {
+      "id": "line_hRJ1e78cnUwp",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 7.683,
+      "end": 9.943,
+      "text": "A host of golden daffodils;",
+      "hint": ""
+    },
+    {
+      "id": "line_tptfdCKaKAS_",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 10.46,
+      "end": 12.164,
+      "text": "Beside the lake, beneath the trees,",
+      "hint": ""
+    },
+    {
+      "id": "line_YHsuPmX8N78v",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 12.34,
+      "end": 14.605,
+      "text": "Fluttering and dancing in the breeze.",
+      "hint": ""
+    },
+    {
+      "id": "line_mbwIVwlSa9zc",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 15.681,
+      "end": 18.076,
+      "text": "Continuous as the stars that shine",
+      "hint": ""
+    },
+    {
+      "id": "line_HnKe18bzneJr",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 18.076,
+      "end": 19.606,
+      "text": "And twinkle on the Milky Way,",
+      "hint": ""
+    },
+    {
+      "id": "line_XAT-QvthtVKV",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 19.742,
+      "end": 21.787,
+      "text": "They stretched in never-ending line",
+      "hint": ""
+    },
+    {
+      "id": "line_Pb9XICRMo8HO",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 21.787,
+      "end": 23.307,
+      "text": "Along the margin of a bay:",
+      "hint": ""
+    },
+    {
+      "id": "line_9rBCSFpwY7cK",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 23.784,
+      "end": 26.168,
+      "text": "Ten thousand saw I at a glance,",
+      "hint": ""
+    },
+    {
+      "id": "line_4-O22nm3X_ud",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 26.384,
+      "end": 28.889,
+      "text": "Tossing their heads in sprightly dance.",
+      "hint": ""
+    },
+    {
+      "id": "line_UiNl5gn74v3A",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 29.946,
+      "end": 32.82,
+      "text": "The waves beside them danced; but they",
+      "hint": ""
+    },
+    {
+      "id": "line_kEdOShkPtITU",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 32.866,
+      "end": 35.211,
+      "text": "Out-did the sparkling waves in glee:",
+      "hint": ""
+    },
+    {
+      "id": "line_amm_bNGMzPCq",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 35.707,
+      "end": 37.872,
+      "text": "A poet could not but be gay,",
+      "hint": ""
+    },
+    {
+      "id": "line_jK77djEAxASz",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 37.888,
+      "end": 39.732,
+      "text": "In such a jocund company:",
+      "hint": ""
+    },
+    {
+      "id": "line_Zgw0IPsUAMXf",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 40.529,
+      "end": 43.394,
+      "text": "I gazed—and gazed—but little thought",
+      "hint": ""
+    },
+    {
+      "id": "line_z4juervgoVF6",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 43.394,
+      "end": 45.974,
+      "text": "What wealth the show to me had brought:",
+      "hint": ""
+    },
+    {
+      "id": "line_t5P5QXKXzy0v",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 46.991,
+      "end": 49.676,
+      "text": "For oft, when on my couch I lie",
+      "hint": ""
+    },
+    {
+      "id": "line_ibVEWz5tXnuM",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 49.692,
+      "end": 51.676,
+      "text": "In vacant or in pensive mood,",
+      "hint": ""
+    },
+    {
+      "id": "line_NqpfTZRyGUnT",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 52.132,
+      "end": 54.377,
+      "text": "They flash upon that inward eye",
+      "hint": ""
+    },
+    {
+      "id": "line_mUSipgJWsJ6y",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 54.753,
+      "end": 57.098,
+      "text": "Which is the bliss of solitude;",
+      "hint": ""
+    },
+    {
+      "id": "line_MC5QE2NJs2ts",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 57.874,
+      "end": 60.619,
+      "text": "And then my heart with pleasure fills,",
+      "hint": ""
+    },
+    {
+      "id": "line_JWWlhbjJa__2",
+      "roleId": "role_VgnoPkfYogtl",
+      "start": 61.055,
+      "end": 63.62,
+      "text": "And dances with the daffodils.",
+      "hint": ""
+    }
+  ],
+  "credit": {
+    "title": "I Wandered Lonely as a Cloud",
+    "attribution": "William Wordsworth · read by Majenko",
+    "source": "https://librivox.org/short-poetry-collection-251-by-various/",
+    "licence": "Public domain in the United States · LibriVox",
+    "licenceUrl": "https://librivox.org/short-poetry-collection-251-by-various/",
+    "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped."
+  },
+  "creditLinks": {
+    "transcript": {
+      "name": "Project Gutenberg",
+      "url": "https://www.gutenberg.org/files/12383/12383-h/12383-h.htm"
+    },
+    "alternate": {
+      "name": "Simon Russell Beale · Wordsworth Grasmere",
+      "url": "https://www.youtube.com/watch?v=ttOYDBA0tLE"
+    },
+    "image": {
+      "name": "Wikimedia Commons · 1817 portrait of William Wordsworth",
+      "url": "https://commons.wikimedia.org/wiki/File:Wordsworth_portrait.png"
+    }
+  }
+}

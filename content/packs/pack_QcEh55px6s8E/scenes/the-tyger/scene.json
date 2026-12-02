@@ -1,0 +1,240 @@
+{
+  "version": 1,
+  "id": "scene_LSsqs-_pUMyD",
+  "title": "The Tyger",
+  "description": "Keep a steady pulse in the repeated questions and compare the opening “could” with the closing “dare”.",
+  "duration": 58.281,
+  "tags": [
+    "Poetry",
+    "advanced",
+    "William Blake",
+    "The Tiger",
+    "Romantic poetry",
+    "rhythm",
+    "questions",
+    "Erin K. Sullivan"
+  ],
+  "audio": "reference-v1.m4a",
+  "poster": "poster-v1.jpg",
+  "waveform": "waveform-v1.json",
+  "roles": [
+    {
+      "id": "role_tWTBtdjndqsI",
+      "name": "William Blake",
+      "label": "William Blake",
+      "hint": ""
+    }
+  ],
+  "lines": [
+    {
+      "id": "line_wmjWHPF4sJMu",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 0.177,
+      "end": 2.142,
+      "text": "Tyger Tyger, burning bright,",
+      "hint": ""
+    },
+    {
+      "id": "line_Ixq7ZOuY981h",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 2.458,
+      "end": 4.102,
+      "text": "In the forests of the night;",
+      "hint": ""
+    },
+    {
+      "id": "line_XDEoy_EmFlXI",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 4.479,
+      "end": 6.223,
+      "text": "What immortal hand or eye,",
+      "hint": ""
+    },
+    {
+      "id": "line_lRP5QkIfRxD9",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 6.239,
+      "end": 8.204,
+      "text": "Could frame thy fearful symmetry?",
+      "hint": ""
+    },
+    {
+      "id": "line__VV4IMCs-Edv",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 9.74,
+      "end": 11.765,
+      "text": "In what distant deeps or skies",
+      "hint": ""
+    },
+    {
+      "id": "line_B1l_6lnOC3EN",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 11.781,
+      "end": 13.706,
+      "text": "Burnt the fire of thine eyes?",
+      "hint": ""
+    },
+    {
+      "id": "line_ewYKU9E-feIw",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 13.962,
+      "end": 16.147,
+      "text": "On what wings dare he aspire?",
+      "hint": ""
+    },
+    {
+      "id": "line_fK0VpOvlEu6z",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 16.463,
+      "end": 18.647,
+      "text": "What the hand, dare seize the fire?",
+      "hint": ""
+    },
+    {
+      "id": "line_kW8o3wro65e-",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 19.644,
+      "end": 21.488,
+      "text": "And what shoulder, and what art,",
+      "hint": ""
+    },
+    {
+      "id": "line_CFAmCLgjFnb3",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 21.488,
+      "end": 23.709,
+      "text": "Could twist the sinews of thy heart?",
+      "hint": ""
+    },
+    {
+      "id": "line_PF5HMJ7fYcKE",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 24.145,
+      "end": 25.99,
+      "text": "And when thy heart began to beat,",
+      "hint": ""
+    },
+    {
+      "id": "line_MjAOTmzdlT9h",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 26.286,
+      "end": 28.391,
+      "text": "What dread hand? and what dread feet?",
+      "hint": ""
+    },
+    {
+      "id": "line_VTR7BDH9UWAm",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 29.287,
+      "end": 31.252,
+      "text": "What the hammer? what the chain,",
+      "hint": ""
+    },
+    {
+      "id": "line__H0vx5BuQMat",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 31.568,
+      "end": 33.332,
+      "text": "In what furnace was thy brain?",
+      "hint": ""
+    },
+    {
+      "id": "line_pi6apme4Gm5K",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 33.929,
+      "end": 36.313,
+      "text": "What the anvil? what dread grasp,",
+      "hint": ""
+    },
+    {
+      "id": "line_nR4uJfEUHESw",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 36.69,
+      "end": 38.894,
+      "text": "Dare its deadly terrors clasp!",
+      "hint": ""
+    },
+    {
+      "id": "line_wncchp_gthQn",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 39.911,
+      "end": 42.436,
+      "text": "When the stars threw down their spears",
+      "hint": ""
+    },
+    {
+      "id": "line__tA6G43Oj8QA",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 42.452,
+      "end": 44.556,
+      "text": "And water'd heaven with their tears:",
+      "hint": ""
+    },
+    {
+      "id": "line_mFR5ocazjQ42",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 44.812,
+      "end": 46.817,
+      "text": "Did he smile his work to see?",
+      "hint": ""
+    },
+    {
+      "id": "line_lpAvFqNLiG5k",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 47.113,
+      "end": 49.438,
+      "text": "Did he who made the Lamb make thee?",
+      "hint": ""
+    },
+    {
+      "id": "line_G0CkZ3C0USwX",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 50.054,
+      "end": 51.999,
+      "text": "Tyger Tyger burning bright,",
+      "hint": ""
+    },
+    {
+      "id": "line_Y4UeXLfjw3V-",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 52.135,
+      "end": 53.859,
+      "text": "In the forests of the night:",
+      "hint": ""
+    },
+    {
+      "id": "line_KSSaEwbG3HRB",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 54.156,
+      "end": 55.96,
+      "text": "What immortal hand or eye,",
+      "hint": ""
+    },
+    {
+      "id": "line_8VKYFyySKhMK",
+      "roleId": "role_tWTBtdjndqsI",
+      "start": 56.036,
+      "end": 58.081,
+      "text": "Dare frame thy fearful symmetry?",
+      "hint": ""
+    }
+  ],
+  "credit": {
+    "title": "The Tyger",
+    "attribution": "William Blake · read by Erin K. Sullivan",
+    "source": "https://librivox.org/the-tiger-by-william-blake/",
+    "licence": "Public domain in the United States · LibriVox",
+    "licenceUrl": "https://librivox.org/the-tiger-by-william-blake/",
+    "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped."
+  },
+  "creditLinks": {
+    "alternate": {
+      "name": "Mimi Khalvati · Poetry Archive",
+      "url": "https://poetryarchive.org/poem/tyger/"
+    },
+    "image": {
+      "name": "Thomas Phillips · Wikimedia Commons",
+      "url": "https://commons.wikimedia.org/wiki/File:William_Blake_by_Thomas_Phillips_cropped.jpg"
+    }
+  }
+}

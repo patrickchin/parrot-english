@@ -46,7 +46,7 @@ test('advanced speech and poetry packs include each scene’s recording, poster 
   const readings = packs.filter(pack => pack.data.category);
   assert.deepEqual(readings.map(pack => pack.data.category), ['speeches', 'poetry']);
   for (const pack of readings) {
-    assert.equal(pack.data.scenes.length, 3);
+    assert.equal(pack.data.scenes.length, pack.data.category === 'speeches' ? 5 : 6);
     for (const entry of pack.data.scenes) {
       const scene = validateScene(JSON.parse(await readFile(sceneFile(entry.slug))), '/scenes/');
       assert.equal(entry.level, 'advanced');

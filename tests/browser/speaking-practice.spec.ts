@@ -28,7 +28,7 @@ test('speeches and poems use Browse shelves and keep the selected search on Back
   await poetry.getByRole('link', { name: /See all/ }).click();
   await expect(page.getByRole('heading', { name: 'Poetry', level: 1 })).toBeVisible();
   await expect(page).toHaveURL(new URL(packPath(clips.find(clip => clip.slug === 'ozymandias')!.packId, 'en'), page.url()).href);
-  await expect(page.getByRole('button', { name: /^Choose scene:/ })).toHaveCount(3);
+  await expect(page.getByRole('button', { name: /^Choose scene:/ })).toHaveCount(6);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => innerWidth));
 });
 

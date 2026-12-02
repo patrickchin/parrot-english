@@ -149,6 +149,196 @@
         "The lone and level sands stretch far away.",
         ""
       ]
+    },
+    {
+      "id": "scene_LSsqs-_pUMyD",
+      "slug": "the-tyger",
+      "title": "The Tyger",
+      "english": "Tyger Tyger, burning bright,",
+      "note": "William Blake",
+      "source": "https://librivox.org/the-tiger-by-william-blake/",
+      "cohort": "older-audience",
+      "level": "advanced",
+      "poster": "scenes/the-tyger/poster-v1.jpg",
+      "manifest": "scenes/the-tyger/scene.json",
+      "tags": [
+        "Poetry",
+        "advanced",
+        "William Blake",
+        "The Tiger",
+        "Romantic poetry",
+        "rhythm",
+        "questions",
+        "Erin K. Sullivan"
+      ],
+      "quotes": [
+        "Tyger Tyger, burning bright,",
+        "",
+        "In the forests of the night;",
+        "",
+        "What immortal hand or eye,",
+        "",
+        "Could frame thy fearful symmetry?",
+        "",
+        "In what distant deeps or skies",
+        "",
+        "Burnt the fire of thine eyes?",
+        "",
+        "On what wings dare he aspire?",
+        "",
+        "What the hand, dare seize the fire?",
+        "",
+        "And what shoulder, and what art,",
+        "",
+        "Could twist the sinews of thy heart?",
+        "",
+        "And when thy heart began to beat,",
+        "",
+        "What dread hand? and what dread feet?",
+        "",
+        "What the hammer? what the chain,",
+        "",
+        "In what furnace was thy brain?",
+        "",
+        "What the anvil? what dread grasp,",
+        "",
+        "Dare its deadly terrors clasp!",
+        "",
+        "When the stars threw down their spears",
+        "",
+        "And water'd heaven with their tears:",
+        "",
+        "Did he smile his work to see?",
+        "",
+        "Did he who made the Lamb make thee?",
+        "",
+        "Tyger Tyger burning bright,",
+        "",
+        "In the forests of the night:",
+        "",
+        "What immortal hand or eye,",
+        "",
+        "Dare frame thy fearful symmetry?",
+        ""
+      ]
+    },
+    {
+      "id": "scene_aLdUSzyqG86L",
+      "slug": "daffodils",
+      "title": "I Wandered Lonely as a Cloud",
+      "english": "I wandered lonely as a cloud",
+      "note": "William Wordsworth",
+      "source": "https://librivox.org/short-poetry-collection-251-by-various/",
+      "cohort": "older-audience",
+      "level": "advanced",
+      "poster": "scenes/daffodils/poster-v1.jpg",
+      "manifest": "scenes/daffodils/scene.json",
+      "tags": [
+        "Poetry",
+        "advanced",
+        "William Wordsworth",
+        "Daffodils",
+        "Romantic poetry",
+        "nature",
+        "Majenko"
+      ],
+      "quotes": [
+        "I wandered lonely as a cloud",
+        "",
+        "That floats on high o'er vales and hills,",
+        "",
+        "When all at once I saw a crowd,",
+        "",
+        "A host of golden daffodils;",
+        "",
+        "Beside the lake, beneath the trees,",
+        "",
+        "Fluttering and dancing in the breeze.",
+        "",
+        "Continuous as the stars that shine",
+        "",
+        "And twinkle on the Milky Way,",
+        "",
+        "They stretched in never-ending line",
+        "",
+        "Along the margin of a bay:",
+        "",
+        "Ten thousand saw I at a glance,",
+        "",
+        "Tossing their heads in sprightly dance.",
+        "",
+        "The waves beside them danced; but they",
+        "",
+        "Out-did the sparkling waves in glee:",
+        "",
+        "A poet could not but be gay,",
+        "",
+        "In such a jocund company:",
+        "",
+        "I gazed—and gazed—but little thought",
+        "",
+        "What wealth the show to me had brought:",
+        "",
+        "For oft, when on my couch I lie",
+        "",
+        "In vacant or in pensive mood,",
+        "",
+        "They flash upon that inward eye",
+        "",
+        "Which is the bliss of solitude;",
+        "",
+        "And then my heart with pleasure fills,",
+        "",
+        "And dances with the daffodils.",
+        ""
+      ]
+    },
+    {
+      "id": "scene_4AJp3JtiloLI",
+      "slug": "hope-is-the-thing-with-feathers",
+      "title": "“Hope” Is the Thing with Feathers",
+      "english": "“Hope” is the thing with feathers",
+      "note": "Emily Dickinson",
+      "source": "https://librivox.org/selected-poems-of-emily-dickinson/",
+      "cohort": "older-audience",
+      "level": "advanced",
+      "poster": "scenes/hope-is-the-thing-with-feathers/poster-v1.jpg",
+      "manifest": "scenes/hope-is-the-thing-with-feathers/scene.json",
+      "tags": [
+        "Poetry",
+        "advanced",
+        "Emily Dickinson",
+        "hope",
+        "metaphor",
+        "bird",
+        "Becky Miller"
+      ],
+      "quotes": [
+        "“Hope” is the thing with feathers",
+        "",
+        "That perches in the soul,",
+        "",
+        "And sings the tune without the words,",
+        "",
+        "And never stops at all,",
+        "",
+        "And sweetest in the gale is heard;",
+        "",
+        "And sore must be the storm",
+        "",
+        "That could abash the little bird",
+        "",
+        "That kept so many warm.",
+        "",
+        "I've heard it in the chillest land,",
+        "",
+        "And on the strangest sea;",
+        "",
+        "Yet, never, in extremity,",
+        "",
+        "It asked a crumb of me.",
+        ""
+      ]
     }
   ],
   "locales": {
@@ -171,6 +361,24 @@
           "licence": "Public domain in the United States · LibriVox",
           "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
           "description": "Give the ruler’s words a commanding voice. After a pause, read “Nothing beside remains” quietly."
+        },
+        "scene_LSsqs-_pUMyD": {
+          "title": "The Tyger",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Keep a steady pulse in the repeated questions and compare the opening “could” with the closing “dare”."
+        },
+        "scene_aLdUSzyqG86L": {
+          "title": "I Wandered Lonely as a Cloud",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Follow the rise and fall of the lines and hear how the rhymes connect the images."
+        },
+        "scene_4AJp3JtiloLI": {
+          "title": "“Hope” Is the Thing with Feathers",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Keep the pauses light and listen to how the bird image carries through the three stanzas."
         }
       },
       "roles": {
@@ -184,6 +392,18 @@
         },
         "role_zR9aAvvTLvht": {
           "name": "Percy Bysshe Shelley",
+          "hint": ""
+        },
+        "role_tWTBtdjndqsI": {
+          "name": "William Blake",
+          "hint": ""
+        },
+        "role_VgnoPkfYogtl": {
+          "name": "William Wordsworth",
+          "hint": ""
+        },
+        "role_4YZ2H1yF9cjs": {
+          "name": "Emily Dickinson",
           "hint": ""
         }
       }
@@ -207,6 +427,24 @@
           "licence": "Public domain in the United States · LibriVox",
           "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
           "description": "Lee las palabras del rey con autoridad. Tras una pausa, di «Nothing beside remains» en voz baja."
+        },
+        "scene_LSsqs-_pUMyD": {
+          "title": "The Tyger",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Keep a steady pulse in the repeated questions and compare the opening “could” with the closing “dare”."
+        },
+        "scene_aLdUSzyqG86L": {
+          "title": "I Wandered Lonely as a Cloud",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Follow the rise and fall of the lines and hear how the rhymes connect the images."
+        },
+        "scene_4AJp3JtiloLI": {
+          "title": "“Hope” Is the Thing with Feathers",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Keep the pauses light and listen to how the bird image carries through the three stanzas."
         }
       },
       "roles": {
@@ -220,6 +458,18 @@
         },
         "role_zR9aAvvTLvht": {
           "name": "Percy Bysshe Shelley",
+          "hint": ""
+        },
+        "role_tWTBtdjndqsI": {
+          "name": "William Blake",
+          "hint": ""
+        },
+        "role_VgnoPkfYogtl": {
+          "name": "William Wordsworth",
+          "hint": ""
+        },
+        "role_4YZ2H1yF9cjs": {
+          "name": "Emily Dickinson",
           "hint": ""
         }
       }
@@ -243,6 +493,24 @@
           "licence": "Public domain in the United States · LibriVox",
           "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
           "description": "王の言葉を威厳のある声で読みましょう。間を置いて、「Nothing beside remains」を静かに読みます。"
+        },
+        "scene_LSsqs-_pUMyD": {
+          "title": "The Tyger",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Keep a steady pulse in the repeated questions and compare the opening “could” with the closing “dare”."
+        },
+        "scene_aLdUSzyqG86L": {
+          "title": "I Wandered Lonely as a Cloud",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Follow the rise and fall of the lines and hear how the rhymes connect the images."
+        },
+        "scene_4AJp3JtiloLI": {
+          "title": "“Hope” Is the Thing with Feathers",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Keep the pauses light and listen to how the bird image carries through the three stanzas."
         }
       },
       "roles": {
@@ -256,6 +524,18 @@
         },
         "role_zR9aAvvTLvht": {
           "name": "Percy Bysshe Shelley",
+          "hint": ""
+        },
+        "role_tWTBtdjndqsI": {
+          "name": "William Blake",
+          "hint": ""
+        },
+        "role_VgnoPkfYogtl": {
+          "name": "William Wordsworth",
+          "hint": ""
+        },
+        "role_4YZ2H1yF9cjs": {
+          "name": "Emily Dickinson",
           "hint": ""
         }
       }
@@ -279,6 +559,24 @@
           "licence": "Public domain in the United States · LibriVox",
           "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
           "description": "왕의 말은 위엄 있게 읽어 보세요. 잠시 쉰 후 “Nothing beside remains”는 조용히 읽어 보세요."
+        },
+        "scene_LSsqs-_pUMyD": {
+          "title": "The Tyger",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Keep a steady pulse in the repeated questions and compare the opening “could” with the closing “dare”."
+        },
+        "scene_aLdUSzyqG86L": {
+          "title": "I Wandered Lonely as a Cloud",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Follow the rise and fall of the lines and hear how the rhymes connect the images."
+        },
+        "scene_4AJp3JtiloLI": {
+          "title": "“Hope” Is the Thing with Feathers",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Keep the pauses light and listen to how the bird image carries through the three stanzas."
         }
       },
       "roles": {
@@ -292,6 +590,18 @@
         },
         "role_zR9aAvvTLvht": {
           "name": "Percy Bysshe Shelley",
+          "hint": ""
+        },
+        "role_tWTBtdjndqsI": {
+          "name": "William Blake",
+          "hint": ""
+        },
+        "role_VgnoPkfYogtl": {
+          "name": "William Wordsworth",
+          "hint": ""
+        },
+        "role_4YZ2H1yF9cjs": {
+          "name": "Emily Dickinson",
           "hint": ""
         }
       }
@@ -315,6 +625,24 @@
           "licence": "Public domain in the United States · LibriVox",
           "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped.",
           "description": "用威严的语气读国王的话。停顿片刻，再轻声读出 “Nothing beside remains”。"
+        },
+        "scene_LSsqs-_pUMyD": {
+          "title": "The Tyger",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Keep a steady pulse in the repeated questions and compare the opening “could” with the closing “dare”."
+        },
+        "scene_aLdUSzyqG86L": {
+          "title": "I Wandered Lonely as a Cloud",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Follow the rise and fall of the lines and hear how the rhymes connect the images."
+        },
+        "scene_4AJp3JtiloLI": {
+          "title": "“Hope” Is the Thing with Feathers",
+          "licence": "Public domain in the United States · LibriVox",
+          "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped.",
+          "description": "Keep the pauses light and listen to how the bird image carries through the three stanzas."
         }
       },
       "roles": {
@@ -328,6 +656,18 @@
         },
         "role_zR9aAvvTLvht": {
           "name": "Percy Bysshe Shelley",
+          "hint": ""
+        },
+        "role_tWTBtdjndqsI": {
+          "name": "William Blake",
+          "hint": ""
+        },
+        "role_VgnoPkfYogtl": {
+          "name": "William Wordsworth",
+          "hint": ""
+        },
+        "role_4YZ2H1yF9cjs": {
+          "name": "Emily Dickinson",
           "hint": ""
         }
       }
