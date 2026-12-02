@@ -90,6 +90,16 @@ export function Player({ scene, slug, notice, initial, rememberDraft, onBack, le
   }
   useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
   useEffect(() => { if (leaving) media.stop(); }, [leaving]);
+  const { prepareRecording, preparePlayback } = media;
+  useEffect(() => {
+    if (step === 'practice' && videoReady) void prepareRecording().catch(() => {});
+  }, [step, videoReady, media.videoKey, prepareRecording]);
+  useEffect(() => {
+    if (step !== 'choose' && videoReady) void preparePlayback(takes).catch(() => {});
+  }, [step, videoReady, media.videoKey, takes, preparePlayback]);
+  useEffect(() => {
+    if (step === 'practice' && videoStatus === 'ready') media.seek(window.start);
+  }, [step, line.id, window.start, source, videoStatus, media.videoKey]);
 
   function reset() {
     media.stop(); media.setError('');
@@ -111,7 +121,11 @@ export function Player({ scene, slug, notice, initial, rememberDraft, onBack, le
     send({ type: 'NEXT' });
     if (lineIndex === rolesLines.length - 1 && video.current) video.current.currentTime = 0;
   }
-  function startPractice() { media.stop(); media.setError(''); media.prepareVideo(); media.seek(window.start); onDirtyChange(true); send({ type: 'START' }); }
+  function selectRole(roleId: string) {
+    if (!busy && position === 0) media.prepareVideo();
+    send({ type: 'SELECT_ROLE', roleId });
+  }
+  function startPractice() { media.stop(); media.setError(''); media.prepareVideo(); onDirtyChange(true); send({ type: 'START' }); }
   function playScene() { if (step === 'result') void media.replay(takes); else void media.preview(step === 'practice' ? line : undefined); }
 
   const graphRecordings = useMemo(() => step === 'result'
@@ -166,7 +180,7 @@ export function Player({ scene, slug, notice, initial, rememberDraft, onBack, le
         {step === 'choose' && <div className="player-choose text-center">
           <h1 className="font-display text-2xl font-bold">{t(`content:scenes.${scene.id}.title`, { defaultValue: scene.title })}</h1>
           {!audioOnly && <><h2 className="mt-3 text-base font-semibold text-muted-foreground">{t("player.chooseRolePrompt")}</h2>
-          <div className="role-options mx-auto mt-5 flex max-w-2xl flex-wrap justify-center gap-3">{practiceRoles.map(r => <ControlButton variant="outline" key={r.id} onClick={() => send({ type: 'SELECT_ROLE', roleId: r.id })} aria-pressed={roleId === r.id} className="group h-auto min-h-17 flex-1 basis-50 justify-start gap-3 whitespace-normal px-4 py-3 text-left aria-pressed:border-primary aria-pressed:bg-accent"><RolePortrait scene={scene} role={r} /><span className="flex-1 font-bold">{t(`content:roles.${r.id}.name`, { defaultValue: r.name })}</span><Icon name="check" className="invisible group-aria-pressed:visible" /></ControlButton>)}</div></>}
+          <div className="role-options mx-auto mt-5 flex max-w-2xl flex-wrap justify-center gap-3">{practiceRoles.map(r => <ControlButton variant="outline" key={r.id} onClick={() => selectRole(r.id)} aria-pressed={roleId === r.id} className="group h-auto min-h-17 flex-1 basis-50 justify-start gap-3 whitespace-normal px-4 py-3 text-left aria-pressed:border-primary aria-pressed:bg-accent"><RolePortrait scene={scene} role={r} /><span className="flex-1 font-bold">{t(`content:roles.${r.id}.name`, { defaultValue: r.name })}</span><Icon name="check" className="invisible group-aria-pressed:visible" /></ControlButton>)}</div></>}
           <div className="choose-actions mt-5">
             <Button disabled={!videoReady} onClick={startPractice}>{t("player.startDubbing")}<Icon name="arrow" /></Button>
             <IconButton tone="plain" label={t("player.sceneCredits")} onClick={() => { media.stop(); setModal('details'); }}><Icon name="info" /></IconButton>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { asset, type PracticeScene, type Line } from './scene';
 import { waveformStep, type WaveformTimeline } from './waveform';
 import { encodePcmWav } from './pcm-recording';
@@ -63,10 +63,43 @@ export function useDubbing(video: RefObject<HTMLMediaElement | null>, scene: Pra
     else if (video.current) video.current.muted = muted;
   }
   const waveformModule = useRef<Promise<void> | null>(null);
+  const loadWorklet = useCallback((ctx: AudioContext) => {
+    const pending = waveformModule.current ??= ctx.audioWorklet.addModule(new URL('./capture-waveform.worklet.js?no-inline', import.meta.url)).catch(error => {
+      if (waveformModule.current === pending) waveformModule.current = null;
+      throw error;
+    });
+    return pending;
+  }, []);
+  const prepareRecording = useCallback(async () => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof AudioWorkletNode === 'undefined') return;
+    context.current ??= new AudioContext();
+    await loadWorklet(context.current);
+  }, [loadWorklet]);
   const sources = useRef<AudioBufferSourceNode[]>([]);
   const finishRecording = useRef<(() => void) | null>(null);
-  const backing = useRef<AudioBuffer | null>(null);
+  const backing = useRef<{ controller: AbortController; pending: Promise<AudioBuffer> } | null>(null);
+  const loadBacking = useCallback((ctx: AudioContext) => {
+    if ('audio' in scene || !scene.backing) return;
+    if (!backing.current) {
+      const controller = new AbortController();
+      const pending = fetch(asset(scene, scene.backing), { signal: controller.signal }).then(async response => {
+        if (!response.ok) throw new Error('errors.backingLoad');
+        return ctx.decodeAudioData(await response.arrayBuffer());
+      }).catch(error => {
+        if (backing.current?.pending === pending) backing.current = null;
+        throw error;
+      });
+      backing.current = { controller, pending };
+    }
+    return backing.current.pending;
+  }, [scene]);
   const decodedTakes = useRef(new WeakMap<Blob, Promise<AudioBuffer>>());
+  const preparePlayback = useCallback(async (takes: Takes) => {
+    const recordings = Object.values(takes);
+    if (!recordings.length) return;
+    const ctx = context.current ??= new AudioContext();
+    await Promise.all([loadBacking(ctx), ...recordings.map(take => decodeTake(decodedTakes.current, ctx, take.blob))]);
+  }, [loadBacking]);
   const captureCleanup = useRef<(() => void) | null>(null);
   const trace = useRef<(ReturnType<typeof mediaSnapshot> & { event: string; details: Record<string, unknown> })[]>([]);
   function log(event: string, details: Record<string, unknown> = {}) {
@@ -142,7 +175,10 @@ export function useDubbing(video: RefObject<HTMLMediaElement | null>, scene: Pra
           // together with a failed context so the next tap can retry cleanly.
           if (videoAudio.current?.context === ctx) { videoAudio.current = null; originalGain.current = null; resetVideo.current = true; }
           // A stuck mobile audio session must not be reused by the next attempt.
-          if (context.current === ctx) { context.current = null; waveformModule.current = null; }
+          if (context.current === ctx) {
+            context.current = null; waveformModule.current = null;
+            backing.current?.controller.abort(); backing.current = null;
+          }
           void ctx.close().catch(() => {});
           reject(error);
         } else resolve();
@@ -194,6 +230,7 @@ export function useDubbing(video: RefObject<HTMLMediaElement | null>, scene: Pra
       document.removeEventListener('visibilitychange', hidden);
       events.forEach(event => el?.removeEventListener(event, observed));
       stop();
+      backing.current?.controller.abort(); backing.current = null;
       void context.current?.close();
       context.current = null; waveformModule.current = null;
     };
@@ -201,9 +238,10 @@ export function useDubbing(video: RefObject<HTMLMediaElement | null>, scene: Pra
 
   function prepareVideo() {
     const el = video.current;
-    // iOS may preload metadata only. Request the remaining media while this
-    // user's tap is still active, before waiting for canplay or microphone access.
-    if (el && !el.error && el.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) el.load();
+    if (!el || el.error || el.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return;
+    // Chromium can finish its in-flight preload. Safari may stop at metadata,
+    // so use this trusted tap to ask it for playable media.
+    if (!sharedOutput || el.networkState !== HTMLMediaElement.NETWORK_LOADING) el.load();
   }
 
   function endOfScene(el: HTMLMediaElement) {
@@ -279,9 +317,8 @@ export function useDubbing(video: RefObject<HTMLMediaElement | null>, scene: Pra
     updateTime(start, true);
     try {
       prepareVideo();
-      if (sharedOutput) { context.current ??= new AudioContext(); await readyAudio(context.current); }
-      if (id !== operation.current) return;
-      const el = await readyVideo(start, false);
+      const audioReady = sharedOutput ? readyAudio(context.current ??= new AudioContext()) : undefined;
+      const [el] = await Promise.all([readyVideo(start, false), audioReady]);
       await playVideo(el, id);
       if (id !== operation.current) return;
       advance('PLAYING', id); watch(id, line?.end ?? scene.duration, { seekable: !line });
@@ -301,8 +338,10 @@ export function useDubbing(video: RefObject<HTMLMediaElement | null>, scene: Pra
     updateTime(window.start, true);
     try {
       prepareVideo();
-      context.current ??= new AudioContext();
-      const ctx = context.current;
+      const ctx = context.current ??= new AudioContext();
+      const workletReady = loadWorklet(ctx);
+      // Permission and module loading can overlap. Report permission errors first.
+      void workletReady.catch(() => {});
       // Safari can keep a context suspended until microphone permission resolves.
       void ctx.resume().catch(() => {});
       const captured = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: false })
@@ -311,8 +350,7 @@ export function useDubbing(video: RefObject<HTMLMediaElement | null>, scene: Pra
       stream.current = captured; advance('MICROPHONE_GRANTED', id);
       const input = ctx.createMediaStreamSource(captured);
       captureCleanup.current = () => input.disconnect();
-      waveformModule.current ??= ctx.audioWorklet.addModule(new URL('./capture-waveform.worklet.js?no-inline', import.meta.url));
-      try { await waveformModule.current; } catch (error) { waveformModule.current = null; throw error; }
+      await workletReady;
       if (id !== operation.current) { input.disconnect(); return; }
       advance('WORKLET_READY', id);
       const detail = new AudioWorkletNode(ctx, 'capture-waveform', { channelCount: 1, channelCountMode: 'explicit' });
@@ -414,6 +452,8 @@ export function useDubbing(video: RefObject<HTMLMediaElement | null>, scene: Pra
       prepareVideo();
       context.current ??= new AudioContext();
       const ctx = context.current;
+      const backingReady = remaining.length ? loadBacking(ctx) : undefined;
+      void backingReady?.catch(() => {});
       await readyAudio(ctx);
       if (id !== operation.current) return;
       if (!remaining.length) {
@@ -436,13 +476,7 @@ export function useDubbing(video: RefObject<HTMLMediaElement | null>, scene: Pra
       })));
       if (id !== operation.current) return;
       advance('TAKES_READY', id);
-      if (!audioOnly && buffers.length && scene.backing && !backing.current) {
-        const response = await fetch(asset(scene, scene.backing), { signal: cancellation.current.signal });
-        if (!response.ok) throw new Error("errors.backingLoad");
-        const decoded = await ctx.decodeAudioData(await response.arrayBuffer());
-        if (id !== operation.current) return;
-        backing.current = decoded;
-      }
+      const backingBuffer = await backingReady;
       if (id !== operation.current) return;
       advance('BACKING_READY', id);
       const el = await readyVideo(start, (audioOnly && !!line) || scene.lines.some(l => takes[l.id] && start >= l.start && start < l.end));
@@ -464,8 +498,8 @@ export function useDubbing(video: RefObject<HTMLMediaElement | null>, scene: Pra
         if (id !== operation.current) return;
         base = ctx.currentTime + 0.06 - start;
       }
-      if (buffers.length && backing.current) {
-        const music = ctx.createBufferSource(); music.buffer = backing.current;
+      if (backingBuffer) {
+        const music = ctx.createBufferSource(); music.buffer = backingBuffer;
         const now = ctx.currentTime;
         const gain = ctx.createGain(); gain.gain.setValueAtTime(0, now);
         for (const { line } of buffers) {
@@ -503,7 +537,7 @@ export function useDubbing(video: RefObject<HTMLMediaElement | null>, scene: Pra
     } catch (e) { fail(id, e); }
   }
 
-  return { phase, buffering, time, timeline, playbackProgress, videoKey, error, diagnostic, setError, prepareVideo, seek, stop: () => stop(), preview, record, replay, listen, finish: () => finishRecording.current?.() };
+  return { phase, buffering, time, timeline, playbackProgress, videoKey, error, diagnostic, setError, prepareVideo, prepareRecording, preparePlayback, seek, stop: () => stop(), preview, record, replay, listen, finish: () => finishRecording.current?.() };
 }
 
 function microphoneMessage(error: unknown): string {

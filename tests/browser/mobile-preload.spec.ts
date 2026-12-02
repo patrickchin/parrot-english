@@ -13,12 +13,13 @@ type PreloadAudit = {
 type PreloadWindow = Window & { preloadAudit: PreloadAudit; mediaAudit: MediaAudit };
 
 test.use({ sampleScene: true });
-test.beforeEach(async ({ page }) => { await prepareMediaTest(page); });
+test.beforeEach(async ({ page }) => { await prepareMediaTest(page, { withBacking: true }); });
 
 async function metadataOnlyUntilUserLoad(page: Page) {
   await page.addInitScript(() => {
     const load = HTMLMediaElement.prototype.load;
     const ready = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'readyState')!.get!;
+    const network = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'networkState')!.get!;
     let allowed = false, gesture: Event | undefined;
     const audit: PreloadAudit = { blocked: 0, loads: [], hold: () => { allowed = false; } };
     (window as unknown as PreloadWindow).preloadAudit = audit;
@@ -28,6 +29,10 @@ async function metadataOnlyUntilUserLoad(page: Page) {
     Object.defineProperty(HTMLMediaElement.prototype, 'readyState', { configurable: true, get() {
       const state = ready.call(this) as number;
       return this instanceof HTMLVideoElement && !allowed ? Math.min(state, 1) : state;
+    } });
+    Object.defineProperty(HTMLMediaElement.prototype, 'networkState', { configurable: true, get() {
+      if (this instanceof HTMLVideoElement && !allowed && ready.call(this) >= 1) return HTMLMediaElement.NETWORK_IDLE;
+      return network.call(this);
     } });
     document.addEventListener('canplay', event => {
       if (event.target instanceof HTMLVideoElement && !allowed) { audit.blocked++; event.stopImmediatePropagation(); }
@@ -124,8 +129,10 @@ test('a finished dub can seek and resume from the new position with its audio', 
     await saveDub(id, Date.now(), clip.slug, scene, lesson);
     return id;
   });
+  const backing = page.waitForResponse('**/test-backing.m4a');
   await page.goto(`/en/scenes/patrick/dubs/${dubId}`);
   await expect(page.getByRole('region', { name: 'Dub complete', exact: true })).toBeVisible();
+  expect((await backing).ok()).toBe(true);
   const movie = page.getByRole('region', { name: 'Movie scene', exact: true });
   const slider = movie.getByRole('slider', { name: 'Seek in scene', exact: true });
   const video = movie.getByLabel(/dialogue scene$/);
@@ -158,10 +165,21 @@ test('cold Start, Record and resumed-dub playback initiate loading without prema
   await expectMetadataOnly(page);
   await page.getByRole('button', { name: 'Start dubbing', exact: true }).click();
   await expectTrustedLoads(page, 1);
+  await expect.poll(() => page.evaluate(() => {
+    const context = (window as unknown as PreloadWindow).mediaAudit.context;
+    if (!context) return false;
+    // Use the native constructor so this probe does not count as a capture.
+    const WorkletNode: typeof AudioWorkletNode = Object.getPrototypeOf(AudioWorkletNode);
+    try {
+      new WorkletNode(context, 'capture-waveform').port.close();
+      return true;
+    } catch { return false; }
+  })).toBe(true);
   expect(await page.evaluate(() => (window as unknown as PreloadWindow).mediaAudit.tracks.length)).toBe(0);
   await expect.poll(() => page.locator('video').evaluate((video: HTMLVideoElement) => video.readyState)).toBeGreaterThanOrEqual(3);
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(page.getByText("I'm searching for someone.", { exact: true })).toBeVisible();
+  await expect.poll(() => page.locator('video').evaluate((video: HTMLVideoElement) => video.seeking ? -1 : video.currentTime)).toBeCloseTo(0.7, 2);
   // This line starts its preview at 0.7 s. A cold load resets native media to
   // HAVE_NOTHING/time zero, so preparing it must preserve the subsequent seek.
   await page.evaluate(() => (window as unknown as PreloadWindow).preloadAudit.hold());
