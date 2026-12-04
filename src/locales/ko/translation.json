@@ -1,4 +1,18 @@
 {
+  "appDownloads": {
+    "navigation": "앱 받기",
+    "title": "Parrotbook 다운로드",
+    "intro": "장면과 역할을 골라 휴대폰이나 태블릿에서 더빙해 보세요.",
+    "ios": "iPhone 및 iPad",
+    "apk": "APK 다운로드",
+    "play": "Google Play",
+    "testflight": "TestFlight",
+    "appStore": "App Store",
+    "pending": "출시 예정",
+    "unavailable": "현재 이용할 수 없음",
+    "loading": "확인 중…",
+    "web": "브라우저에서 Parrotbook 사용"
+  },
   "speaking": {
     "title": "연설과 시",
     "readAndListen": "읽고 듣기 · {{publisher}}",

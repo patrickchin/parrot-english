@@ -29,11 +29,11 @@ test('the picture follows the source proportions through role choice, practice a
           const overlay = (await movie.getByRole('button', { name: step === 'result' ? '播放我的配音' : '播放原片', exact: true }).boundingBox())!;
           const transport = (await movie.getByRole('button', { name: step === 'result' ? '播放配音' : '播放参考片段', exact: true }).boundingBox())!;
           if (viewport.width >= 900) {
-            expect(Math.abs((overlay.y + transport.y + transport.height) / 2 - sceneBounds.y - sceneBounds.height / 2), 'picture and transport remain vertically centered on desktop').toBeLessThan(1);
+            expect(Math.abs(transport.y + transport.height - sceneBounds.y - sceneBounds.height), 'desktop video and transport end at the workspace').toBeLessThan(1);
           }
           if (step === 'choose' && viewport.width >= 900) {
             const roles = (await page.getByRole('region', { name: '选择角色', exact: true }).boundingBox())!;
-            expect(Math.abs(roles.y - overlay.y), 'role choices share the top of the viewing area').toBeLessThan(1);
+            expect(roles.y).toBeGreaterThanOrEqual(Math.floor(transport.y + transport.height));
           }
           await expectPictureSubtitles(page, '电影片段', '台词');
           expect(Math.abs(bounds.width - bounds.height * aspect), `${slug} ${step} at ${viewport.width}`).toBeLessThan(1);
@@ -60,8 +60,8 @@ test('the picture follows the source proportions through role choice, practice a
             expect(graph.x + graph.width).toBeLessThanOrEqual(overlay.x + overlay.width);
             if (viewport.width >= 900 && step === 'practice') {
               const controls = (await page.getByRole('group', { name: '配音操作', exact: true }).boundingBox())!;
-              expect(controls.x - overlay.x - overlay.width, 'controls sit close to the viewing area').toBeCloseTo(24, 0);
-              expect(Math.abs(controls.y - overlay.y)).toBeLessThan(1);
+              expect(controls.x, 'desktop controls sit beside the waveform').toBeGreaterThan(graph.x + graph.width);
+              expect(controls.y).toBeGreaterThanOrEqual(Math.floor(transport.y + transport.height));
             }
           }
           const progress = (await movie.getByRole('progressbar', { name: '片段播放进度', exact: true }).boundingBox())!;

@@ -1,4 +1,18 @@
 {
+  "appDownloads": {
+    "navigation": "Obtener la app",
+    "title": "Descarga Parrotbook",
+    "intro": "Elige una escena y un personaje y dobla sus frases desde tu móvil o tableta.",
+    "ios": "iPhone y iPad",
+    "apk": "Descargar APK",
+    "play": "Google Play",
+    "testflight": "TestFlight",
+    "appStore": "App Store",
+    "pending": "Próximamente",
+    "unavailable": "No disponible",
+    "loading": "Comprobando…",
+    "web": "Usar Parrotbook en el navegador"
+  },
   "speaking": {
     "title": "Discursos y poesía",
     "readAndListen": "Leer y escuchar · {{publisher}}",

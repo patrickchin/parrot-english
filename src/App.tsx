@@ -16,6 +16,7 @@ const loadPlayer = () => import('./app/Player');
 const Player = lazy(() => loadPlayer().then(module => ({ default: module.Player })));
 const OwnerPacks = lazy(() => import('./OwnerPacks').then(module => ({ default: module.OwnerPacks })));
 const SavedDubs = lazy(() => import('./app/SavedDubs').then(module => ({ default: module.SavedDubs })));
+const AppDownloads = lazy(() => import('./app/AppDownloads').then(module => ({ default: module.AppDownloads })));
 const SharedDub = lazy(() => import('./SharedDub').then(module => ({ default: module.SharedDub })));
 
 function PageStatus({ error = false }: { error?: boolean }) {
@@ -64,6 +65,7 @@ function AppContent() {
   // Saving an ID into the current URL does not reload the running Player.
   }, [attempt, selected, navigation.revision]);
   if (navigation.page === 'not-found') return <div className="min-h-dvh bg-paper text-ink"><AppHeader /><main className="mx-auto max-w-md px-6 py-16 text-center"><h1 className="mb-6 font-display text-3xl font-bold">{t('errors.pageNotFound')}</h1><Button onClick={back}>{t('navigation.library')}</Button></main></div>;
+  if (navigation.page === 'download') return <AppDownloads />;
   if (navigation.page === 'dubs') return <SavedDubs onChoose={choose} />;
   if (navigation.page === 'share') return <SharedDub key={navigation.shareId} id={navigation.shareId!} />;
   if (navigation.page === 'owner') return <OwnerPacks />;

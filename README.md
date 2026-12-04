@@ -120,7 +120,7 @@ Run `npm run mobile:sync` again after changing shared source. The app build bund
 application code and branding. The website and its configuration stay on ESA,
 Function Compute serves owner and sharing requests, and OSS holds catalog data
 and media. Store distribution and verified HTTPS app links require the publisher's
-signing accounts and domain association files.
+signing accounts and domain association files. See the [mobile release guide](docs/mobile-release.md) for release signing, store checks, and the website download links.
 
 ## Content authoring
 

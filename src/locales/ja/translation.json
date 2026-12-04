@@ -1,4 +1,18 @@
 {
+  "appDownloads": {
+    "navigation": "アプリを入手",
+    "title": "Parrotbook を入手",
+    "intro": "シーンと役を選び、スマートフォンやタブレットで吹き替えに挑戦しましょう。",
+    "ios": "iPhone と iPad",
+    "apk": "APK をダウンロード",
+    "play": "Google Play",
+    "testflight": "TestFlight",
+    "appStore": "App Store",
+    "pending": "近日公開",
+    "unavailable": "利用できません",
+    "loading": "確認中…",
+    "web": "ブラウザで Parrotbook を使う"
+  },
   "speaking": {
     "title": "スピーチと詩",
     "readAndListen": "読んで聞く · {{publisher}}",

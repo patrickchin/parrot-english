@@ -1,5 +1,13 @@
 apply plugin: 'com.android.application'
 
+def releaseKey = System.getenv('PARROTBOOK_ANDROID_KEYSTORE')
+def releasePassword = System.getenv('PARROTBOOK_ANDROID_STORE_PASSWORD')
+def releaseAlias = System.getenv('PARROTBOOK_ANDROID_KEY_ALIAS')
+def releaseKeyPassword = System.getenv('PARROTBOOK_ANDROID_KEY_PASSWORD') ?: releasePassword
+if ([releaseKey, releasePassword, releaseAlias].any { it } && ![releaseKey, releasePassword, releaseAlias].every { it }) {
+    throw new GradleException('Set all Parrotbook Android signing inputs together.')
+}
+
 android {
     namespace = "com.parrotbook.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +15,8 @@ android {
         applicationId "com.parrotbook.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "0.1.0"
+        versionCode (project.findProperty("parrotbookBuildNumber") ?: "1").toInteger()
+        versionName (project.findProperty("parrotbookVersion") ?: "0.1.0").toString()
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +24,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    if (releaseKey) {
+        signingConfigs {
+            release {
+                storeFile file(releaseKey)
+                storePassword releasePassword
+                keyAlias releaseAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            if (releaseKey) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

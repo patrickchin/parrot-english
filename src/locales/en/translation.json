@@ -1,4 +1,18 @@
 {
+  "appDownloads": {
+    "navigation": "Get the app",
+    "title": "Get Parrotbook",
+    "intro": "Pick a scene, take a role, and dub it on your phone or tablet.",
+    "ios": "iPhone and iPad",
+    "apk": "Download APK",
+    "play": "Google Play",
+    "testflight": "TestFlight",
+    "appStore": "App Store",
+    "pending": "Coming soon",
+    "unavailable": "Unavailable",
+    "loading": "Checking…",
+    "web": "Use Parrotbook in your browser"
+  },
   "speaking": {
     "title": "Speeches & poetry",
     "readAndListen": "Read and listen · {{publisher}}",

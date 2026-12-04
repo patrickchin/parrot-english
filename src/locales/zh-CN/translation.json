@@ -1,4 +1,18 @@
 {
+  "appDownloads": {
+    "navigation": "下载应用",
+    "title": "下载 Parrotbook",
+    "intro": "选一段片段，挑一个角色，在手机或平板上配音。",
+    "ios": "iPhone 和 iPad",
+    "apk": "下载 APK",
+    "play": "Google Play",
+    "testflight": "TestFlight",
+    "appStore": "App Store",
+    "pending": "即将推出",
+    "unavailable": "暂不可用",
+    "loading": "正在检查…",
+    "web": "在浏览器中使用 Parrotbook"
+  },
   "speaking": {
     "title": "演讲与诗歌",
     "readAndListen": "阅读与收听 · {{publisher}}",
