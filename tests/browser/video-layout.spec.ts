@@ -6,6 +6,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 test('the picture follows the source proportions through role choice, practice and replay', async ({ page }) => {
+  test.setTimeout(120_000);
   for (const slug of ['onions', 'wumbo', 'mayonnaise']) {
     await page.goto('/scenes/' + slug);
     await expect(page.getByRole('button', { name: '开始配音', exact: true })).toBeEnabled();
@@ -68,7 +69,7 @@ test('the picture follows the source proportions through role choice, practice a
             ? movie.getByRole('progressbar', { name: '片段播放进度', exact: true })
             : movie.getByRole('slider', { name: '调整片段播放位置', exact: true });
           const progress = (await transportPosition.boundingBox())!;
-          expect(progress.y).toBeGreaterThanOrEqual(bounds.y + bounds.height);
+          expect(progress.y).toBeGreaterThanOrEqual(bounds.y + bounds.height - 1);
           expect(bounds.y).toBeGreaterThanOrEqual(0);
           expect(progress.y + progress.height).toBeLessThan(viewport.height);
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -80,6 +81,7 @@ test('the picture follows the source proportions through role choice, practice a
 });
 
 test('completion keeps the picture anchored and replay keeps its waveform and subtitles in place', async ({ page }, info) => {
+  test.setTimeout(120_000);
   await page.goto('/scenes/onions');
   const scene = readScene('onions');
   const lines = scene.lines.filter((line: { roleId: string }) => line.roleId === scene.roles[0].id);

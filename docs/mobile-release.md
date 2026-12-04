@@ -6,21 +6,21 @@ version numbers before uploading a new store build.
 
 ## Android APK and Play bundle
 
-Use Node 24, JDK 21 and Android SDK 36. The app targets Android 16 (API 36).
-Install locked dependencies and sync the bundled app before building.
+Run the [Android release workflow](https://github.com/patrickchin/parrot-english/actions/workflows/android-release.yml)
+on `main` with the release version and its increasing Play version code. It
+builds with Node 24, JDK 21 and Android SDK 36. The artifact contains the signed
+APK, signed AAB and SHA-256 checksums for that exact commit.
 
 ```sh
-npm ci
-npm run mobile:sync
-cd android
-./gradlew :app:assembleRelease :app:bundleRelease -PparrotbookVersion=0.1.0 -PparrotbookBuildNumber=1
+gh workflow run android-release.yml --ref main -f version=0.1.0 -f build_number=1
 ```
 
-For a signed build, set `PARROTBOOK_ANDROID_KEYSTORE`,
-`PARROTBOOK_ANDROID_STORE_PASSWORD`, and `PARROTBOOK_ANDROID_KEY_ALIAS`
-in the build environment. Set `PARROTBOOK_ANDROID_KEY_PASSWORD` if that
-password differs. The release APK is for direct installation and the AAB is
-for the [Play Console](https://play.google.com/console/).
+The GitHub `android-release` environment allows only the `main` branch. Set
+its `ANDROID_KEYSTORE_BASE64` and `ANDROID_STORE_PASSWORD` secrets. Set
+`ANDROID_KEY_PASSWORD` if that password differs, or the `ANDROID_KEY_ALIAS`
+variable if the alias differs from `parrotbook`. Keep a secure backup of the
+signing key. The release APK is for direct installation and the AAB is for the
+[Play Console](https://play.google.com/console/).
 
 Verify the APK with `apksigner verify --print-certs` and the AAB with
 `jarsigner -verify`. Record the public certificate and SHA-256 of the files.
