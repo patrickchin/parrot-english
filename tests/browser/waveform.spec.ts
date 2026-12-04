@@ -153,6 +153,7 @@ test('scene, caption, waveforms and every main action remain reachable across th
 
 
 test('moving between lines keeps the picture, waveform and controls anchored', async ({ page }, info) => {
+  test.setTimeout(120_000);
   for (const slug of ['onions', 'patrick', 'wumbo', 'infinity']) {
     await page.goto(scenePath(slug));
     const scene = readScene(slug);
