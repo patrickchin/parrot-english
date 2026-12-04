@@ -64,7 +64,10 @@ test('the picture follows the source proportions through role choice, practice a
               expect(controls.y).toBeGreaterThanOrEqual(Math.floor(transport.y + transport.height));
             }
           }
-          const progress = (await movie.getByRole('progressbar', { name: '片段播放进度', exact: true }).boundingBox())!;
+          const transportPosition = step === 'practice'
+            ? movie.getByRole('progressbar', { name: '片段播放进度', exact: true })
+            : movie.getByRole('slider', { name: '调整片段播放位置', exact: true });
+          const progress = (await transportPosition.boundingBox())!;
           expect(progress.y).toBeGreaterThanOrEqual(bounds.y + bounds.height);
           expect(bounds.y).toBeGreaterThanOrEqual(0);
           expect(progress.y + progress.height).toBeLessThan(viewport.height);
