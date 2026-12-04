@@ -209,7 +209,7 @@ test('cold Start, Record and resumed-dub playback initiate loading without prema
 
 test('a missing local video and a file with the wrong duration keep media actions guarded', async ({ page }) => {
   const scene: Scene = JSON.parse(await readFile('tests/fixtures/sintel/scene.json', 'utf8'));
-  scene.mode = 'local'; delete scene.mediaBase;
+  scene.mode = 'local';
   scene.duration += 2;
   await page.route('**/scenes/patrick/scene.json', route => route.fulfill({ json: scene }));
   await page.goto('/en/scenes/patrick');
