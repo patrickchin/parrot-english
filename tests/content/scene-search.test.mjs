@@ -1,4 +1,4 @@
-import { clips, sceneFile } from '../content-fixtures.ts';
+import { clips, packs, sceneFile } from '../content-fixtures.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -11,11 +11,13 @@ const scenes = clips;
 test('shipped scene tags and all dialogue stay in sync with the search index and authoring recipes', async () => {
   const recipes = await Promise.all(['meme', 'preschool', 'tv', 'franchise', 'social-meme'].map(name => load(`content/${name}-review-scenes.json`)));
   const authored = recipes.flatMap(recipe => recipe.scenes);
+  const readingPacks = new Set(packs.filter(pack => pack.data.category).map(pack => pack.entry.id));
   assert.equal(new Set(catalog.map(scene => scene.slug)).size, catalog.length);
   for (const entry of scenes) {
     const scene = await load(sceneFile(entry.slug));
     assert.ok(scene.tags.length > 0, entry.slug);
     assert.deepEqual({ tags: entry.tags, quotes: entry.quotes }, { tags: scene.tags, quotes: scene.lines.flatMap(line => [line.text, line.hint]) });
+    if (readingPacks.has(entry.packId)) continue;
     const recipe = authored.find(scene => (scene.publicSlug ?? scene.slug) === entry.slug);
     assert.deepEqual(recipe.tags, scene.tags, entry.slug);
   }

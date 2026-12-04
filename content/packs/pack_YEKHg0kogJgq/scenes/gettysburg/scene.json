@@ -1,0 +1,292 @@
+{
+  "version": 1,
+  "id": "scene_iXAclJ0wp-V4",
+  "title": "The Gettysburg Address",
+  "description": "Give “of,” “by” and “for” a similar beat. Pause briefly before the final phrase.",
+  "duration": 109.715,
+  "tags": [
+    "Speeches",
+    "advanced",
+    "Abraham Lincoln",
+    "Britton Rea"
+  ],
+  "audio": "reference-v1.m4a",
+  "poster": "poster-v1.jpg",
+  "waveform": "waveform-v1.json",
+  "roles": [
+    {
+      "id": "role_iXAclJ0wp-V4",
+      "name": "Abraham Lincoln",
+      "label": "Abraham Lincoln",
+      "hint": ""
+    }
+  ],
+  "lines": [
+    {
+      "id": "line_iXAclJ0wp-V4_1",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 0,
+      "end": 3.02,
+      "text": "Fourscore and seven years ago",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_2",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 3.3,
+      "end": 6.57,
+      "text": "our fathers brought forth on this continent a new nation,",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_3",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 7.58,
+      "end": 9.62,
+      "text": "conceived in liberty, and",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_4",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 9.64,
+      "end": 13.08,
+      "text": "dedicated to the proposition that all men are created equal.",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_5",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 14.1,
+      "end": 16.96,
+      "text": "Now we are engaged in a great civil war,",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_6",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 17.55,
+      "end": 23.52,
+      "text": "testing whether that nation, or any nation so conceived and so dedicated, can long endure.",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_7",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 24.44,
+      "end": 27.27,
+      "text": "We are met on a great battlefield of that war.",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_8",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 27.76,
+      "end": 30.28,
+      "text": "We have come to dedicate a portion of that field",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_9",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 30.3,
+      "end": 33.88,
+      "text": "as a final resting place for those who here gave their lives",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_10",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 33.88,
+      "end": 35.58,
+      "text": "that that nation might live.",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_11",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 36.48,
+      "end": 39.58,
+      "text": "It is altogether fitting and proper that we should do this.",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_12",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 40.47,
+      "end": 41.98,
+      "text": "But, in a larger sense,",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_13",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 42.55,
+      "end": 43.83,
+      "text": "we cannot dedicate,",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_14",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 44.1,
+      "end": 45.27,
+      "text": "we cannot consecrate,",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_15",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 45.56,
+      "end": 47.36,
+      "text": "we cannot hallow this ground.",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_16",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 48.26,
+      "end": 51.38,
+      "text": "The brave men, living and dead, who struggled here,",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_17",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 51.38,
+      "end": 55.4,
+      "text": "have consecrated it far above our poor power to add or detract.",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_18",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 55.99,
+      "end": 60.29,
+      "text": "The world will little note, nor long remember what we say here,",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_19",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 60.58,
+      "end": 63.92,
+      "text": "but it can never forget what they did here.",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_20",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 65.13,
+      "end": 67.75,
+      "text": "It is for us, the living, rather,",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_21",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 68.08,
+      "end": 70.38,
+      "text": "to be dedicated here to the unfinished work",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_22",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 70.38,
+      "end": 73.55,
+      "text": "which they who fought here have thus so far nobly advanced.",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_23",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 74.42,
+      "end": 79.55,
+      "text": "It is rather for us to be here dedicated to the great task remaining before us,",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_24",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 79.94,
+      "end": 83.06,
+      "text": "that from these honored dead we take increased devotion",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_25",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 83.28,
+      "end": 86.77,
+      "text": "to that cause for which they gave the last full measure of devotion,",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_26",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 87.47,
+      "end": 92.46,
+      "text": "that we here highly resolve that these dead shall not have died in vain,",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_27",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 92.94,
+      "end": 97.83,
+      "text": "that this nation, under God, shall have a new birth of freedom,",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_28",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 98.14,
+      "end": 100.46,
+      "text": "and that government of the people,",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_29",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 100.82,
+      "end": 102.28,
+      "text": "by the people,",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_30",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 102.49,
+      "end": 103.88,
+      "text": "for the people,",
+      "hint": ""
+    },
+    {
+      "id": "line_iXAclJ0wp-V4_31",
+      "roleId": "role_iXAclJ0wp-V4",
+      "start": 104.02,
+      "end": 106.35,
+      "text": "shall not perish from the earth.",
+      "hint": ""
+    }
+  ],
+  "credit": {
+    "title": "The Gettysburg Address",
+    "attribution": "Abraham Lincoln · read by Britton Rea",
+    "source": "https://commons.wikimedia.org/wiki/File:Gettysburg_by_Britton.ogg",
+    "licence": "Public domain dedication · Wikimedia Commons",
+    "licenceUrl": "https://commons.wikimedia.org/wiki/File:Gettysburg_by_Britton.ogg",
+    "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped."
+  },
+  "creditLinks": {
+    "transcript": {
+      "name": "National Park Service",
+      "url": "https://www.nps.gov/linc/learn/historyculture/gettysburgaddress.htm"
+    },
+    "image": {
+      "name": "Wikimedia Commons",
+      "url": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_Photograph.jpg"
+    }
+  }
+}

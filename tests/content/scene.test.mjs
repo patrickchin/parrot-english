@@ -6,18 +6,19 @@ import { dirname } from 'node:path';
 import { validateScene } from '../../src/scene.ts';
 import { franchiseGroup } from '../../src/franchises.ts';
 
-test('all 128 internal-test scenes retain their media and audience metadata in franchise packs', async () => {
-  const scenes = clips;
+test('all internal-test scenes retain their media and audience metadata in franchise packs', async () => {
+  const franchisePacks = packs.filter(pack => !pack.data.category);
+  const scenes = clips.filter(clip => franchisePacks.some(pack => pack.entry.id === clip.packId));
   const { validateWaveform } = await import('../../src/waveform.ts');
-  assert.equal(scenes.length, 128);
+  assert.equal(scenes.length, 132);
   assert.equal(scenes.filter(s => s.cohort === 'younger-age-5').length, 15);
   assert.equal(scenes.filter(s => s.cohort === 'older-audience').length, 84);
   assert.equal(scenes.filter(s => s.cohort === 'older-children').length, 15);
-  assert.equal(scenes.filter(s => s.cohort === 'teens').length, 14);
-  assert.equal(new Set(scenes.map(s => s.slug)).size, 128);
-  assert.equal(packs.length, 21);
-  assert.equal(new Set(packs.map(pack => pack.data.franchise)).size, packs.length);
-  for (const pack of packs) {
+  assert.equal(scenes.filter(s => s.cohort === 'teens').length, 18);
+  assert.equal(new Set(scenes.map(s => s.slug)).size, scenes.length);
+  assert.equal(franchisePacks.length, 21);
+  assert.equal(new Set(franchisePacks.map(pack => pack.data.franchise)).size, franchisePacks.length);
+  for (const pack of franchisePacks) {
     assert.ok(pack.data.franchise.trim());
     assert.ok(pack.data.scenes.length);
     assert.ok(pack.data.scenes.every(scene => franchiseGroup(scene) === pack.data.franchise));
@@ -37,6 +38,26 @@ test('all 128 internal-test scenes retain their media and audience metadata in f
     for (const entity of [scene, ...scene.roles, ...scene.lines]) {
       assert.ok(!ids.has(entity.id), `duplicate ID in ${entry.slug}`);
       ids.add(entity.id);
+    }
+  }
+});
+
+test('advanced speech and poetry packs include each scene’s recording, poster and timed transcript', async () => {
+  const readings = packs.filter(pack => pack.data.category);
+  assert.deepEqual(readings.map(pack => pack.data.category), ['speeches', 'poetry']);
+  for (const pack of readings) {
+    assert.equal(pack.data.scenes.length, pack.data.category === 'speeches' ? 5 : 6);
+    for (const entry of pack.data.scenes) {
+      const scene = validateScene(JSON.parse(await readFile(sceneFile(entry.slug))), '/scenes/');
+      assert.equal(entry.level, 'advanced');
+      assert.equal(scene.id, entry.id);
+      assert.deepEqual(scene.lines.flatMap(line => [line.text, line.hint]), entry.quotes);
+      assert.equal(scene.roles.length, 1);
+      assert.match(scene.audio, /\.m4a$/);
+      assert.equal((await readFile(sceneFile(entry.slug, scene.audio))).toString('ascii', 4, 8), 'ftyp');
+      assert.deepEqual((await readdir(dirname(sceneFile(entry.slug)))).sort(), ['scene.json', scene.audio, scene.poster, scene.waveform].sort());
+      assert.throws(() => validateScene({ ...scene, audio: '../recording.m4a' }, '/scenes/'), /errors.sceneInvalid/);
+      assert.throws(() => validateScene({ ...scene, video: 'both.mp4' }, '/scenes/'), /errors.sceneInvalid/);
     }
   }
 });
@@ -70,6 +91,10 @@ test('TV scenes preserve independent roles and the shared sofa response', async 
   const recipe = JSON.parse(await readFile('content/tv-review-scenes.json', 'utf8'));
   for (const entry of recipe.scenes) {
     const scene = validateScene(JSON.parse(await readFile(sceneFile(entry.publicSlug), 'utf8')), `/scenes/${entry.publicSlug}/`);
+    if (entry.cohort === 'teens') {
+      const source = recipe.sources.find(source => source.id === entry.sourceId);
+      assert.equal(clips.find(clip => clip.id === scene.id).season, Number(/^S(\d+)/.exec(source.episode)[1]));
+    }
     assert.ok(scene.roles.filter(role => role.selectable !== false).length >= 2);
     assert.ok(scene.lines.length >= 3);
     assert.ok(scene.duration >= 10 && scene.duration <= 40);

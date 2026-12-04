@@ -30,6 +30,10 @@ test('ESA serves only application assets and rejects content packs and media', a
     return (response.headers.get('content-encoding') === 'gzip' ? gunzipSync(bytes) : bytes).toString();
   };
   assert.equal(await text(await get('/')), '<html>Parrotbook</html>');
+  assert.equal(await text(await get('/en/speaking')), '<html>Parrotbook</html>');
+  assert.equal(await text(await get('/zh/speaking/')), '<html>Parrotbook</html>');
+  assert.equal(await text(await get('/en/scenes/moon')), '<html>Parrotbook</html>');
+  assert.equal(await text(await get('/zh/scenes/summer/dubs/dub_example')), '<html>Parrotbook</html>');
   assert.equal(await text(await get('/assets/app.js')), 'console.log("Parrotbook");');
   assert.equal((await get('/scenes/example/scene.json')).status, 404);
   for (const file of ['scenes/example/scene.json', 'content/catalog.json', 'packs/pack_example/pack.json', 'assets/waveform-v2.json', 'assets/example.mp4']) {

@@ -1,4 +1,34 @@
 {
+  "appDownloads": {
+    "navigation": "アプリを入手",
+    "title": "Parrotbook を入手",
+    "intro": "シーンと役を選び、スマートフォンやタブレットで吹き替えに挑戦しましょう。",
+    "ios": "iPhone と iPad",
+    "apk": "APK をダウンロード",
+    "play": "Google Play",
+    "testflight": "TestFlight",
+    "appStore": "App Store",
+    "pending": "近日公開",
+    "unavailable": "利用できません",
+    "loading": "確認中…",
+    "web": "ブラウザで Parrotbook を使う"
+  },
+  "speaking": {
+    "title": "スピーチと詩",
+    "readAndListen": "読んで聞く · {{publisher}}",
+    "transcript": "スピーチ全文 · {{publisher}}",
+    "passageLabel": "「{{title}}」の本文",
+    "playMyRecitation": "自分の朗読を再生",
+    "practiceComplete": "練習完了",
+    "finishPractice": "練習を終える",
+    "reloadAudio": "音声を再読み込み",
+    "practiceAudioError": "お手本の音声を再生できませんでした。もう一度お試しください。",
+    "practiceHelp": "お手本を一行聞いてから、自分の声を録音して聞き返しましょう。「次へ」で進みます。録音はこの端末に保存されます。",
+    "search": "スピーチや詩を探す",
+    "browseAll": "スピーチと詩を探す",
+    "playOriginal": "お手本の音声を再生",
+    "imageCredit": "画像の出典"
+  },
   "errors": {
     "sceneLoad": "シーンを読み込めませんでした。もう一度お試しください。",
     "sceneLoadFailed": "シーンを読み込めませんでした。",
@@ -77,6 +107,8 @@
     "playDub": "吹き替えを再生",
     "playReferenceScene": "お手本のシーンを再生",
     "scenePlaybackProgress": "シーンの再生位置",
+    "seekScene": "シーンの再生位置を変更",
+    "pausePlayback": "再生を一時停止",
     "chooseARole": "キャラクターを選ぶ",
     "dubComplete": "吹き替え完成",
     "recordYourLines": "セリフを録音",
@@ -86,7 +118,6 @@
     "saving": "保存中…",
     "notSavedYet": "まだ保存されていません",
     "savedOnThisDeviceOnly": "この端末にだけ保存",
-    "yourLines": "自分のセリフ",
     "chooseALine": "セリフを選ぶ",
     "previousLine": "前のセリフ",
     "original": "お手本",
@@ -128,7 +159,6 @@
     "takeReady": "録音できました。聞いてみるか、次のセリフへ進もう。",
     "listenFirst": "お手本を聞いてから録音しよう。",
     "completedLines": "{{total}}行中{{completed}}行が完了",
-    "lineLabel": "セリフ{{number}}：{{text}}",
     "lineNumber": "{{total}}行中{{number}}行目",
     "listenOriginal": "お手本",
     "recordedLines": "{{count}}行録音したよ。"
@@ -141,7 +171,8 @@
     "recordDescription": "お手本を聞いたら、録音を押して話そう。話し終わったら止めてね。",
     "watchTitle": "3. 自分の動画を見よう。",
     "watchDescription": "自分のキャラクターのセリフが録音した声に変わります。ほかのキャラクターは元の声のままです。",
-    "recordingAdvice": "ヘッドホンがおすすめです。緑は元の音声、オレンジは自分の声、動く目印は現在の位置を表します。波形が示すのは音の強さで、発音の点数ではありません。元の音声には音楽や効果音も含まれます。吹き替えの下書きはこのブラウザに保存されます。「自分の吹き替え」で再開や削除ができます。完成した動画は「再生リンクを作成」を選び、アップロードを確認した場合のみアップロードされます。スマートフォンではSafariかChromeをお使いください。WeChat内での録音は動作未確認です。",
+    "recordingAdvice": "ヘッドホンがおすすめです。「お手本」には元の音声、「自分の声」には自分の録音が表示され、動く目印は現在の位置を表します。波形が示すのは音の強さで、発音の点数ではありません。元の音声には音楽や効果音も含まれます。吹き替えの下書きはこのブラウザに保存されます。「自分の吹き替え」で再開や削除ができます。完成した動画は「再生リンクを作成」を選び、アップロードを確認した場合のみアップロードされます。スマートフォンではSafariかChromeをお使いください。WeChat内での録音は動作未確認です。",
+    "recordingAdviceApp": "ヘッドホンがおすすめです。「お手本」には元の音声、「自分の声」には自分の録音が表示され、動く目印は現在の位置を表します。波形が示すのは音の強さで、発音の点数ではありません。元の音声には音楽や効果音も含まれます。吹き替えの下書きはこの端末の Parrotbook アプリに保存されます。「自分の吹き替え」で再開や削除ができます。完成した動画は「再生リンクを作成」を選び、アップロードを確認した場合のみアップロードされます。",
     "guardianConsent": "現在はご本人と同僚の方によるテスト用です。お子さまが使う前に、保護者の方が録音の目的を理解し、同意してください。"
   },
   "credits": {
@@ -155,9 +186,12 @@
     "howToDub": "吹き替えのやり方",
     "language": "表示言語",
     "dubs": "自分の吹き替え",
-    "packs": "コレクション"
+    "packs": "さがす"
   },
   "library": {
+    "seasonFilter": "シーズンで絞り込む",
+    "allSeasons": "すべてのシーズン",
+    "seasonNumber": "シーズン{{number}}",
     "sceneCount": "{{count}}シーン",
     "findAScene": "シーンを探す",
     "titleCharacterTagOrLine": "タイトル、キャラクター、セリフ",
@@ -184,6 +218,17 @@
     "sceneCount_one": "{{count}}シーン",
     "sceneCount_other": "{{count}}シーン"
   },
+  "controls": {
+    "play": "再生",
+    "previous": "前へ",
+    "you": "自分",
+    "stop": "停止",
+    "edit": "編集",
+    "download": "ダウンロード",
+    "share": "共有",
+    "video": "動画",
+    "link": "リンク"
+  },
   "waveform": {
     "voiceWaveformComparison": "声の波形を比べる",
     "yourVoiceRecording": "自分の声・録音中",
@@ -209,32 +254,21 @@
     "progress": "動画を作成中 {{percent}}%。このページを開いたままにしてください。",
     "ready": "動画ができました。保存して共有できます。"
   },
-  "categories": {
-    "films": "ミーム・クリップ",
-    "younger": "はじめての英語",
-    "older": "10〜12歳",
-    "teens": "ティーン"
-  },
   "app": {
     "title": "Parrotbook · 英語で吹き替え"
   },
   "packs": {
-    "introduction": "コレクションを選んで、自分らしくシーンを演じましょう。",
     "allPacks": "すべてのコレクション",
     "by": "作成者：{{author}}",
-    "scenes": "コレクション内のシーン",
     "emptyTitle": "コレクションはまだありません",
     "emptyDescription": "新しいコレクションが公開されると、ここに表示されます。",
     "emptyPack": "このコレクションにはシーンがありません",
-    "findPack": "コレクションを探す",
-    "searchPlaceholder": "コレクションやアップロードした人を検索",
-    "noResults": "コレクションが見つかりません。",
-    "clearFilters": "検索をクリア",
-    "uploadedBy": "アップロード：{{uploader}}"
+    "uploadedBy": "アップロード：{{uploader}}",
+    "featuredScene": "おすすめシーン"
   },
   "owner": {
     "title": "コレクションを管理",
-    "introduction": "コレクションをアップロードし、公開するコレクションを選べます。",
+    "introduction": "シーンの下書きを編集し、コレクションをアップロードして、一覧に表示するものを選びます。",
     "connecting": "オーナーのアップロードサービスに接続中…",
     "unlockTitle": "オーナーアクセス",
     "keyNotice": "アクセスキーはこのページ内だけに保持され、オーナー API にのみ送信されます。",
@@ -246,6 +280,8 @@
     "folderNotice": "pack.json とシーンファイルを含むフォルダーを選択してください。動画と画像はストレージに直接アップロードされます。",
     "limits": "1コレクションあたり最大 256 ファイル、512 MiB。メディアは各 100 MiB、JPG は 10 MiB、JSON は各 2 MiB、合計 8 MiB まで。",
     "chooseFolder": "コレクションのフォルダーを選択",
+    "chooseArchive": "ZIP ファイルを選択",
+    "archiveNotice": "パックのフォルダを ZIP に圧縮し、ここで選択してください。",
     "checking": "フォルダーを確認中…",
     "author": "作成者",
     "contents": "内容",
@@ -296,7 +332,48 @@
     "saving": "変更を保存中…",
     "deleteTitle": "{{title}} を削除しますか？",
     "deleteNotice": "自分の一覧と公開コレクションから削除します。共有の動画、音声、画像はストレージに残ります。",
-    "keepPack": "コレクションを残す"
+    "keepPack": "コレクションを残す",
+    "noFeaturedScene": "おすすめシーンを表示しない",
+    "saveFeaturedScene": "おすすめシーンを保存",
+    "featuredSceneSaved": "おすすめシーンを更新しました。",
+    "featuredSceneFailed": "おすすめシーンを保存できませんでした。もう一度お試しください。",
+    "studioTitle": "シーン編集",
+    "savedDrafts": "保存済みの下書き",
+    "newDraft": "新しい下書き",
+    "untitled": "無題のシーン",
+    "youtubeUrl": "YouTube URL",
+    "invalidYoutube": "有効な YouTube URL を入力してください。",
+    "clipStart": "クリップ開始（秒）",
+    "clipEnd": "クリップ終了（秒）",
+    "sceneTitle": "シーンタイトル",
+    "speaker": "話者",
+    "openScene": "シーンを開く",
+    "nudgeEarlier": "{{time}}を0.1秒早める",
+    "nudgeLater": "{{time}}を0.1秒遅らせる",
+    "subtitle": "字幕",
+    "timeStart": "開始（秒）",
+    "timeEnd": "終了（秒）",
+    "recordFrom": "録音開始（秒）",
+    "recordUntil": "録音終了（秒）",
+    "importScene": "シーン JSON を読み込む",
+    "exportDraft": "下書き JSON を書き出す",
+    "saveDraft": "下書きを保存",
+    "draftSaved": "このブラウザーに下書きを保存しました。",
+    "draftError": "下書きを保存または読み込めませんでした。ブラウザーの保存領域と JSON ファイルを確認してください。",
+    "invalidTiming": "クリップが120秒以内で、各録音区間の順序が正しく、重複せず、クリップ内に収まっていることを確認してください。",
+    "projectActions": "下書きの操作",
+    "studioPreview": "プレビュー",
+    "previewFailed": "元の動画を読み込めませんでした。",
+    "playClip": "クリップを再生",
+    "playWindow": "録音区間を再生",
+    "timelinePosition": "タイムラインの再生ヘッド",
+    "selectionDetails": "選択項目の詳細",
+    "sourceClip": "元のクリップ",
+    "sourceTimingHelp": "元の時間は動画全体の時間です。セリフの時間はクリップの 00:00 から始まります。",
+    "timeline": "タイムライン",
+    "emptyDialogue": "無題のセリフ",
+    "trimStart": "録音開始を調整",
+    "trimEnd": "録音終了を調整"
   },
   "share": {
     "prepare": "共有の準備",
@@ -345,5 +422,33 @@
       "clipboard": "リンクをコピーできませんでした。上のリンクを選択して手動でコピーしてください。"
     },
     "removing": "共有動画を削除中…"
+  },
+  "browse": {
+    "title": "吹き替えるシーンを選ぼう",
+    "search": "番組やシーンをさがす",
+    "searchPlaceholder": "番組・キャラクター・セリフ",
+    "home": "ホーム",
+    "shows": "番組",
+    "scenes": "シーン",
+    "seeAll": "すべて見る",
+    "seeAllLabel": "{{title}}の{{count}}件をすべて見る",
+    "resultCount_one": "{{count}}件",
+    "resultCount_other": "{{count}}件",
+    "tagFilter": "レベルやテーマでシーンを絞り込む",
+    "levels": {
+      "advanced": "上級",
+      "starter": "はじめて",
+      "beginner": "初級",
+      "intermediate": "中級"
+    },
+    "topics": {
+      "phrases": "日常フレーズ",
+      "food": "食べもの",
+      "animals": "動物",
+      "school": "学校",
+      "family": "家族と友だち",
+      "funny": "おもしろい",
+      "magic": "魔法"
+    }
   }
 }

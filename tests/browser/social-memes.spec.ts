@@ -10,7 +10,8 @@ for (const slug of ['corn-corntastic-day', 'apparently-get-dizzy', 'emotional-da
     const clip = clips.find(clip => clip.slug === slug)!;
     const title = clip.english;
     await page.goto('/en/');
-    await page.getByRole('navigation', { name: 'Collections', exact: true }).getByRole('link', { name: 'Memes', exact: true }).click();
+    const memes = clips.filter(clip => clip.packId === packs.find(pack => pack.data.title === 'Memes')!.entry.id);
+    await page.getByRole('region', { name: 'Memes', exact: true }).getByRole('link', { name: `See all ${memes.length} in Memes`, exact: true }).click();
     await expect(page).toHaveURL(new RegExp('/en/packs/' + packs.find(pack => pack.data.title === 'Memes')!.entry.id + '$'));
     await expect(page.getByRole('heading', { level: 1, name: 'Memes', exact: true })).toBeVisible();
     await page.getByRole('searchbox').fill(title);
@@ -33,7 +34,7 @@ for (const slug of ['corn-corntastic-day', 'apparently-get-dizzy', 'emotional-da
     const video = page.locator('video');
     await page.getByRole('button', { name: 'Play original scene', exact: true }).click();
     await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.2);
-    await page.getByRole('button', { name: 'Stop playback or recording', exact: true }).click();
+    await page.getByRole('button', { name: 'Pause playback', exact: true }).click();
     expect(await video.evaluate((v: HTMLVideoElement) => v.duration)).toBeCloseTo(scene.duration, 1);
     await expect(video).toHaveJSProperty('error', null);
     if (info.project.name === 'chromium') {
@@ -44,11 +45,11 @@ for (const slug of ['corn-corntastic-day', 'apparently-get-dizzy', 'emotional-da
     if (browserName !== 'chromium') return;
     await page.getByRole('button', { name: 'Start dubbing', exact: true }).click();
     await page.getByRole('button', { name: 'Record', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'My recording', exact: true })).toBeEnabled({ timeout: 15000 });
-    await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'My recording (You)', exact: true })).toBeEnabled({ timeout: 15000 });
+    await expect(page.getByText('Saved on this device', { exact: true })).toBeAttached();
     await page.reload();
-    await expect(page.getByRole('button', { name: 'My recording', exact: true })).toBeEnabled();
-    await page.getByRole('button', { name: 'My recording', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'My recording (You)', exact: true })).toBeEnabled();
+    await page.getByRole('button', { name: 'My recording (You)', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Stop playback', exact: true })).toBeVisible();
   });
 }

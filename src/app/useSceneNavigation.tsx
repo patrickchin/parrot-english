@@ -1,12 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPath, useBeforeUnload, useBlocker, useLocation, useNavigate, type BlockerFunction } from 'react-router';
-import { libraryPath, packPath, readRoute, scenePath } from './routes';
+import { libraryPath, packPath, packsPath, readRoute, scenePath, speakingPath } from './routes';
 import { languagePath, type Language } from '../locale';
 import { useContent } from './ContentProvider';
 
 type Page = ReturnType<typeof readRoute>;
 function languageOnly(previous: Page, next: Page) {
-  return previous.language !== next.language && !!next.slug && next.slug === previous.slug && !next.draftId && !!previous.draftId;
+  return previous.page === next.page && previous.language !== next.language && !!next.slug && next.slug === previous.slug && !next.draftId && !!previous.draftId;
 }
 function samePage(previous: Page, next: Page) {
   return next.page === previous.page && next.slug === previous.slug && next.folder === previous.folder && next.packId === previous.packId && next.shareId === previous.shareId &&
@@ -56,7 +56,7 @@ function useNavigationState() {
     // An autosave may add an ID after an older language-history entry was made.
     const actual = readRoute(href, clips);
     if (active.page.draftId && !actual.draftId && actual.slug === active.page.slug) {
-      const path = scenePath(actual.slug, active.page.draftId, actual.language, clips) + new URL(href, window.location.origin).search;
+      const path = scenePath(actual.slug, active.page.draftId, actual.language, clips) + new URL(href, window.location.href).search;
       replacement.current = path;
       void go(path, { replace: true });
     } else if (replacement.current === href) replacement.current = undefined;
@@ -66,7 +66,7 @@ function useNavigationState() {
   const rememberDraft = useCallback((id?: string) => {
     if (blockedRef.current) return;
     const { page, href } = current.current;
-    const path = scenePath(page.slug, id, page.language, clips) + new URL(href, window.location.origin).search;
+    const path = scenePath(page.slug, id, page.language, clips) + new URL(href, window.location.href).search;
     if (path === href) return;
     replacement.current = path;
     void go(path, { replace: true });
@@ -76,17 +76,26 @@ function useNavigationState() {
     pending: blocked,
     navigateTo(path: string) { void go(path); },
     setLanguage(language: Language) {
-      const url = new URL(current.current.href, window.location.origin);
+      const url = new URL(current.current.href, window.location.href);
       void go(languagePath(url.pathname, language) + url.search + url.hash);
     },
     navigate(slug: string, draftId?: string) {
       const { page, href } = current.current;
-      const params = new URL(href, window.location.origin).searchParams;
+      const params = new URL(href, window.location.href).searchParams;
       const targetPack = page.packId ?? (draftId ? clips.find(clip => clip.slug === slug)?.packId : undefined);
       if (slug && targetPack) params.set('pack', targetPack);
-      if (!slug) params.delete('pack');
+      const from = params.get('from');
+      if (!slug) {
+        params.delete('pack');
+        params.delete('from');
+      }
       const search = params.size ? '?' + params : '';
-      void go((slug ? scenePath(slug, draftId, page.language, clips) : page.packId ? packPath(page.packId, page.language) : libraryPath('all', page.language)) + search);
+      const destination = slug ? scenePath(slug, draftId, page.language, clips)
+        : from === 'home' ? languagePath('/', page.language)
+        : from === 'browse' ? packsPath(page.language)
+        : from === 'speaking' ? speakingPath(page.language)
+        : page.packId ? packPath(page.packId, page.language) : libraryPath('all', page.language);
+      void go(destination + search);
     },
     confirm() { if (blocker.state === 'blocked') blocker.proceed(); },
     cancel() { if (blocker.state === 'blocked') blocker.reset(); },

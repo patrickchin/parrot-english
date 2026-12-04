@@ -1,16 +1,29 @@
-import { languages, type Language } from '../../src/locale';
-import { test as base, expect, type Page, type Locator } from '@playwright/test';
+import { languages, pathLanguage, type Language } from '../../src/locale';
+import { test as base, expect, type Page, type Locator, type Route } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
-import { existsSync } from 'node:fs';
-import { contentRoot, publishedCatalog } from '../content-fixtures';
-import type { Pack } from '../../src/content-pack';
+import { existsSync, readFileSync } from 'node:fs';
+import { clips, contentRoot, packs, publishedCatalog } from '../content-fixtures';
+import type { Clip, Pack } from '../../src/content-pack';
+import { browseShelves, hasTag, levels, sceneLevel, shelfCount, topics, type BrowseTag, type Level, type Shelf, type Topic } from '../../src/browse';
 
 export const catalogUrl = 'https://parrotbook-media-f6e09412.oss-cn-hongkong.aliyuncs.com/content/catalog.json';
+const mediaTypes: Record<string, string> = { '.mp4': 'video/mp4', '.m4a': 'audio/mp4', '.jpg': 'image/jpeg' };
+function fulfillMedia(route: Route, body: Buffer, contentType: string) {
+  const headers = { 'Access-Control-Allow-Origin': '*', 'Accept-Ranges': 'bytes' };
+  const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range ?? '');
+  if (range) {
+    const start = Number(range[1]), end = Math.min(Number(range[2] || body.length - 1), body.length - 1);
+    return route.fulfill({ status: 206, body: body.subarray(start, end + 1), contentType, headers: { ...headers, 'Content-Range': `bytes ${start}-${end}/${body.length}` } });
+  }
+  return route.fulfill({ body, contentType, headers });
+}
 export async function routeContent(page: Page, sampleScene = false) {
   await page.route('https://parrotbook-media-f6e09412.oss-cn-hongkong.aliyuncs.com/content/**', async route => {
     const relative = new URL(route.request().url()).pathname.slice('/content/'.length);
-    if (!/^[A-Za-z0-9_/-]+\.json$/.test(relative)) return route.abort();
+    if (!/^[A-Za-z0-9_/-]+\.(json|m4a|jpg)$/.test(relative)) return route.abort();
+    const type = mediaTypes[extname(relative)];
+    if (type) return fulfillMedia(route, await readFile(new URL(relative, contentRoot)), type);
     const data = relative === 'catalog.json' ? structuredClone(publishedCatalog) : JSON.parse(await readFile(new URL(relative, contentRoot), 'utf8'));
     for (const pack of sampleScene && relative === 'catalog.json' ? Object.values(data.packData) as Pack[] : []) {
       const clip = pack.scenes.find((clip: { slug: string }) => clip.slug === 'patrick');
@@ -60,14 +73,8 @@ export const test = base.extend<{ sampleScene: boolean }>({
       if (!match) return route.abort();
       const folder = match[1] === 'sintel' ? 'content/media/sintel' : 'content/local-dubbing';
       if (!existsSync(`${folder}/${match[2]}`)) return route.continue();
-      const types: Record<string, string> = { '.mp4': 'video/mp4', '.m4a': 'audio/mp4', '.jpg': 'image/jpeg' };
       const body = await readFile(`${folder}/${match[2]}`);
-      const headers = { 'Access-Control-Allow-Origin': '*', 'Accept-Ranges': 'bytes' };
-      const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range ?? '');
-      if (range) {
-        const start = Number(range[1]), end = Math.min(Number(range[2] || body.length - 1), body.length - 1);
-        await route.fulfill({ status: 206, body: body.subarray(start, end + 1), contentType: types[extname(match[2])], headers: { ...headers, 'Content-Range': `bytes ${start}-${end}/${body.length}` } });
-      } else await route.fulfill({ body, contentType: types[extname(match[2])], headers });
+      await fulfillMedia(route, body, mediaTypes[extname(match[2])]);
     });
     await use(page);
   },
@@ -98,6 +105,54 @@ export async function headerDestination(page: Page, name: string) {
   }
   return page.getByRole('link', { name, exact: true });
 }
+
+type BrowseStrings = Record<string, string> & { levels: Record<Level, string>; topics: Record<Topic, string> };
+type Translation = { browse: BrowseStrings; library: Record<string, string> };
+const translations = Object.fromEntries(languages.map(({ value }) => [value, JSON.parse(readFileSync(`src/locales/${value}/translation.json`, 'utf8'))])) as Record<Language, Translation>;
+export const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const fixturePacks = packs.map(pack => ({ ...pack.data, id: pack.entry.id, uploader: pack.entry.uploader, sceneCount: pack.data.scenes.length }));
+const browseClips = clips as unknown as Clip[];
+/** Home shelves derived from the same authored catalog the browser receives. */
+export const homeShelves = browseShelves(fixturePacks, browseClips);
+/** Every single-source show, all listed on home. */
+export const homeShows = homeShelves.flatMap(shelf => shelf.kind === 'shows' ? shelf.shows : []);
+export const collectionShelves = homeShelves.filter((shelf): shelf is Extract<Shelf, { kind: 'collection' }> => shelf.kind === 'collection');
+/** Columns of the home grids at the page's viewport width (see styles.css breakpoints). */
+export const viewportColumns = (page: Page) => { const width = page.viewportSize()!.width; return width >= 1024 ? 4 : width >= 640 ? 3 : 2; };
+/** Cards a home shelf shows: every show, but only complete rows of a collection. */
+export const shelfShown = (shelf: Shelf, page: Page) => shelf.kind === 'shows' ? shelf.shows.length : shelfCount(shelf.scenes.length, viewportColumns(page));
+export const pageLanguage = (page: Page) => pathLanguage(new URL(page.url()).pathname) ?? 'zh-CN';
+export const browseText = (language: Language) => translations[language];
+export const shelfTitle = (shelf: Shelf, language: Language) => shelf.kind === 'shows' ? browseText(language).browse.shows : shelf.pack.title;
+export function sceneCountText(count: number, language: Language) {
+  const library = browseText(language).library;
+  return (library[count === 1 ? 'sceneCount_one' : 'sceneCount_other'] ?? library.sceneCount).replace('{{count}}', String(count));
+}
+
+/** Chips in the order home offers them: levels, then topics that have scenes. */
+export const homeTags: BrowseTag[] = [...levels, ...(Object.keys(topics) as Topic[]).filter(topic => browseClips.some(clip => hasTag(clip, topic)))];
+export const taggedClips = (tag: BrowseTag) => clips.filter(clip => hasTag(clip as unknown as Clip, tag));
+export const tagLabel = (tag: BrowseTag, language: Language = 'en') => {
+  const text = browseText(language).browse;
+  return (levels as readonly string[]).includes(tag) ? text.levels[tag as Level] : text.topics[tag as Topic];
+};
+export const levelText = (clip: { quotes: string[] }, language: Language = 'en') => browseText(language).browse.levels[sceneLevel(clip)];
+export const tagGroup = (page: Page, language: Language = 'en') => page.getByRole('group', { name: browseText(language).browse.tagFilter, exact: true });
+export const tagChip = (page: Page, tag: BrowseTag, language: Language = 'en') => tagGroup(page, language).getByRole('button', { name: tagLabel(tag, language), exact: true });
+/** The home grid that lists every show. */
+export const showsShelf = (page: Page, language: Language = 'en') => page.getByRole('region', { name: browseText(language).browse.shows, exact: true });
+/** A show card in the home Shows grid, in the page's current language. */
+export const homeShowCard = (page: Page, title: string) => showCard(showsShelf(page, pageLanguage(page)), title, pageLanguage(page));
+/** Show and collection pages link back to home. */
+export const homeLink = (page: Page, language: Language = 'en') => page.getByRole('main').getByRole('link', { name: browseText(language).browse.home, exact: true });
+
+/** A show card is a link named by its visible title and scene count. */
+export function showCard(scope: Page | Locator, title: string, language: Language = 'en', sceneCount = packs.find(pack => pack.data.title === title)!.data.scenes.length) {
+  return scope.getByRole('link', { name: new RegExp(`^${escapeRegExp(title)}\\s*${escapeRegExp(sceneCountText(sceneCount, language))}$`) });
+}
+
+/** Scene cards in the current page's scene list. */
+export const sceneItems = (page: Page) => page.getByRole('main').getByRole('listitem').filter({ has: page.getByRole('button') });
 
 // Scrolling to reach controls must not look like a layout shift.
 export async function documentBoxes(page: Page, locators: Locator[]) {

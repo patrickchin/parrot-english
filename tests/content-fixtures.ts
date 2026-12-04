@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import type { Pack } from '../src/content-pack';
+import type { Level, Pack } from '../src/content-pack';
 
 // Authoring fixtures belong to tests, never to the player bundle.
 export type FixtureClip = {
   id: string; slug: string; routeSlug?: string; title: string; english: string;
-  note: string; source: string; cohort: string; poster: string;
-  tags: string[]; quotes: string[]; manifest: string; packId: string;
+  note: string; source: string; cohort: string; poster: string; season?: number;
+  tags: string[]; quotes: string[]; manifest: string; packId: string; level?: Level;
 };
 export const contentRoot = new URL('../content/', import.meta.url);
 export const catalog = JSON.parse(readFileSync(new URL('catalog.json', contentRoot), 'utf8')) as {

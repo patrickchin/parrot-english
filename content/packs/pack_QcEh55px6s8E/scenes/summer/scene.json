@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "id": "scene_ocBsSDDiJ3u6",
+  "title": "Shall I Compare Thee to a Summer’s Day?",
+  "description": "Listen for the rise of the opening question. Then try the line again with a different word stressed.",
+  "duration": 51.042,
+  "tags": [
+    "Poetry",
+    "advanced",
+    "William Shakespeare",
+    "Wrad"
+  ],
+  "audio": "reference-v1.m4a",
+  "poster": "poster-v1.jpg",
+  "waveform": "waveform-v1.json",
+  "roles": [
+    {
+      "id": "role_ocBsSDDiJ3u6",
+      "name": "William Shakespeare",
+      "label": "William Shakespeare",
+      "hint": ""
+    }
+  ],
+  "lines": [
+    {
+      "id": "line_ocBsSDDiJ3u6_1",
+      "roleId": "role_ocBsSDDiJ3u6",
+      "start": 5.16,
+      "end": 7.28,
+      "text": "Shall I compare thee to a summer’s day?",
+      "hint": ""
+    },
+    {
+      "id": "line_ocBsSDDiJ3u6_2",
+      "roleId": "role_ocBsSDDiJ3u6",
+      "start": 8.12,
+      "end": 9.88,
+      "text": "Thou art more lovely and more temperate.",
+      "hint": ""
+    },
+    {
+      "id": "line_ocBsSDDiJ3u6_3",
+      "roleId": "role_ocBsSDDiJ3u6",
+      "start": 11,
+      "end": 13.2,
+      "text": "Rough winds do shake the darling buds of May,",
+      "hint": ""
+    },
+    {
+      "id": "line_ocBsSDDiJ3u6_4",
+      "roleId": "role_ocBsSDDiJ3u6",
+      "start": 13.97,
+      "end": 16.15,
+      "text": "And summer’s lease hath all too short a date.",
+      "hint": ""
+    },
+    {
+      "id": "line_ocBsSDDiJ3u6_5",
+      "roleId": "role_ocBsSDDiJ3u6",
+      "start": 17.27,
+      "end": 19.51,
+      "text": "Sometime too hot the eye of heaven shines,",
+      "hint": ""
+    },
+    {
+      "id": "line_ocBsSDDiJ3u6_6",
+      "roleId": "role_ocBsSDDiJ3u6",
+      "start": 20.15,
+      "end": 22.13,
+      "text": "And often is his gold complexion dimmed,",
+      "hint": ""
+    },
+    {
+      "id": "line_ocBsSDDiJ3u6_7",
+      "roleId": "role_ocBsSDDiJ3u6",
+      "start": 22.97,
+      "end": 25.61,
+      "text": "And every fair from fair sometime declines,",
+      "hint": ""
+    },
+    {
+      "id": "line_ocBsSDDiJ3u6_8",
+      "roleId": "role_ocBsSDDiJ3u6",
+      "start": 26.41,
+      "end": 29.01,
+      "text": "By chance or nature’s changing course untrimmed.",
+      "hint": ""
+    },
+    {
+      "id": "line_ocBsSDDiJ3u6_9",
+      "roleId": "role_ocBsSDDiJ3u6",
+      "start": 30.33,
+      "end": 32.25,
+      "text": "But thy eternal summer shall not fade,",
+      "hint": ""
+    },
+    {
+      "id": "line_ocBsSDDiJ3u6_10",
+      "roleId": "role_ocBsSDDiJ3u6",
+      "start": 33.13,
+      "end": 35.25,
+      "text": "Nor lose possession of that fair thou ow’st,",
+      "hint": ""
+    },
+    {
+      "id": "line_ocBsSDDiJ3u6_11",
+      "roleId": "role_ocBsSDDiJ3u6",
+      "start": 36.45,
+      "end": 39.08,
+      "text": "Nor shall death brag thou wander’st in his shade,",
+      "hint": ""
+    },
+    {
+      "id": "line_ocBsSDDiJ3u6_12",
+      "roleId": "role_ocBsSDDiJ3u6",
+      "start": 40.14,
+      "end": 42.54,
+      "text": "When in eternal lines to time thou grow’st.",
+      "hint": ""
+    },
+    {
+      "id": "line_ocBsSDDiJ3u6_13",
+      "roleId": "role_ocBsSDDiJ3u6",
+      "start": 44.28,
+      "end": 46.78,
+      "text": "So long as men can breathe or eyes can see,",
+      "hint": ""
+    },
+    {
+      "id": "line_ocBsSDDiJ3u6_14",
+      "roleId": "role_ocBsSDDiJ3u6",
+      "start": 47.52,
+      "end": 50.48,
+      "text": "So long lives this, and this gives life to thee.",
+      "hint": ""
+    }
+  ],
+  "credit": {
+    "title": "Shall I Compare Thee to a Summer’s Day?",
+    "attribution": "William Shakespeare · read by Wrad",
+    "source": "https://commons.wikimedia.org/wiki/File:Sonnet18.ogg",
+    "licence": "Public domain dedication · Wikimedia Commons",
+    "licenceUrl": "https://commons.wikimedia.org/wiki/File:Sonnet18.ogg",
+    "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped."
+  },
+  "creditLinks": {
+    "alternate": {
+      "name": "Ian McKellen · Poetry Archive",
+      "url": "https://poetryarchive.org/poem/shall-i-compare-thee-to-a-summers-day-sonnet-18/"
+    },
+    "image": {
+      "name": "Wikimedia Commons",
+      "url": "https://commons.wikimedia.org/wiki/File:William_Shakespeare_Chandos_Portrait.jpg"
+    }
+  }
+}

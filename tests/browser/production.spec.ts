@@ -1,25 +1,49 @@
 import { scenePath } from './scene-path';
-import { test, expect, catalogUrl, setLanguage } from './fixtures';
+import { test, expect, catalogUrl, setLanguage, browseText, escapeRegExp, homeShelves, shelfShown, shelfTitle, showCard, homeShowCard, homeShows, collectionShelves, showsShelf } from './fixtures';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { clips, packs } from '../content-fixtures';
+
+test('catalog downloads while application JavaScript is held and is reused on first render', async ({ page }) => {
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  let requests = 0;
+  page.on('request', request => { if (request.url() === catalogUrl) requests++; });
+  await page.route('**/assets/main-*.js', async route => { await held; await route.continue(); });
+  try {
+    await page.goto('/en/packs', { waitUntil: 'commit' });
+    await expect.poll(() => requests).toBe(1);
+    await expect(page.getByRole('searchbox')).toHaveCount(0);
+  } finally { release(); }
+  await expect(page.getByRole('searchbox', { name: 'Find a show or scene', exact: true })).toBeVisible();
+  expect(requests).toBe(1);
+});
 
 for (const initialPath of ['/en/packs', '/en/library/all']) test(`first visit to ${initialPath} discovers every pack, scene and locale with one catalog request`, async ({ page }) => {
   const requests: { method: string; url: string; type: string }[] = [];
   page.on('request', request => requests.push({ method: request.method(), url: request.url(), type: request.resourceType() }));
   await page.goto(initialPath);
-  expect(packs).toHaveLength(21);
-  expect(clips).toHaveLength(128);
+  expect(packs).toHaveLength(23);
+  expect(clips).toHaveLength(143);
   if (initialPath === '/en/packs') {
-    const gallery = page.getByRole('navigation', { name: 'Collections', exact: true });
-    await expect(gallery.getByRole('link')).toHaveCount(packs.length);
-    for (const pack of packs) await expect(gallery.getByRole('link', { name: pack.data.title, exact: true })).toBeVisible();
+    // Every published pack is either a show in the home grid or a collection shelf.
+    expect(homeShows.length + collectionShelves.length).toBe(packs.length);
+    await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(homeShelves.map(shelf => shelfTitle(shelf, 'en')));
+    for (const show of homeShows) await expect(showCard(showsShelf(page), show.title)).toBeVisible();
+    for (const shelf of collectionShelves) {
+      const region = page.getByRole('region', { name: shelf.pack.title, exact: true });
+      await expect(region.getByRole('link', { name: `See all ${shelf.scenes.length} in ${shelf.pack.title}`, exact: true })).toBeVisible();
+      await expect(region.getByRole('button')).toHaveCount(shelfShown(shelf, page));
+    }
     await page.getByRole('link', { name: 'All scenes', exact: true }).click();
   }
   for (const language of ['en', 'zh-CN', 'es', 'ja', 'ko'] as const) {
     await setLanguage(page, language);
-    const titles = packs.flatMap(pack => pack.data.scenes.map((clip: typeof clips[number]) => pack.data.locales[language].scenes[clip.id].title));
-    await expect(page.getByRole('heading', { level: 3 })).toHaveText(titles);
+    const titles = packs.flatMap(pack => pack.data.scenes.map((clip: typeof clips[number]) => pack.data.locales[language].scenes[clip.id].title as string));
+    const choose = browseText(language).library.chooseScene;
+    const scenes = page.getByRole('main').getByRole('button', { name: new RegExp(`^${escapeRegExp(choose.replace('{{title}}', ''))}`) });
+    await expect(scenes).toHaveCount(titles.length);
+    for (const [index, title] of titles.entries()) await expect(scenes.nth(index)).toHaveAccessibleName(choose.replace('{{title}}', title));
   }
   await setLanguage(page, 'en');
   const catalogRequests = () => requests.filter(request => request.url === catalogUrl);
@@ -44,10 +68,8 @@ for (const initialPath of ['/en/packs', '/en/library/all']) test(`first visit to
 test('the production build browses published packs and reloads the selected pack', async ({ page }) => {
   const response = await page.goto('/en/packs');
   expect(response?.status()).toBe(200);
-  const gallery = page.getByRole('navigation', { name: 'Collections', exact: true });
-  await expect(gallery.getByRole('link')).toHaveCount(packs.length);
   const pack = packs[0];
-  await gallery.getByRole('link', { name: pack.data.title, exact: true }).click();
+  await page.getByRole('region', { name: pack.data.title, exact: true }).getByRole('link', { name: `See all ${pack.data.scenes.length} in ${pack.data.title}`, exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: pack.data.title, exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Choose scene:/ })).toHaveCount(pack.data.scenes.length);
   await page.reload();
@@ -83,8 +105,7 @@ test('production prepares player code from a scene list and defers owner JavaScr
   const codecsRequested = () => [...scripts].some(path => /\/assets\/(?:src|mediabunny[^/]*|export-dub)-[^/]+\.js$/.test(path));
   await page.route('**/api/owner-config', route => route.fulfill({ json: { apiBase: 'https://owner.example.test' } }));
   await page.goto('/en/');
-  const gallery = page.getByRole('navigation', { name: 'Collections', exact: true });
-  await expect(gallery.getByRole('link')).toHaveCount(packs.length);
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveCount(homeShelves.length + 2);
   // This verifies request presence, not HTTP-cache behavior; routing fixtures
   // deliberately disable the browser cache in this test suite.
   for (const prefix of ['Player', 'OwnerPacks', 'SavedDubs', 'SharedDub', 'share-client', 'dialog']) {
@@ -94,7 +115,7 @@ test('production prepares player code from a scene list and defers owner JavaScr
 
   const clip = clips.find(clip => clip.slug === 'patrick')!;
   const pack = packs.find(pack => pack.entry.id === clip.packId)!;
-  await gallery.getByRole('link', { name: pack.data.title, exact: true }).click();
+  await homeShowCard(page, pack.data.title).click();
   await expect(page.getByRole('heading', { level: 1, name: pack.data.title, exact: true })).toBeVisible();
   // Warm only code while the learner chooses a scene, without fetching video.
   await expect.poll(() => requested('Player')).toBe(true);
@@ -152,11 +173,11 @@ test('the public build reads a selected device file without uploading it or requ
   await page.getByLabel('选择本地片段', { exact: true }).setInputFiles(resolve('content/media/sintel/search-v1.mp4'));
   await expect(page.getByRole('button', { name: '开始配音', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: '开始配音', exact: true }).click();
-  await expect(page.getByText('已保存到本机', { exact: true })).toBeVisible();
+  await expect(page.getByText('已保存到本机', { exact: true })).toBeAttached();
   await expect(page).toHaveURL(/\/dubs\/dub_[a-f0-9]{30}$/);
   await page.reload();
   await expect(page.getByLabel('选择本地片段', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: '听这一句原声', exact: true }).click();
+  await page.getByRole('button', { name: '听这一句原声 (听原声)', exact: true }).click();
   await expect(page.getByRole('button', { name: '停止播放', exact: true })).toBeVisible();
   expect(requests).toEqual([]);
 });
@@ -169,7 +190,7 @@ for (const path of ['/en/', '/zh/', '/en/packs', '/zh/packs', '/en/library/all',
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   if (path.includes('/scenes/')) await expect(page.getByRole('button', { name: english ? 'Start dubbing' : '开始配音', exact: true })).toBeEnabled();
   else if (path.includes('/dubs')) await expect(page.getByRole('heading', { level: 1 })).toHaveText(english ? 'My dubs' : '我的配音');
-  else await expect(page.getByRole('searchbox', { name: path.includes('/library/') ? english ? 'Find a scene' : '查找片段' : english ? 'Find a collection' : '查找合集', exact: true })).toBeVisible();
+  else await expect(page.getByRole('searchbox', { name: path.includes('/library/') ? english ? 'Find a scene' : '查找片段' : english ? 'Find a show or scene' : '查找节目或片段', exact: true })).toBeVisible();
 });
 
 for (const [language, heading, search, start] of [

@@ -12,9 +12,9 @@ For the owner-only stage, publish, and withdrawal commands, see the
 128-scene staging result and explains its dependency on existing hosted media.
 This workflow does not require a learner upload interface.
 
-The current authoring catalog contains 128 scenes in **21 packs**: 20 franchise
-collections, including SpongeBob SquarePants, Shrek, English Singsing, Young
-Sheldon, Harry Potter, and Friends, plus one Memes collection. Internet meme clips
+The authoring catalog includes 20 franchise collections, including SpongeBob
+SquarePants, Shrek, English Singsing, Young Sheldon, Harry Potter, and Friends,
+plus Memes, Speeches, and Poetry. Internet meme clips
 retain their original creator or source labels inside that pack. Pack titles
 identify the public collections; optional `franchise` metadata helps internal
 authoring. Different packs may share a franchise and retain their own opaque
@@ -39,7 +39,7 @@ content/
         <scene-slug>/
           scene.json
           waveform-<revision>.json
-          video.mp4           # optional: assets may instead use mediaBase
+          video.mp4           # or reference.m4a for an audio scene
           poster.jpg
 ```
 
@@ -59,7 +59,9 @@ for example `pack_` plus `randomBytes(9).toString('base64url')` in Node. Keep ID
 stable when editing a pack or scene. Slugs are readable paths, not record IDs.
 
 A pack has `version: 1`, `id`, `title`, `description`, `author`, and `scenes`,
-with optional `franchise` and `locales`. When provided, `franchise` is a nonempty
+with optional `franchise`, `category`, and `locales`. Use `category: "speeches"`
+or `category: "poetry"` to include a pack in the Speeches & Poetry view.
+When provided, `franchise` is a nonempty
 string of at most 200 characters naming the franchise or source collection.
 `title` names this particular pack. `author` retains creator attribution; it
 does not control the uploader shown in the public catalog.
@@ -67,6 +69,9 @@ Each scene summary has:
 
 - `id` matching the scene manifest, `slug`, and optional readable `routeSlug`.
 - `title`, `english`, `note` (show or film), `source`, `cohort`, and `poster`.
+- Optional `level` for an authored difficulty, such as `"advanced"`. Browse
+  estimates a level from the lines when this field is absent.
+- Optional `season`, a positive integer used to filter TV collections. Scenes without a season still appear under All seasons.
 - `tags` and `quotes` for library search.
 - `manifest`, a path relative to `pack.json`, such as `scenes/greetings/scene.json`.
 
@@ -101,12 +106,19 @@ Each language may also provide `notices: { "library": "…", "scene": "…" }`
 for pack-specific rights or suitability text. Packs without notices inherit none
 of the existing film/meme notices. Notices render as plain text.
 
-The scene format remains version 1, validated by `src/scene.ts`. It contains the
-video filename, optional backing audio, poster and waveform filenames, duration,
+The scene format remains version 1, validated by `src/scene.ts`. Specify either
+`video: "video.mp4"` (with optional `backing`) or `audio: "reference.m4a"`.
+Both use the same poster and waveform fields, duration,
 roles, lines with English text and Chinese hints, optional word timings, and
-credits. Asset filenames are safe relative filenames. Without `mediaBase`, media
+credits. The audio preview highlights the same timed lines used for recording.
+Audio scenes may provide HTTPS links under `creditLinks` for `transcript`,
+`alternate`, and `image`, each with a `name` and `url`. The scene description
+can carry a practice tip and can be translated in the pack's scene locales.
+Asset filenames are safe relative filenames. Without `mediaBase`, media
 loads beside the scene manifest. With an explicit HTTPS `mediaBase`, media loads
 from that storage directory; the waveform still loads beside the scene manifest.
+Give a changed audio recording a new filename so saved takes stay tied to the
+reference they were recorded against.
 Runtime assets must share the catalog's HTTPS storage origin. Source and licence
 links in credits may point to external sites.
 Keep private rights evidence outside published packs. Preserve public credits,
@@ -137,9 +149,10 @@ paths when publishing.
 Inspect staged output before uploading. Source packs remain outside `public/`
 and are never imported into application JavaScript. `npm run build` rejects pack
 folders, scene manifests, waveforms, and media accidentally copied into `dist/`.
-Staging does not download `mediaBase` assets. The current release contains JSON
-plus references to existing OSS media, rather than a standalone portable media
-archive. No credentials or network requests are required to validate or stage.
+Staging copies the audio, artwork, and other media stored with a pack and
+retains references to existing OSS media. No credentials or network requests
+are required to validate or stage. Run `npm run dev` to preview the authoring
+catalog locally. Set `VITE_CONTENT_CATALOG_URL` to preview a published catalog.
 
 Authoring scripts use `scripts/content-paths.mjs` to find scenes and update pack
 summaries/search text. No generated catalog or search index is written to `src/`.
@@ -198,7 +211,14 @@ format before activating this API. Ordinary later publication should omit the fl
 
 The public entry point is the
 [OSS catalog](https://parrotbook-media-f6e09412.oss-cn-hongkong.aliyuncs.com/content/catalog.json).
-It uses `Cache-Control: no-store`; immutable release objects can be cached.
+It uses `Cache-Control: no-cache, must-revalidate`: browsers may store the catalog,
+but must check OSS for changes before reusing it. Unchanged catalogs can return
+`304 Not Modified`; withdrawn content is never served as an offline fallback.
+Publication and catalog refresh apply this header; immutable release objects can be cached.
+After deploying an updated publisher, `npm run content:publish -- --refresh-catalog`
+reapplies catalog metadata without uploading media or activating local content.
+The player starts discovery before downloading the React app and retries one
+temporary network/server failure, with a 12-second timeout per attempt.
 Upload new external `mediaBase` assets to public OSS `clips/` objects before
 publishing their references. Existing public release media can also be referenced;
 private upload drafts and shared recordings cannot. The API checks remote media
@@ -237,6 +257,13 @@ discovery while retaining the management record; showing validates current globa
 IDs and routes before restoring it. An already open learner tab can retain its
 loaded catalog until refreshed. Local dubs remain visible and deletable; resuming
 a removed scene reports that it is unavailable.
+
+On the private owner page, choose **Featured scene** under **Your collections**
+and save. Only scenes in visible collections are available. The owner API saves
+the selection in the public OSS catalog as `featuredSceneId`, so Collections
+shows it on the next visit or reload without an application redeploy. Choose
+**No featured scene** to clear it. Hiding or deleting its collection, or publishing
+a catalog that excludes the scene, clears the selection automatically.
 
 Discovery removal and object deletion are separate operations. Direct URLs to
 retained public objects can still work. A complete media takedown requires

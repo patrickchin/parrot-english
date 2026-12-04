@@ -1,12 +1,15 @@
+import { copyText, mobileApp } from '../mobile/platform';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '../i18n';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { AppHeader } from './AppHeader';
 import { DubDownload } from './DubDownload';
-import { Button, Icon } from '../shared/ui';
-import { asset, type Scene, type Role } from '../scene';
+import { Button, Icon, controlLabel } from '../shared/ui';
+import { IconButton } from '../shared/IconButton';
+import { asset, type PracticeScene, type Role } from '../scene';
 import { useDubbing, type Take } from '../useDubbing';
 import { dubsPath } from './routes';
+import { RecitationPreview } from './RecitationPreview';
 import { VoiceWaveform } from '../VoiceWaveform';
 import { lineWindow } from '../line-window';
 import { createLesson, lessonTakes, transitionLesson, type LessonEvent, type LessonState } from '../lesson-state';
@@ -16,10 +19,12 @@ import { Button as ControlButton } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
 export function Player({ scene, slug, notice, initial, rememberDraft, onBack, leaving, onConfirmLeave, onCancelLeave, onDirtyChange }: {
-  scene: Scene; slug: string; notice?: string; initial?: RestoredDub; rememberDraft: (id?: string) => void; onBack: () => void; leaving: boolean; onConfirmLeave: () => void; onCancelLeave: () => void; onDirtyChange: (dirty: boolean) => void;
+  scene: PracticeScene; slug: string; notice?: string; initial?: RestoredDub; rememberDraft: (id?: string) => void; onBack: () => void; leaving: boolean; onConfirmLeave: () => void; onCancelLeave: () => void; onDirtyChange: (dirty: boolean) => void;
 }) {
   const { language } = useLanguage();
   const { t } = useTranslation();
+  const audioOnly = 'audio' in scene;
+  const creditLinks = audioOnly ? scene.creditLinks : undefined;
   const [lesson, send] = useReducer((state: LessonState, event: LessonEvent) => transitionLesson(state, event, scene), initial?.lesson ?? createLesson(scene));
   const { step, roleId, lineIndex, progress } = lesson;
   const practiceRoles = scene.roles.filter(role => role.selectable !== false);
@@ -40,9 +45,10 @@ export function Player({ scene, slug, notice, initial, rememberDraft, onBack, le
     return () => URL.revokeObjectURL(url);
   }, [localSource]);
   const autosave = useDubAutosave(scene, slug, lesson, initial, localSource);
-  const source = scene.mode === 'local' ? localVideo : asset(scene, scene.video);
-  const videoReady = !!source && videoStatus !== 'error' && (scene.mode !== 'local' || videoStatus === 'ready');
-  const video = useRef<HTMLVideoElement>(null);
+  const source = audioOnly ? asset(scene, scene.audio) : scene.mode === 'local' ? localVideo : asset(scene, scene.video);
+  const videoReady = !!source && videoStatus !== 'error' && (audioOnly || scene.mode !== 'local' || videoStatus === 'ready');
+  const video = useRef<HTMLMediaElement>(null);
+  const attachMedia = useCallback((element: HTMLMediaElement | null) => { video.current = element; }, []);
   const rolesLines = scene.lines.filter(line => line.roleId === roleId);
   const line = rolesLines[lineIndex];
   const window = lineWindow(scene, line);
@@ -51,7 +57,7 @@ export function Player({ scene, slug, notice, initial, rememberDraft, onBack, le
   const diagnosticField = useRef<HTMLTextAreaElement>(null);
   const [copiedDiagnostic, setCopiedDiagnostic] = useState('');
   async function copyDiagnostic() {
-    try { await navigator.clipboard.writeText(media.diagnostic); setCopiedDiagnostic(media.diagnostic); }
+    try { await copyText(media.diagnostic); setCopiedDiagnostic(media.diagnostic); }
     catch { diagnosticField.current?.focus(); diagnosticField.current?.select(); }
   }
   const restoreActionFocus = useRef(false);
@@ -62,6 +68,8 @@ export function Player({ scene, slug, notice, initial, rememberDraft, onBack, le
   }, []);
   const [exporting, setExporting] = useState(false);
   const busy = media.phase !== 'idle';
+  const fullScenePlaying = step !== 'practice' && (media.phase === 'preview' || media.phase === 'replay');
+  const position = Math.min(media.time, scene.duration);
   const capturing = media.phase === 'recording' || media.phase === 'saving';
   const completed = rolesLines.filter(l => takes[l.id] || skipped.has(l.id)).length;
   const recorded = rolesLines.filter(l => takes[l.id]).length;
@@ -70,6 +78,11 @@ export function Player({ scene, slug, notice, initial, rememberDraft, onBack, le
   const currentCaption = scene.lines[nextCaption < 0 ? scene.lines.length - 1 : Math.max(0, nextCaption - 1)];
   const caption = step === 'practice' ? line : currentCaption;
   const allDone = completed === rolesLines.length;
+  const title = t(`content:scenes.${scene.id}.title`, { defaultValue: scene.title });
+  const playResult = t(audioOnly ? 'speaking.playMyRecitation' : 'player.playMyDub');
+  const playerError = audioOnly && ['errors.videoPlayback', 'errors.videoLoad', 'errors.videoBuffering'].includes(media.error)
+    ? 'speaking.practiceAudioError' : media.error;
+  const resultTitle = t(audioOnly ? 'speaking.practiceComplete' : 'player.resultTitle');
   useEffect(() => { onDirtyChange(capturing || autosave.dirty); }, [capturing, autosave.dirty, onDirtyChange]);
   useEffect(() => { if (autosave.status === 'saved' && !autosave.dirty && step !== 'choose' && !leaving) rememberDraft(autosave.id); }, [autosave.status, autosave.dirty, autosave.id, step, leaving, rememberDraft]);
 
@@ -78,11 +91,22 @@ export function Player({ scene, slug, notice, initial, rememberDraft, onBack, le
   }
   useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
   useEffect(() => { if (leaving) media.stop(); }, [leaving]);
+  const { prepareRecording, preparePlayback } = media;
+  useEffect(() => {
+    if (step === 'practice' && videoReady) void prepareRecording().catch(() => {});
+  }, [step, videoReady, media.videoKey, prepareRecording]);
+  useEffect(() => {
+    if (step !== 'choose' && videoReady) void preparePlayback(takes).catch(() => {});
+  }, [step, videoReady, media.videoKey, takes, preparePlayback]);
+  useEffect(() => {
+    if (step === 'practice' && videoStatus === 'ready') media.seek(window.start);
+  }, [step, line.id, window.start, source, videoStatus, media.videoKey]);
 
   function reset() {
     media.stop(); media.setError('');
     autosave.startNew(); rememberDraft();
-    send({ type: 'RESET' }); onDirtyChange(false);
+    send({ type: 'RESET' });
+    onDirtyChange(false);
     if (video.current) video.current.currentTime = 0;
   }
   function openFile(file?: File) {
@@ -98,7 +122,12 @@ export function Player({ scene, slug, notice, initial, rememberDraft, onBack, le
     send({ type: 'NEXT' });
     if (lineIndex === rolesLines.length - 1 && video.current) video.current.currentTime = 0;
   }
+  function selectRole(roleId: string) {
+    if (!busy && position === 0) media.prepareVideo();
+    send({ type: 'SELECT_ROLE', roleId });
+  }
   function startPractice() { media.stop(); media.setError(''); media.prepareVideo(); onDirtyChange(true); send({ type: 'START' }); }
+  function playScene() { if (step === 'result') void media.replay(takes); else void media.preview(step === 'practice' ? line : undefined); }
 
   const graphRecordings = useMemo(() => step === 'result'
     ? scene.lines.flatMap(l => takes[l.id] ? [{ start: takes[l.id].start, peaks: takes[l.id].peaks }] : [])
@@ -107,12 +136,23 @@ export function Player({ scene, slug, notice, initial, rememberDraft, onBack, le
 
   return <div className="player-shell bg-paper text-ink">
     <AppHeader onHelp={() => { media.stop(); setModal('help'); }} onBack={() => { media.stop(); onBack(); }} />
-    <main className="player-main" data-step={step}>
-      {step === 'practice' && <h1 className="sr-only">{t(`content:scenes.${scene.id}.title`, { defaultValue: scene.title })}</h1>}
-      <section aria-label={t("player.movieScene")} className="player-video" style={{ '--video-aspect': videoAspect } as CSSProperties}>
+    <main className="player-main" data-step={step} data-media={audioOnly ? 'audio' : undefined}>
+      {!audioOnly && step === 'practice' && <h1 className="sr-only">{title}</h1>}
+      <section aria-label={t(audioOnly ? "player.dialogue" : "player.movieScene")} className={audioOnly ? "player-audio" : "player-video"} style={{ '--video-aspect': videoAspect } as CSSProperties}>
         <div className="player-frame overflow-hidden">
-          <div className="player-screen relative">
-            <video key={media.videoKey} ref={video} src={source} poster={scene.poster ? asset(scene, scene.poster) : undefined} crossOrigin="anonymous" playsInline preload="auto" aria-label={t("player.dialogueScene", { title: scene.credit.title })}
+          {audioOnly ? <>
+            <audio key={media.videoKey} ref={attachMedia} hidden preload="auto" src={source}
+              onLoadedMetadata={() => setVideoStatus('ready')}
+              onError={() => { setVideoStatus('error'); media.setError("speaking.practiceAudioError"); }} />
+            {step === 'choose'
+              ? <RecitationPreview scene={scene} time={media.time} playing={media.phase === 'preview'} />
+              : <div className="recitation-panel"><h1 className="font-display">{step === 'result' ? resultTitle : title}</h1>
+            <p className="recitation-position">{step === 'result' ? title : t("recording.lineNumber", { number: lineIndex + 1, total: rolesLines.length })}</p>
+            {caption && <p className="recitation-line" lang="en">{caption.text}</p>}
+            {(media.phase === 'recording' || media.phase === 'loading' || media.buffering) && <p className="recitation-status" role="status">{t(media.phase === 'recording' ? 'player.recording' : 'player.gettingReady')}</p>}
+          </div>}
+          </> : <div className="player-screen relative">
+            <video key={media.videoKey} ref={attachMedia} src={source} poster={scene.poster ? asset(scene, scene.poster) : undefined} crossOrigin="anonymous" playsInline preload="auto" aria-label={t("player.dialogueScene", { title: scene.credit.title })}
               className="player-picture"
               onLoadedMetadata={e => {
                 const el = e.currentTarget;
@@ -122,72 +162,72 @@ export function Player({ scene, slug, notice, initial, rememberDraft, onBack, le
               }}
               onError={() => { setVideoStatus('error'); media.setError("errors.videoLoad"); }} />
             {!source ? <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-4 text-center text-white"><p className="text-sm font-bold">{t("player.loadTheVideoFromYourDevice")}</p><label className="cursor-pointer rounded-xl bg-paper px-5 py-3 text-sm font-bold text-ink">{t("player.chooseALocalVideo")}<input aria-label={t("player.chooseALocalVideo")} type="file" accept="video/mp4,video/webm,video/quicktime" className="sr-only" onChange={e => openFile(e.target.files?.[0])} /></label><p className="text-xs text-white/80">{scene.video}{t("player.fileStaysOnYourDevice")}</p></div>
-              : !busy && <button onClick={() => step === 'result' ? void media.replay(takes) : void media.preview(step === 'practice' ? line : undefined)} disabled={!videoReady || exporting} aria-label={step === 'result' ? t("player.playMyDub") : t("player.playOriginalScene")} className="absolute inset-0 flex items-center justify-center text-white focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-lemon disabled:opacity-40"><span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand/75 text-primary-foreground sm:h-17 sm:w-17"><Icon name="play" className="h-7 w-7" /></span></button>}
+              : !busy && <button onClick={playScene} disabled={!videoReady || exporting} aria-label={step === 'result' ? t("player.playMyDub") : t("player.playOriginalScene")} className="absolute inset-0 flex items-center justify-center text-white focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-lemon disabled:opacity-40"><span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand/75 text-primary-foreground sm:h-17 sm:w-17"><Icon name="play" className="h-7 w-7" /></span></button>}
             {media.phase === 'recording' && <span className="absolute top-3 right-3 flex items-center gap-2 rounded-full bg-danger px-3 py-1.5 text-xs font-bold text-destructive-foreground"><span className="h-2 w-2 rounded-full bg-current motion-safe:animate-pulse" />{t("player.recording")}</span>}
             {source && <div className="video-subtitles" role="group" aria-label={t("player.dialogue")}>
               {caption && <div><p lang="en">{caption.text}</p>{caption.hint && <p lang="zh-CN">{caption.hint}</p>}</div>}
             </div>}
             {(media.phase === 'loading' || media.buffering) && <div className="absolute inset-0 flex items-center justify-center bg-black/50 text-sm font-bold text-white" role="status">{t("player.gettingReady")}</div>}
-          </div>
-          <div className="player-transport flex items-center gap-2 bg-neutral-900 px-2 text-white sm:px-4">
-            <button onClick={() => busy ? media.stop() : step === 'result' ? void media.replay(takes) : void media.preview(step === 'practice' ? line : undefined)} disabled={!videoReady || exporting} aria-label={busy ? t("player.stopPlaybackOrRecording") : step === 'result' ? t("player.playDub") : t("player.playReferenceScene")} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-white disabled:opacity-40"><Icon name={busy ? 'stop' : 'play'} /></button>
-            <progress ref={media.playbackProgress} aria-label={t("player.scenePlaybackProgress")} max={scene.duration} value={0} className="h-1.5 flex-1 appearance-none overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-white/30 [&::-webkit-progress-value]:bg-coral [&::-moz-progress-bar]:bg-coral" /><span className="shrink-0 font-mono text-xs">{clock(media.time)} / {clock(scene.duration)}</span>
+          </div>}
+          <div className="player-transport flex items-center gap-2">
+            {(!audioOnly || step === 'choose') && <button onClick={() => busy ? media.stop() : playScene()} disabled={!videoReady || exporting} aria-label={fullScenePlaying ? t("player.pausePlayback") : busy ? t("player.stopPlaybackOrRecording") : step === 'result' ? t("player.playDub") : t(audioOnly ? "speaking.playOriginal" : "player.playReferenceScene")} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-current disabled:opacity-40"><Icon name={fullScenePlaying ? 'pause' : busy ? 'stop' : 'play'} /></button>}
+            {step === 'practice' ? <progress ref={media.playbackProgress} aria-label={t("player.scenePlaybackProgress")} max={scene.duration} value={position} className="h-1.5 flex-1 appearance-none overflow-hidden rounded-full" /> :
+              <input type="range" className="player-seek" min={0} max={scene.duration} step={0.1} value={position} style={{ '--seek-position': `${position / scene.duration * 100}%` } as CSSProperties} aria-label={t("player.seekScene")} aria-valuetext={`${clock(position)} / ${clock(scene.duration)}`} disabled={videoStatus !== 'ready' || exporting || (busy && !fullScenePlaying)} onChange={event => media.seek(event.currentTarget.valueAsNumber)} />}
+            <span className="shrink-0 font-mono text-xs">{clock(position)} / {clock(scene.duration)}</span>
           </div>
         </div>
       </section>
-      <section aria-label={step === 'choose' ? t("player.chooseARole") : step === 'result' ? t("player.dubComplete") : t("player.recordYourLines")} className="player-workspace">
+      <section aria-label={step === 'choose' ? t(audioOnly ? "player.startDubbing" : "player.chooseARole") : step === 'result' ? audioOnly ? resultTitle : t("player.dubComplete") : t("player.recordYourLines")} className="player-workspace">
         {step === 'choose' && <div className="player-choose text-center">
           <h1 className="font-display text-2xl font-bold">{t(`content:scenes.${scene.id}.title`, { defaultValue: scene.title })}</h1>
-          <h2 className="mt-3 text-base font-semibold text-muted-foreground">{t("player.chooseRolePrompt")}</h2>
-          <div className="role-options mx-auto mt-5 flex max-w-2xl flex-wrap justify-center gap-3">{practiceRoles.map(r => <ControlButton variant="outline" key={r.id} onClick={() => send({ type: 'SELECT_ROLE', roleId: r.id })} aria-pressed={roleId === r.id} className="group h-auto min-h-17 flex-1 basis-50 justify-start gap-3 whitespace-normal px-4 py-3 text-left aria-pressed:border-primary aria-pressed:bg-accent"><RolePortrait scene={scene} role={r} /><span className="flex-1 font-bold">{t(`content:roles.${r.id}.name`, { defaultValue: r.name })}</span><Icon name="check" className="invisible group-aria-pressed:visible" /></ControlButton>)}</div>
+          {!audioOnly && <><h2 className="mt-3 text-base font-semibold text-muted-foreground">{t("player.chooseRolePrompt")}</h2>
+          <div className="role-options mx-auto mt-5 flex max-w-2xl flex-wrap justify-center gap-3">{practiceRoles.map(r => <ControlButton variant="outline" key={r.id} onClick={() => selectRole(r.id)} aria-pressed={roleId === r.id} className="group h-auto min-h-17 flex-1 basis-50 justify-start gap-3 whitespace-normal px-4 py-3 text-left aria-pressed:border-primary aria-pressed:bg-accent"><RolePortrait scene={scene} role={r} /><span className="flex-1 font-bold">{t(`content:roles.${r.id}.name`, { defaultValue: r.name })}</span><Icon name="check" className="invisible group-aria-pressed:visible" /></ControlButton>)}</div></>}
           <div className="choose-actions mt-5">
-            <Button disabled={!videoReady || busy} onClick={startPractice}>{t("player.startDubbing")}<Icon name="arrow" /></Button>
-            <Button tone="quiet" onClick={() => { media.stop(); setModal('details'); }}>{t("player.sceneCredits")}</Button>
+            <Button disabled={!videoReady} onClick={startPractice}>{t("player.startDubbing")}<Icon name="arrow" /></Button>
+            <IconButton tone="plain" label={t("player.sceneCredits")} onClick={() => { media.stop(); setModal('details'); }}><Icon name="info" /></IconButton>
           </div>
         </div>}
         {step !== 'choose' && <>
           <div className="practice-content">
-            <div className="practice-meta flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span><span className="block font-display font-bold">{t(`content:roles.${role.id}.name`, { defaultValue: role.name })}</span><span role="status" className="block text-xs text-muted-foreground">{t(autosave.status === 'saved' ? "player.savedOnThisDevice" : autosave.status === 'saving' ? "player.saving" : autosave.status === 'error' ? "player.notSavedYet" : "player.savedOnThisDeviceOnly")}</span></span><span className="sr-only">{t("recording.completedLines", { completed, total: rolesLines.length })}</span>
-              <nav aria-label={t("player.yourLines")} className="line-picker flex flex-wrap items-center gap-1">
-                {rolesLines.map((l, i) => <button key={l.id} disabled={busy} onClick={() => chooseLine(i)} aria-label={t("recording.lineLabel", { number: i + 1, text: l.text })} aria-current={i === lineIndex ? 'step' : undefined} className="line-choice"><span className="line-number">{i + 1}{takes[l.id] && <Icon name="check" className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-card text-brand" />}</span>{skipped.has(l.id) && <span className="sr-only">{t("player.original")}</span>}</button>)}
-              </nav>
-            </div>
-            <VoiceWaveform scene={scene} start={step === 'result' ? 0 : window.start} end={step === 'result' ? scene.duration : window.end} target={step === 'result' ? undefined : line} timeline={media.timeline} recordings={graphRecordings} recording={capturing} active={busy} idleTime={busy ? undefined : media.time} />
-            <p className="sr-only">{t("recording.lineNumber", { number: lineIndex + 1, total: rolesLines.length })}</p>
+            <span className="sr-only">{t(`content:roles.${role.id}.name`, { defaultValue: role.name })}</span>
+            <p role="status" className={autosave.status === 'saving' || autosave.status === 'error' ? 'mb-2 text-xs text-muted-foreground' : 'sr-only'}>{t(autosave.status === 'saved' ? "player.savedOnThisDevice" : autosave.status === 'saving' ? "player.saving" : autosave.status === 'error' ? "player.notSavedYet" : "player.savedOnThisDeviceOnly")}</p>
+            <span className="sr-only">{t("recording.completedLines", { completed, total: rolesLines.length })}</span>
+            <VoiceWaveform scene={scene} showReference={!audioOnly || !!scene.waveform} start={step === 'result' ? 0 : window.start} end={step === 'result' ? scene.duration : window.end} target={step === 'result' ? undefined : line} timeline={media.timeline} recordings={graphRecordings} recording={capturing} active={busy} idleTime={busy ? undefined : media.time} />
+            {!audioOnly && <p className="sr-only">{t("recording.lineNumber", { number: lineIndex + 1, total: rolesLines.length })}</p>}
             <p className="sr-only" role="status">{media.phase === 'recording' ? t("recording.speakingGuidance") : media.phase === 'saving' ? t("player.preparingYourRecording") : currentTake ? t("recording.takeReady") : t("recording.listenFirst")}</p>
           </div>
-          <div className="player-controls">
-            <div className={`practice-actions ${step !== 'practice' ? 'invisible' : ''}`} inert={step !== 'practice'} aria-hidden={step !== 'practice'} role="group" aria-label={t("player.dubbingControls")}>
-              <Button tone="plain" aria-label={t("player.listenToTheOriginalLine")} disabled={busy || !videoReady} onClick={() => void media.preview(line)}><Icon name="sound" />{t("recording.listenOriginal")}</Button>
+          <div className="player-controls" role="group" aria-label={t("player.dubbingControls")}>
+            <div className={`practice-actions ${step !== 'practice' ? 'invisible' : ''}`} inert={step !== 'practice'} aria-hidden={step !== 'practice'}>
+              <IconButton tone="plain" label={controlLabel(t("player.listenToTheOriginalLine"), t("recording.listenOriginal"))} disabled={busy || !videoReady} onClick={() => void media.preview(line)}><Icon name="sound" /><span className="control-caption">{t("recording.listenOriginal")}</span></IconButton>
               {/* Keep each action's DOM identity: a Stop pointer gesture must not become Record after an asynchronous stop. */}
-              {media.phase === 'recording' ? <Button key="finish-recording" ref={mediaActionRef} tone="danger" onClick={media.finish}><Icon name="stop" />{t("player.stopRecording")}</Button> : busy ? <Button key="stop-media" ref={mediaActionRef} tone="quiet" onClick={media.stop}><Icon name="stop" />{capturing || media.phase === 'loading' ? t("player.cancel") : t("player.stopPlayback")}</Button> : <Button key="start-recording" ref={mediaActionRef} tone={currentTake ? 'quiet' : 'record'} aria-label={currentTake ? t("player.recordThisLineAgain") : t("player.record")} disabled={!videoReady} onClick={() => void media.record(line)}><Icon name="mic" />{currentTake ? t("player.recordAgain") : t("player.record")}</Button>}
-              <Button tone={currentTake ? 'primary' : 'plain'} aria-label={t("player.myRecording")} disabled={busy || !currentTake} onClick={() => { if (currentTake) void media.listen(currentTake, line); }}><Icon name="play" />{t("player.myRecording")}</Button>
+              {media.phase === 'recording' ? <IconButton key="finish-recording" ref={mediaActionRef} tone="danger" label={controlLabel(t("player.stopRecording"), t("controls.stop"))} onClick={media.finish}><Icon name="stop" /><span className="control-caption">{t("controls.stop")}</span></IconButton> : busy ? <IconButton key="stop-media" ref={mediaActionRef} tone="quiet" label={capturing || media.phase === 'loading' ? t("player.cancel") : controlLabel(t("player.stopPlayback"), t("controls.stop"))} onClick={media.stop}><Icon name={capturing || media.phase === 'loading' ? 'close' : 'stop'} /><span className="control-caption">{capturing || media.phase === 'loading' ? t("player.cancel") : t("controls.stop")}</span></IconButton> : <IconButton key="start-recording" ref={mediaActionRef} tone={currentTake ? 'quiet' : 'record'} label={controlLabel(currentTake ? t("player.recordThisLineAgain") : t("player.record"), t("player.record"))} disabled={!videoReady} onClick={() => void media.record(line)}><Icon name="mic" /><span className="control-caption">{t(audioOnly && currentTake ? "player.recordAgain" : "player.record")}</span></IconButton>}
+              <IconButton tone={currentTake ? 'primary' : 'plain'} label={audioOnly ? t("player.myRecording") : controlLabel(t("player.myRecording"), t("controls.you"))} disabled={busy || !currentTake} onClick={() => { if (currentTake) void media.listen(currentTake, line); }}><Icon name="play" /><span className="control-caption">{t(audioOnly ? "player.myRecording" : "controls.you")}</span></IconButton>
               <div className="practice-navigation">
-                <Button tone="quiet" aria-label={t("player.previousLine")} title={t("player.previousLine")} disabled={busy || lineIndex === 0} onClick={() => chooseLine(lineIndex - 1)}><Icon name="back" /></Button>
-                <Button tone={currentTake || skipped.has(line.id) ? 'primary' : 'quiet'} disabled={busy} onClick={nextLine}>{lineIndex === rolesLines.length - 1 && allDone ? t("player.watchMyDub") : t("player.next")}<Icon name="arrow" /></Button>
-              </div>
-              <div className="practice-secondary">
-                <Button tone="plain" onClick={() => { media.stop(); setModal('reset'); }}><Icon name="repeat" />{t("player.startOver")}</Button>
-                {media.phase === 'recording' ? <Button tone="plain" onClick={media.stop}>{t("player.cancel")}</Button> : <Button tone="plain" onClick={() => { media.stop(); setModal('details'); }}>{t("player.sceneCredits")}</Button>}
+                <IconButton tone="quiet" label={controlLabel(t("player.previousLine"), t("controls.previous"))} disabled={busy || lineIndex === 0} onClick={() => chooseLine(lineIndex - 1)}><Icon name="back" /><span className="control-caption">{t("controls.previous")}</span></IconButton>
+                <div className="practice-secondary">
+                  <IconButton tone="plain" label={t("player.startOver")} onClick={() => { media.stop(); setModal('reset'); }}><Icon name="repeat" /></IconButton>
+                  {media.phase === 'recording' ? <IconButton tone="plain" label={t("player.cancel")} onClick={media.stop}><Icon name="close" /></IconButton> : <IconButton tone="plain" label={t("player.sceneCredits")} onClick={() => { media.stop(); setModal('details'); }}><Icon name="info" /></IconButton>}
+                </div>
+                <IconButton tone={currentTake || skipped.has(line.id) ? 'primary' : 'quiet'} label={controlLabel(lineIndex === rolesLines.length - 1 && allDone ? t(audioOnly ? "speaking.finishPractice" : "player.watchMyDub") : t("player.next"), lineIndex === rolesLines.length - 1 && allDone ? t(audioOnly ? "speaking.finishPractice" : "controls.play") : t("player.next"))} disabled={busy} onClick={nextLine}><Icon name={lineIndex === rolesLines.length - 1 && allDone ? audioOnly ? 'check' : 'play' : 'arrow'} /><span className="control-caption">{lineIndex === rolesLines.length - 1 && allDone ? t(audioOnly ? "speaking.finishPractice" : "controls.play") : t("player.next")}</span></IconButton>
               </div>
             </div>
             <div className={`player-result text-center ${step !== 'result' ? 'invisible' : ''}`} inert={step !== 'result'} aria-hidden={step !== 'result'}>
-              <h1 className="text-lg font-semibold">{t("player.resultTitle")}</h1>
-              <p className="result-summary text-xs text-muted-foreground">{t("recording.recordedLines", { count: recorded })}{!recorded && t("player.emptyResult")}</p>
+              {!audioOnly && <h1 className="sr-only">{resultTitle}</h1>}
+              <p className="sr-only">{t("recording.recordedLines", { count: recorded })}{!recorded && t("player.emptyResult")}</p>
               <div className="result-actions">
-                <Button tone="quiet" disabled={!videoReady || exporting} onClick={() => busy ? media.stop() : void media.replay(takes)}><Icon name={busy ? 'stop' : 'play'} />{busy ? t("player.stopPlayback") : t("player.playMyDub")}</Button>
-                <Button tone="quiet" disabled={busy || exporting} onClick={() => chooseLine(0)}><Icon name="repeat" />{t("player.editALine")}</Button>
+                <IconButton className="result-primary" tone="quiet" label={controlLabel(t("player.previousLine"), t("controls.previous"))} disabled={busy || exporting} onClick={() => chooseLine(lineIndex)}><Icon name="back" /><span className="control-caption">{t("controls.previous")}</span></IconButton>
+                <IconButton className="result-primary" tone="primary" label={controlLabel(busy ? t("player.stopPlayback") : playResult, busy ? t("controls.stop") : t("controls.play"))} disabled={!videoReady || exporting} onClick={() => busy ? media.stop() : void media.replay(takes)}><Icon name={busy ? 'stop' : 'play'} /><span className="control-caption">{busy ? t("controls.stop") : audioOnly ? playResult : t("controls.play")}</span></IconButton>
+                <IconButton className="result-primary" tone="quiet" label={controlLabel(t("player.editALine"), t("controls.edit"))} disabled={busy || exporting} onClick={() => chooseLine(0)}><Icon name="edit" /><span className="control-caption">{t("controls.edit")}</span></IconButton>
               </div>
-              <DubDownload scene={scene} takes={takes} source={source} active={step === 'result' && !leaving} disabled={busy || !videoReady || !recorded || autosave.status === 'saving'} onExportingChange={setExporting} />
+              {!audioOnly && <DubDownload scene={scene} takes={takes} source={source} active={step === 'result' && !leaving} disabled={busy || !videoReady || !recorded || autosave.status === 'saving'} onExportingChange={setExporting} />}
               <div className="practice-secondary">
-                <Button tone="plain" onClick={() => { media.stop(); setModal('reset'); }}><Icon name="repeat" />{t("player.startOver")}</Button>
-                <Button tone="plain" onClick={() => { media.stop(); setModal('details'); }}>{t("player.sceneCredits")}</Button>
+                <IconButton tone="plain" label={t("player.startOver")} onClick={() => { media.stop(); setModal('reset'); }}><Icon name="repeat" /></IconButton>
+                <IconButton tone="plain" label={t("player.sceneCredits")} onClick={() => { media.stop(); setModal('details'); }}><Icon name="info" /></IconButton>
               </div>
             </div>
           </div>
         </>}
-        {media.error && <div className="player-error rounded-xl border border-danger/25 bg-destructive/10 p-3 text-sm leading-6 text-destructive"><p role="alert">{t(media.error, { defaultValue: t('errors.unexpected') })}</p>{!videoReady && <button onClick={() => { media.setError(''); setVideoStatus('loading'); video.current?.load(); }} className="mt-2 min-h-11 rounded-lg px-2 font-bold underline">{t("player.reloadVideo")}</button>}
+        {media.error && <div className="player-error rounded-xl border border-danger/25 bg-destructive/10 p-3 text-sm leading-6 text-destructive"><p role="alert">{t(playerError, { defaultValue: t('errors.unexpected') })}</p>{!videoReady && <button onClick={() => { media.setError(''); setVideoStatus('loading'); video.current?.load(); }} className="mt-2 min-h-11 rounded-lg px-2 font-bold underline">{t(audioOnly ? "speaking.reloadAudio" : "player.reloadVideo")}</button>}
           {media.diagnostic && <details className="mt-2">
             <summary className="min-h-11 cursor-pointer content-center font-bold underline">{t('player.errorDetails')}</summary>
             <p>{t('player.diagnosticDescription')}</p>
@@ -200,8 +240,14 @@ export function Player({ scene, slug, notice, initial, rememberDraft, onBack, le
     </main>
     <Dialog open={modal !== null} onOpenChange={open => { if (!open) setModal(null); }}>
       <DialogContent showCloseButton={false} className="block max-h-[90dvh] overflow-y-auto p-6 sm:max-w-md">
-      {modal === 'help' && <><DialogTitle className="font-display text-2xl leading-tight font-bold">{t("help.title")}</DialogTitle><ol className="mt-5 space-y-4 text-sm leading-7 text-muted-foreground"><li><strong className="text-ink">{t("help.chooseRoleTitle")}</strong>{t("help.chooseRoleDescription")}</li><li><strong className="text-ink">{t("help.recordTitle")}</strong>{t("help.recordDescription")}</li><li><strong className="text-ink">{t("help.watchTitle")}</strong>{t("help.watchDescription")}</li></ol><p className="mt-5 text-xs leading-6 text-muted-foreground">{t("help.recordingAdvice")}</p><p className="mt-3 text-xs leading-6 text-muted-foreground">{t("help.guardianConsent")}</p><Button className="mt-6 w-full" onClick={() => setModal(null)}>{t("player.gotIt")}</Button></>}
-      {modal === 'details' && <><DialogTitle className="font-display text-2xl leading-tight font-bold">{t("player.sceneCredits")}</DialogTitle><div className="mt-4 space-y-3 text-sm leading-7 text-muted-foreground"><p>{scene.credit.title}</p><p>{scene.credit.attribution} · <a href={scene.credit.licenceUrl} target="_blank" rel="noreferrer" className="underline">{t(`content:scenes.${scene.id}.licence`, { defaultValue: scene.credit.licence })}</a> · <a href={scene.credit.source} target="_blank" rel="noreferrer" className="underline">{t("player.watchTheOriginal")}</a></p><p>{t(`content:scenes.${scene.id}.changes`, { defaultValue: scene.credit.changes })}</p>{scene.mode === 'local' && <p>{t("credits.localVideoNotice")}</p>}{notice && <p>{notice}</p>}</div><Button className="mt-6 w-full" onClick={() => setModal(null)}>{t("player.close")}</Button></>}
+      {modal === 'help' && audioOnly && <><DialogTitle className="font-display text-2xl font-bold">{t("player.recordYourLines")}</DialogTitle><p className="mt-4 text-sm leading-7">{t('speaking.practiceHelp')}</p><p className="mt-3 text-xs leading-6 text-muted-foreground">{t("help.guardianConsent")}</p><Button className="mt-6 w-full" onClick={() => setModal(null)}>{t("player.gotIt")}</Button></>}
+      {modal === 'help' && !audioOnly && <><DialogTitle className="font-display text-2xl leading-tight font-bold">{t("help.title")}</DialogTitle><ol className="mt-5 space-y-4 text-sm leading-7 text-muted-foreground"><li><strong className="text-ink">{t("help.chooseRoleTitle")}</strong>{t("help.chooseRoleDescription")}</li><li><strong className="text-ink">{t("help.recordTitle")}</strong>{t("help.recordDescription")}</li><li><strong className="text-ink">{t("help.watchTitle")}</strong>{t("help.watchDescription")}</li></ol><p className="mt-5 text-xs leading-6 text-muted-foreground">{t(mobileApp ? "help.recordingAdviceApp" : "help.recordingAdvice")}</p><p className="mt-3 text-xs leading-6 text-muted-foreground">{t("help.guardianConsent")}</p><Button className="mt-6 w-full" onClick={() => setModal(null)}>{t("player.gotIt")}</Button></>}
+      {modal === 'details' && <><DialogTitle className="font-display text-2xl leading-tight font-bold">{t("player.sceneCredits")}</DialogTitle><div className="mt-4 space-y-3 text-sm leading-7 text-muted-foreground"><p>{scene.credit.title}</p><p>{scene.credit.attribution} · <a href={scene.credit.licenceUrl} target="_blank" rel="noreferrer" className="underline">{t(`content:scenes.${scene.id}.licence`, { defaultValue: scene.credit.licence })}</a>{!audioOnly && <> · <a href={scene.credit.source} target="_blank" rel="noreferrer" className="underline">{t("player.watchTheOriginal")}</a></>}</p><p>{t(`content:scenes.${scene.id}.changes`, { defaultValue: scene.credit.changes })}</p>{!audioOnly && scene.mode === 'local' && <p>{t("credits.localVideoNotice")}</p>}{audioOnly && <>
+          {scene.description && <p>{t(`content:scenes.${scene.id}.description`, { defaultValue: scene.description })}</p>}
+          {creditLinks?.transcript && <p><a href={creditLinks.transcript.url} target="_blank" rel="noreferrer" className="underline">{t('speaking.transcript', { publisher: creditLinks.transcript.name })}</a></p>}
+          {creditLinks?.alternate && <p><a href={creditLinks.alternate.url} target="_blank" rel="noreferrer" className="underline">{t('speaking.readAndListen', { publisher: creditLinks.alternate.name })}</a></p>}
+          {creditLinks?.image && <p><a href={creditLinks.image.url} target="_blank" rel="noreferrer" className="underline">{t('speaking.imageCredit')}</a></p>}
+        </>}{notice && <p>{notice}</p>}</div><Button className="mt-6 w-full" onClick={() => setModal(null)}>{t("player.close")}</Button></>}
       {modal === 'reset' && <><DialogTitle className="font-display text-2xl leading-tight font-bold">{t(leaving ? "player.leaveThisDub" : "player.startANewSession")}</DialogTitle><DialogDescription className="mt-4 text-sm leading-7 text-muted-foreground">{t(autosave.status === 'error' ? "player.unsavedChangesWarning" : "player.savedDubNotice")}</DialogDescription><Button className="mt-6 w-full" disabled={autosave.status === 'saving'} onClick={() => leaving ? onConfirmLeave() : reset()}>{t(autosave.status === 'error' ? "player.discardUnsavedChanges" : leaving ? "player.leaveScene" : "player.startANewDub")}</Button><Button tone="quiet" className="mt-3 w-full" onClick={() => setModal(null)}>{t("player.keepRecordingsAndContinue")}</Button></>}
     </DialogContent>
     </Dialog>
@@ -210,7 +256,7 @@ export function Player({ scene, slug, notice, initial, rememberDraft, onBack, le
 
 function clock(time: number) { const seconds = Math.max(0, Math.floor(time)); return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`; }
 
-function RolePortrait({ scene, role }: { scene: Scene; role: Role }) {
+function RolePortrait({ scene, role }: { scene: Pick<PracticeScene, 'base' | 'mediaBase'>; role: Role }) {
   const [failed, setFailed] = useState(false);
   return <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-muted-foreground" aria-hidden="true">{role.portrait && !failed ? <img src={asset(scene, role.portrait)} alt="" width={192} height={192} onError={() => setFailed(true)} className="h-full w-full object-cover" /> : <Icon name="person" className="size-7" />}</span>;
 }

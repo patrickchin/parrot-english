@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "id": "scene__8C0A_jXyyq-",
+  "title": "Fear Itself",
+  "description": "Practice the measured pauses and the emphasis on “fear itself” in Roosevelt’s first inaugural address.",
+  "duration": 21.158,
+  "tags": [
+    "Speeches",
+    "advanced",
+    "Franklin D. Roosevelt",
+    "first inaugural address",
+    "fear itself",
+    "Great Depression"
+  ],
+  "audio": "reference-v1.m4a",
+  "poster": "poster-v1.jpg",
+  "waveform": "waveform-v1.json",
+  "roles": [
+    {
+      "id": "role_dnW6hHPb2-KP",
+      "name": "Franklin D. Roosevelt",
+      "label": "Franklin D. Roosevelt",
+      "hint": ""
+    }
+  ],
+  "lines": [
+    {
+      "id": "line_tZAtRy4vqYUu",
+      "roleId": "role_dnW6hHPb2-KP",
+      "start": 0.176,
+      "end": 2.702,
+      "text": "Let me assert my firm belief",
+      "hint": ""
+    },
+    {
+      "id": "line_Yu1X_ttBX1ww",
+      "roleId": "role_dnW6hHPb2-KP",
+      "start": 3.719,
+      "end": 9.588,
+      "text": "that the only thing we have to fear is fear itself:",
+      "hint": ""
+    },
+    {
+      "id": "line_NWKPPZjyIp6J",
+      "roleId": "role_dnW6hHPb2-KP",
+      "start": 10.605,
+      "end": 14.152,
+      "text": "nameless, unreasoning, unjustified terror",
+      "hint": ""
+    },
+    {
+      "id": "line_RbPlvDtsGY4m",
+      "roleId": "role_dnW6hHPb2-KP",
+      "start": 14.909,
+      "end": 17.274,
+      "text": "which paralyzes needed efforts",
+      "hint": ""
+    },
+    {
+      "id": "line_yezSgemMbf6M",
+      "roleId": "role_dnW6hHPb2-KP",
+      "start": 17.711,
+      "end": 20.958,
+      "text": "to convert retreat into advance.",
+      "hint": ""
+    }
+  ],
+  "credit": {
+    "title": "Fear Itself",
+    "attribution": "Franklin D. Roosevelt",
+    "source": "https://commons.wikimedia.org/wiki/File:First_Inauguration_of_FDR_-_Fear_Itself_Excerpt.ogg",
+    "licence": "Public Domain Mark 1.0 · U.S. archival recording",
+    "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "changes": "Excerpt from the original address. Audio converted to AAC and timed for line-by-line practice. Image cropped. Image credit: FDR Presidential Library & Museum, photograph 63-124, CC BY 2.0."
+  },
+  "creditLinks": {
+    "transcript": {
+      "name": "National Archives",
+      "url": "https://www.archives.gov/education/lessons/fdr-inaugural"
+    },
+    "image": {
+      "name": "FDR Presidential Library & Museum, image 63-124 · CC BY 2.0 (cropped)",
+      "url": "https://commons.wikimedia.org/wiki/File:FDR-First-Inaugural-1933_(cropped).jpg"
+    }
+  }
+}

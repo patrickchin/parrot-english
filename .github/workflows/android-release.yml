@@ -1,0 +1,89 @@
+name: Android release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Android version name
+        required: true
+        type: string
+      build_number:
+        description: Android version code
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: android-release
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+      RELEASE_BUILD_NUMBER: ${{ inputs.build_number }}
+    steps:
+      - name: Validate release version
+        run: |
+          [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$RELEASE_BUILD_NUMBER" =~ ^[1-9][0-9]{0,9}$ ]]
+          (( RELEASE_BUILD_NUMBER <= 2100000000 ))
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify Android SDK 36
+        run: |
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
+      - run: npm ci
+      - run: npm run build:mobile && npx --no-install cap sync android
+      - name: Build signed APK and Play bundle
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PARROTBOOK_ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          PARROTBOOK_ANDROID_KEY_ALIAS: ${{ vars.ANDROID_KEY_ALIAS || 'parrotbook' }}
+          PARROTBOOK_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64" && test -n "$PARROTBOOK_ANDROID_STORE_PASSWORD" || {
+            echo 'Configure Android signing secrets in the android-release environment.' >&2
+            exit 1
+          }
+          umask 077
+          export PARROTBOOK_ANDROID_KEYSTORE="$(mktemp "$RUNNER_TEMP/parrotbook-signing.XXXXXX")"
+          trap 'rm -f "$PARROTBOOK_ANDROID_KEYSTORE"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$PARROTBOOK_ANDROID_KEYSTORE"
+          unset ANDROID_KEYSTORE_BASE64
+          ./gradlew --no-daemon :app:assembleRelease :app:bundleRelease \
+            "-PparrotbookVersion=$RELEASE_VERSION" "-PparrotbookBuildNumber=$RELEASE_BUILD_NUMBER"
+      - name: Verify release artifacts
+        run: |
+          mkdir release
+          name="parrotbook-$RELEASE_VERSION-$RELEASE_BUILD_NUMBER-${GITHUB_SHA:0:12}"
+          cp android/app/build/outputs/apk/release/app-release.apk "release/$name.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "release/$name.aab"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "release/$name.apk"
+          verification=$(jarsigner -verify "release/$name.aab")
+          printf '%s\n' "$verification"
+          grep -Fxq 'jar verified.' <<< "$verification"
+          cd release
+          sha256sum "$name.apk" "$name.aab" > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: parrotbook-android-${{ github.sha }}
+          path: release/
+          if-no-files-found: error

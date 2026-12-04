@@ -1,4 +1,34 @@
 {
+  "appDownloads": {
+    "navigation": "Obtener la app",
+    "title": "Descarga Parrotbook",
+    "intro": "Elige una escena y un personaje y dobla sus frases desde tu móvil o tableta.",
+    "ios": "iPhone y iPad",
+    "apk": "Descargar APK",
+    "play": "Google Play",
+    "testflight": "TestFlight",
+    "appStore": "App Store",
+    "pending": "Próximamente",
+    "unavailable": "No disponible",
+    "loading": "Comprobando…",
+    "web": "Usar Parrotbook en el navegador"
+  },
+  "speaking": {
+    "title": "Discursos y poesía",
+    "readAndListen": "Leer y escuchar · {{publisher}}",
+    "transcript": "Transcripción completa · {{publisher}}",
+    "passageLabel": "Texto de {{title}}",
+    "playMyRecitation": "Reproducir mi recitación",
+    "practiceComplete": "Práctica completada",
+    "finishPractice": "Terminar la práctica",
+    "reloadAudio": "Volver a cargar el audio",
+    "practiceAudioError": "No se pudo reproducir el audio original. Inténtalo de nuevo.",
+    "practiceHelp": "Escucha la línea original, graba tu versión y reprodúcela. Pulsa Siguiente para continuar. Las grabaciones se guardan en este dispositivo.",
+    "search": "Buscar un discurso o poema",
+    "browseAll": "Explorar discursos y poesía",
+    "playOriginal": "Reproducir la grabación original",
+    "imageCredit": "Crédito de la imagen"
+  },
   "errors": {
     "sceneLoad": "No se pudo cargar la escena. Inténtalo de nuevo.",
     "sceneLoadFailed": "No se pudo cargar la escena.",
@@ -77,6 +107,8 @@
     "playDub": "Reproducir doblaje",
     "playReferenceScene": "Reproducir escena de referencia",
     "scenePlaybackProgress": "Progreso de reproducción",
+    "seekScene": "Cambiar la posición de reproducción",
+    "pausePlayback": "Pausar reproducción",
     "chooseARole": "Elegir un personaje",
     "dubComplete": "Doblaje completado",
     "recordYourLines": "Graba tus frases",
@@ -86,7 +118,6 @@
     "saving": "Guardando…",
     "notSavedYet": "Aún no se ha guardado",
     "savedOnThisDeviceOnly": "Solo se guarda en este dispositivo",
-    "yourLines": "Tus frases",
     "chooseALine": "Elige una frase",
     "previousLine": "Frase anterior",
     "original": "Original",
@@ -128,7 +159,6 @@
     "takeReady": "Tu toma está lista. Escúchala o pasa a la siguiente frase.",
     "listenFirst": "Escucha el original y luego graba.",
     "completedLines": "{{completed}} de {{total}} frases completadas",
-    "lineLabel": "Frase {{number}}: {{text}}",
     "lineNumber": "Frase {{number}} de {{total}}",
     "listenOriginal": "Original",
     "recordedLines": "Frases grabadas: {{count}}."
@@ -141,7 +171,8 @@
     "recordDescription": "Escucha el original, pulsa Grabar y habla. Pulsa Detener cuando termines.",
     "watchTitle": "3. Mira tu versión.",
     "watchDescription": "Tu grabación sustituye las frases de tu personaje. Los demás conservan sus voces originales.",
-    "recordingAdvice": "Es mejor usar auriculares. El verde muestra el audio original; el naranja, tu voz. El cursor marca el momento actual. Las formas de onda muestran el volumen, no puntúan la pronunciación; el original incluye música y efectos. Los borradores de doblaje se guardan en este navegador. Puedes continuarlos o borrarlos en Mis doblajes. El vídeo terminado solo se sube si eliges Crear enlace de reproducción y confirmas la subida. En el móvil, usa Safari o Chrome; la grabación dentro de WeChat no se ha verificado.",
+    "recordingAdvice": "Es mejor usar auriculares. «Original» muestra el audio de referencia; «Tu voz», tu grabación. El cursor marca el momento actual. Las formas de onda muestran el volumen, no puntúan la pronunciación; el original incluye música y efectos. Los borradores de doblaje se guardan en este navegador. Puedes continuarlos o borrarlos en Mis doblajes. El vídeo terminado solo se sube si eliges Crear enlace de reproducción y confirmas la subida. En el móvil, usa Safari o Chrome; la grabación dentro de WeChat no se ha verificado.",
+    "recordingAdviceApp": "Es mejor usar auriculares. «Original» muestra el audio de referencia; «Tu voz», tu grabación. El cursor marca el momento actual. Las formas de onda muestran el volumen, no puntúan la pronunciación; el original incluye música y efectos. Los borradores de doblaje se guardan en Parrotbook en este dispositivo. Puedes continuarlos o borrarlos en Mis doblajes. El vídeo terminado solo se sube si eliges Crear enlace de reproducción y confirmas la subida.",
     "guardianConsent": "Por ahora es para que tú y tus compañeros hagáis pruebas. Antes de que lo use un niño, su tutor debe conocer y aceptar la finalidad de la grabación."
   },
   "credits": {
@@ -155,9 +186,12 @@
     "howToDub": "Cómo doblar",
     "language": "Idioma de la interfaz",
     "dubs": "Mis doblajes",
-    "packs": "Colecciones"
+    "packs": "Explorar"
   },
   "library": {
+    "seasonFilter": "Filtrar por temporada",
+    "allSeasons": "Todas las temporadas",
+    "seasonNumber": "Temporada {{number}}",
     "sceneCount": "{{count}} escenas",
     "findAScene": "Buscar una escena",
     "titleCharacterTagOrLine": "Título, personaje o frase",
@@ -184,6 +218,17 @@
     "sceneCount_one": "{{count}} escena",
     "sceneCount_other": "{{count}} escenas"
   },
+  "controls": {
+    "play": "Reproducir",
+    "previous": "Anterior",
+    "you": "Tú",
+    "stop": "Detener",
+    "edit": "Editar",
+    "download": "Descargar",
+    "share": "Compartir",
+    "video": "Vídeo",
+    "link": "Enlace"
+  },
   "waveform": {
     "voiceWaveformComparison": "Comparación de las ondas de voz",
     "yourVoiceRecording": "Tu voz · Grabando",
@@ -209,32 +254,21 @@
     "progress": "Creando vídeo: {{percent}} %. Mantén esta página abierta.",
     "ready": "Tu vídeo está listo para guardarlo y compartirlo."
   },
-  "categories": {
-    "films": "Memes y clips",
-    "younger": "Primeros pasos en inglés",
-    "older": "De 10 a 12 años",
-    "teens": "Adolescentes"
-  },
   "app": {
     "title": "Parrotbook · Doblaje en inglés"
   },
   "packs": {
-    "introduction": "Elige una colección e interpreta la escena a tu manera.",
     "allPacks": "Todas las colecciones",
     "by": "Por {{author}}",
-    "scenes": "Escenas de esta colección",
     "emptyTitle": "Aún no hay colecciones",
     "emptyDescription": "Las nuevas colecciones aparecerán aquí cuando se publiquen.",
     "emptyPack": "Esta colección no tiene escenas",
-    "findPack": "Buscar una colección",
-    "searchPlaceholder": "Buscar colecciones o usuarios que las subieron",
-    "noResults": "No se encontraron colecciones.",
-    "clearFilters": "Borrar búsqueda",
-    "uploadedBy": "Subida por {{uploader}}"
+    "uploadedBy": "Subida por {{uploader}}",
+    "featuredScene": "Escena destacada"
   },
   "owner": {
     "title": "Gestionar colecciones",
-    "introduction": "Sube colecciones y elige cuáles aparecen en Colecciones.",
+    "introduction": "Edita borradores de escenas, sube colecciones y elige cuáles aparecen en Colecciones.",
     "connecting": "Conectando con la subida del propietario…",
     "unlockTitle": "Acceso del propietario",
     "keyNotice": "La clave se mantiene en esta página y solo se envía a la API del propietario.",
@@ -246,6 +280,8 @@
     "folderNotice": "Elige una carpeta con pack.json y los archivos de las escenas. Los vídeos y las imágenes se suben directamente al almacenamiento.",
     "limits": "Hasta 256 archivos y 512 MiB por colección. Vídeos y audio: 100 MiB cada uno; JPG: 10 MiB; JSON: 2 MiB cada uno y 8 MiB en total.",
     "chooseFolder": "Elegir carpeta de la colección",
+    "chooseArchive": "Seleccionar un archivo ZIP",
+    "archiveNotice": "Comprime la carpeta del paquete en un ZIP y selecciónalo aquí.",
     "checking": "Comprobando la carpeta…",
     "author": "Creador",
     "contents": "Contenido",
@@ -296,7 +332,48 @@
     "saving": "Guardando cambios…",
     "deleteTitle": "¿Eliminar {{title}}?",
     "deleteNotice": "La colección se elimina de tu lista y de las Colecciones públicas. Los vídeos, audios e imágenes compartidos permanecen almacenados.",
-    "keepPack": "Conservar colección"
+    "keepPack": "Conservar colección",
+    "noFeaturedScene": "Ninguna escena destacada",
+    "saveFeaturedScene": "Guardar escena destacada",
+    "featuredSceneSaved": "Escena destacada actualizada.",
+    "featuredSceneFailed": "No se pudo guardar la escena destacada. Inténtalo de nuevo.",
+    "studioTitle": "Editor de escenas",
+    "savedDrafts": "Borradores guardados",
+    "newDraft": "Nuevo borrador",
+    "untitled": "Escena sin título",
+    "youtubeUrl": "URL de YouTube",
+    "invalidYoutube": "Introduce una URL válida de YouTube.",
+    "clipStart": "Inicio del clip (segundos)",
+    "clipEnd": "Fin del clip (segundos)",
+    "sceneTitle": "Título de la escena",
+    "speaker": "Personaje",
+    "openScene": "Abrir escena",
+    "nudgeEarlier": "Adelantar {{time}} 0,1 segundos",
+    "nudgeLater": "Retrasar {{time}} 0,1 segundos",
+    "subtitle": "Subtítulo",
+    "timeStart": "Inicio (s)",
+    "timeEnd": "Fin (s)",
+    "recordFrom": "Grabar desde (segundos)",
+    "recordUntil": "Grabar hasta (segundos)",
+    "importScene": "Importar JSON de escena",
+    "exportDraft": "Exportar JSON del borrador",
+    "saveDraft": "Guardar borrador",
+    "draftSaved": "Borrador guardado en este navegador.",
+    "draftError": "No se pudo guardar o leer el borrador. Comprueba el almacenamiento del navegador y el archivo JSON importado.",
+    "invalidTiming": "Comprueba que el clip dure 120 segundos o menos y que cada intervalo de grabación esté ordenado, no se solape y quede dentro del clip.",
+    "projectActions": "Acciones del borrador",
+    "studioPreview": "Vista previa",
+    "previewFailed": "No se pudo cargar el vídeo de origen.",
+    "playClip": "Reproducir clip",
+    "playWindow": "Reproducir intervalo de grabación",
+    "timelinePosition": "Cursor de la línea de tiempo",
+    "selectionDetails": "Detalles de la selección",
+    "sourceClip": "Clip de origen",
+    "sourceTimingHelp": "Los tiempos de origen corresponden al vídeo original. El diálogo empieza en 00:00 dentro del clip.",
+    "timeline": "Línea de tiempo",
+    "emptyDialogue": "Línea sin título",
+    "trimStart": "Recortar inicio de grabación",
+    "trimEnd": "Recortar fin de grabación"
   },
   "share": {
     "prepare": "Preparar para compartir",
@@ -345,5 +422,33 @@
       "clipboard": "No se pudo copiar el enlace. Selecciónalo arriba y cópialo manualmente."
     },
     "removing": "Eliminando vídeo compartido…"
+  },
+  "browse": {
+    "title": "Elige una escena para doblar",
+    "search": "Busca una serie o escena",
+    "searchPlaceholder": "Serie, personaje o frase",
+    "home": "Inicio",
+    "shows": "Series",
+    "scenes": "Escenas",
+    "seeAll": "Ver todo",
+    "seeAllLabel": "Ver los {{count}} de {{title}}",
+    "resultCount_one": "{{count}} resultado",
+    "resultCount_other": "{{count}} resultados",
+    "tagFilter": "Filtrar escenas por nivel o tema",
+    "levels": {
+      "advanced": "Avanzado",
+      "starter": "Inicial",
+      "beginner": "Principiante",
+      "intermediate": "Intermedio"
+    },
+    "topics": {
+      "phrases": "Frases cotidianas",
+      "food": "Comida",
+      "animals": "Animales",
+      "school": "Escuela",
+      "family": "Familia y amigos",
+      "funny": "Divertido",
+      "magic": "Magia"
+    }
   }
 }

@@ -1,7 +1,7 @@
 // All video waits share cancellation, listener cleanup, and a deadline.
 // Synchronized playback also waits for the picture clock to advance: WebKit can
 // emit `playing` while currentTime is still parked at the starting frame.
-export function waitForVideo(video: HTMLVideoElement, event: 'seeked' | 'canplay' | 'playing', signal: AbortSignal, {
+export function waitForVideo(video: HTMLMediaElement, event: 'seeked' | 'canplay' | 'playing', signal: AbortSignal, {
   start, delay = 0, timeout = 8000, timeoutMessage = "errors.seekTimeout", progress = false, onReady, onLateError,
 }: {
   start?: () => void | Promise<void>; delay?: number; timeout?: number; timeoutMessage?: string;

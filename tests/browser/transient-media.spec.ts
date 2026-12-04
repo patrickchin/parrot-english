@@ -27,10 +27,10 @@ test('capture waits for a parked startup clock before moving the picture', async
 });
 
 for (const lineIndex of [0, 1]) test(`recorded replay preserves its opening and picture sync with a slow speaker output (line ${lineIndex + 1})`, async ({ page }) => {
-  const lines = await prepareMediaTest(page);
+  await prepareMediaTest(page);
   await page.goto('/zh/scenes/patrick');
   await page.getByRole('button', { name: '开始配音', exact: true }).click();
-  if (lineIndex) await page.getByRole('button', { name: lines[lineIndex], exact: true }).click();
+  if (lineIndex) await page.getByRole('button', { name: '下一步', exact: true }).click();
   await page.getByRole('button', { name: '开始录音', exact: true }).click();
   const listen = page.getByRole('button', { name: '听我的录音', exact: true });
   await expect(listen).toBeEnabled();
@@ -156,7 +156,7 @@ test('a captured take survives reload and produces real rendered audio during re
   await page.goto('/zh/scenes/patrick');
   await page.getByRole('button', { name: '开始配音', exact: true }).click();
   if (browserName === 'chromium') {
-    await page.getByRole('button', { name: '听这一句原声', exact: true }).click();
+    await page.getByRole('button', { name: '听这一句原声 (听原声)', exact: true }).click();
     await expect.poll(() => page.evaluate(() => {
       const analysers = (window as unknown as { originalAnalysers: AnalyserNode[] }).originalAnalysers;
       return Math.max(0, ...analysers.map(analyser => {
@@ -169,7 +169,7 @@ test('a captured take survives reload and produces real rendered audio during re
   await page.getByRole('button', { name: '开始录音', exact: true }).click();
   const listen = page.getByRole('button', { name: '听我的录音', exact: true });
   await expect(listen).toBeEnabled();
-  await expect(page.getByText('已保存到本机', { exact: true })).toBeVisible();
+  await expect(page.getByText('已保存到本机', { exact: true })).toBeAttached();
   await page.reload();
   await expect(listen).toBeEnabled();
   await listen.click();
@@ -218,7 +218,7 @@ test('an original preview reports a bounded buffering failure without losing rec
   await prepareMediaTest(page);
   await page.goto('/zh/scenes/patrick');
   await page.getByRole('button', { name: '开始配音', exact: true }).click();
-  await page.getByRole('button', { name: '听这一句原声', exact: true }).click();
+  await page.getByRole('button', { name: '听这一句原声 (听原声)', exact: true }).click();
   await expect(page.getByRole('button', { name: '停止播放', exact: true })).toBeVisible();
   await page.evaluate(() => {
     const video = document.querySelector('video')!;

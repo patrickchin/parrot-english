@@ -1,5 +1,5 @@
 import { createLesson, type LessonState } from './lesson-state';
-import type { Scene } from './scene';
+import type { PracticeScene } from './scene';
 import type { Take } from './useDubbing';
 
 type Disposition = 'unattempted' | 'skipped' | 'recorded';
@@ -20,8 +20,10 @@ function mediaBlob(media?: SavedMedia) {
   if (media?.bytes instanceof ArrayBuffer && typeof media.mimeType === 'string') return new Blob([media.bytes], { type: media.mimeType });
 }
 
-function signature(scene: Scene) {
-  return JSON.stringify([scene.id, scene.video, scene.mediaBase ?? scene.base, scene.duration, scene.roles.map(role => [role.id, role.selectable]),
+function signature(scene: PracticeScene) {
+  // Pack-relative audio keeps its identity when the same recording moves to a new release URL.
+  const source = 'audio' in scene ? [scene.audio, scene.mediaBase ?? ''] : [scene.video, scene.mediaBase ?? scene.base];
+  return JSON.stringify([scene.id, ...source, scene.duration, scene.roles.map(role => [role.id, role.selectable]),
     scene.lines.map(line => [line.id, line.roleId, line.start, line.end, line.text])]);
 }
 
@@ -57,7 +59,7 @@ export function listDubs(): Promise<SavedDub[]> {
   });
 }
 
-export async function loadDub(id: string, scene: Scene): Promise<RestoredDub> {
+export async function loadDub(id: string, scene: PracticeScene): Promise<RestoredDub> {
   const { saved, media } = await transaction('readonly', tx => {
     const saved = tx.objectStore('dubs').get(id), media = tx.objectStore('media').index('dubId').getAll(id);
     return () => ({ saved: saved.result as SavedDub | undefined, media: media.result as SavedMedia[] });
@@ -83,7 +85,7 @@ export async function loadDub(id: string, scene: Scene): Promise<RestoredDub> {
   return { saved, lesson: { ...lesson, step: saved.step, roleId: saved.roleId, lineIndex: saved.lineIndex }, source: mediaBlob(media.find(item => item.lineId === 'source')) };
 }
 
-export async function saveDub(id: string, createdAt: number, slug: string, scene: Scene, lesson: LessonState, source?: Blob) {
+export async function saveDub(id: string, createdAt: number, slug: string, scene: PracticeScene, lesson: LessonState, source?: Blob) {
   const lines = scene.lines.filter(line => line.roleId === lesson.roleId);
   const saved: SavedDub = {
     id, slug, sceneId: scene.id, signature: signature(scene), title: scene.title,

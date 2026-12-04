@@ -7,7 +7,8 @@ export default defineConfig({
   workers: 2, reporter: 'list', use: { baseURL, trace: 'retain-on-failure' },
   webServer: [
     // Never silently test a different checkout's server or an outdated build.
-    { command: `npm run dev -- --port ${port} --strictPort`, url: baseURL, reuseExistingServer: false },
+    { command: `npm run dev -- --port ${port} --strictPort`, url: baseURL, reuseExistingServer: false,
+      env: { VITE_CONTENT_CATALOG_URL: 'https://parrotbook-media-f6e09412.oss-cn-hongkong.aliyuncs.com/content/catalog.json' } },
     { command: `npm run build && npm run preview -- --port ${port + 2} --strictPort`, url: productionURL, reuseExistingServer: false },
   ],
   projects: [

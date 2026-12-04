@@ -49,7 +49,7 @@ test('publishing and withdrawing a pack updates discovery, search, playback and 
   await expect(page.getByRole('dialog')).not.toContainText(packs[0].data.locales.en.notices.scene);
   await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Start dubbing', exact: true }).click();
-  await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
+  await expect(page.getByText('Saved on this device', { exact: true })).toBeAttached();
   await expect(page).toHaveURL(/\/dubs\/dub_[a-f0-9]{30}$/);
   const savedUrl = page.url();
 
@@ -88,20 +88,44 @@ for (const failure of ['an unavailable catalog', 'a malformed inline pack']) tes
   await expect(page.getByRole('button', { name: 'Start dubbing', exact: true })).toHaveCount(0);
   await (await headerDestination(page, 'My dubs')).click();
   await expect(page.getByRole('heading', { level: 1, name: 'My dubs', exact: true })).toBeVisible();
-  await (await headerDestination(page, 'Collections')).click();
+  await (await headerDestination(page, 'Browse')).click();
   broken = false;
   await page.getByRole('button', { name: 'Reload', exact: true }).click();
-  await expect(page.getByRole('searchbox', { name: 'Find a collection', exact: true })).toBeVisible();
+  await expect(page.getByRole('searchbox', { name: 'Find a show or scene', exact: true })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('an empty published catalog keeps categories and a single meaningful heading usable', async ({ page }) => {
+test('an empty published catalog has a single meaningful heading and no scenes', async ({ page }) => {
   await page.route(catalogUrl, route => route.fulfill({ json: { version: 1, packs: [], packData: {} } }));
   await page.goto('/en/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Collections', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Pick a scene to dub', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+  await expect(page.getByRole('status')).toHaveText('No collections yet');
+  await expect(page.getByRole('region', { name: 'Poetry', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /speeches & poetry/i })).toHaveCount(0);
+  await page.getByRole('searchbox').fill('Ozymandias');
   await expect(page.getByRole('button', { name: /^Choose scene:/ })).toHaveCount(0);
-  await page.getByRole('link', { name: 'All scenes', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'All scenes', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.goto('/en/library/all');
+  await expect(page.getByRole('heading', { level: 1, name: 'All scenes', exact: true })).toBeVisible();
   await expect(page.getByRole('status')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('a temporary catalog failure recovers automatically without showing an error', async ({ page }) => {
+  let requests = 0;
+  let alerts = 0;
+  await page.exposeFunction('catalogAlert', () => { alerts++; });
+  await page.addInitScript(() => new MutationObserver(() => {
+    if (document.querySelector('[role="alert"]')) (window as unknown as { catalogAlert: () => void }).catalogAlert();
+  }).observe(document, { childList: true, subtree: true }));
+  await page.route(catalogUrl, route => ++requests === 1
+    ? route.fulfill({ status: 503, body: '' })
+    : route.fulfill({ json: publishedCatalog }));
+  await page.goto('/en/packs');
+  await expect(page.getByRole('searchbox', { name: 'Find a show or scene', exact: true })).toBeVisible();
+  expect(requests).toBe(2);
+  expect(alerts).toBe(0);
 });

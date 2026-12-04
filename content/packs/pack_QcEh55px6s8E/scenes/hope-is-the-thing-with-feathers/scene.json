@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "id": "scene_4AJp3JtiloLI",
+  "title": "“Hope” Is the Thing with Feathers",
+  "description": "Keep the pauses light and listen to how the bird image carries through the three stanzas.",
+  "duration": 28.139,
+  "tags": [
+    "Poetry",
+    "advanced",
+    "Emily Dickinson",
+    "hope",
+    "metaphor",
+    "bird",
+    "Becky Miller"
+  ],
+  "audio": "reference-v1.m4a",
+  "poster": "poster-v1.jpg",
+  "waveform": "waveform-v1.json",
+  "roles": [
+    {
+      "id": "role_4YZ2H1yF9cjs",
+      "name": "Emily Dickinson",
+      "label": "Emily Dickinson",
+      "hint": ""
+    }
+  ],
+  "lines": [
+    {
+      "id": "line_XoNslk-YQpG4",
+      "roleId": "role_4YZ2H1yF9cjs",
+      "start": 0.176,
+      "end": 2.001,
+      "text": "“Hope” is the thing with feathers",
+      "hint": ""
+    },
+    {
+      "id": "line_LbCfZTl4BXLS",
+      "roleId": "role_4YZ2H1yF9cjs",
+      "start": 2.001,
+      "end": 3.422,
+      "text": "That perches in the soul,",
+      "hint": ""
+    },
+    {
+      "id": "line_JWwbuKfdO0LF",
+      "roleId": "role_4YZ2H1yF9cjs",
+      "start": 3.659,
+      "end": 5.964,
+      "text": "And sings the tune without the words,",
+      "hint": ""
+    },
+    {
+      "id": "line_xEqsyuV7_vFd",
+      "roleId": "role_4YZ2H1yF9cjs",
+      "start": 6.36,
+      "end": 8.125,
+      "text": "And never stops at all,",
+      "hint": ""
+    },
+    {
+      "id": "line_hMAwaS7kdIdK",
+      "roleId": "role_4YZ2H1yF9cjs",
+      "start": 8.882,
+      "end": 11.007,
+      "text": "And sweetest in the gale is heard;",
+      "hint": ""
+    },
+    {
+      "id": "line_yoagxeWLDdGL",
+      "roleId": "role_4YZ2H1yF9cjs",
+      "start": 11.124,
+      "end": 12.909,
+      "text": "And sore must be the storm",
+      "hint": ""
+    },
+    {
+      "id": "line_Lkvxyiodl-BV",
+      "roleId": "role_4YZ2H1yF9cjs",
+      "start": 13.185,
+      "end": 14.95,
+      "text": "That could abash the little bird",
+      "hint": ""
+    },
+    {
+      "id": "line_0xJx-U9muwQM",
+      "roleId": "role_4YZ2H1yF9cjs",
+      "start": 14.95,
+      "end": 16.691,
+      "text": "That kept so many warm.",
+      "hint": ""
+    },
+    {
+      "id": "line_Bvt3s7h8y7Wk",
+      "roleId": "role_4YZ2H1yF9cjs",
+      "start": 18.088,
+      "end": 20.334,
+      "text": "I've heard it in the chillest land,",
+      "hint": ""
+    },
+    {
+      "id": "line_Fab9bWYkcyM7",
+      "roleId": "role_4YZ2H1yF9cjs",
+      "start": 20.43,
+      "end": 22.055,
+      "text": "And on the strangest sea;",
+      "hint": ""
+    },
+    {
+      "id": "line_fGFxf-5_AqwR",
+      "roleId": "role_4YZ2H1yF9cjs",
+      "start": 23.132,
+      "end": 25.097,
+      "text": "Yet, never, in extremity,",
+      "hint": ""
+    },
+    {
+      "id": "line_3EaeDPPMDAs6",
+      "roleId": "role_4YZ2H1yF9cjs",
+      "start": 25.753,
+      "end": 27.939,
+      "text": "It asked a crumb of me.",
+      "hint": ""
+    }
+  ],
+  "credit": {
+    "title": "“Hope” Is the Thing with Feathers",
+    "attribution": "Emily Dickinson · read by Becky Miller",
+    "source": "https://librivox.org/selected-poems-of-emily-dickinson/",
+    "licence": "Public domain in the United States · LibriVox",
+    "licenceUrl": "https://librivox.org/selected-poems-of-emily-dickinson/",
+    "changes": "Reader introduction and closing credits trimmed. Audio converted to AAC and timed for line-by-line practice. Image cropped."
+  },
+  "creditLinks": {
+    "image": {
+      "name": "Todd-Bingham Collection, Yale University · Wikimedia Commons",
+      "url": "https://commons.wikimedia.org/wiki/File:Emily_Dickinson_daguerreotype.jpg"
+    }
+  }
+}

@@ -16,7 +16,7 @@ export type LessonEvent =
   | { type: 'SAVE_TAKE'; id: string; take: Take }
   | { type: 'OPEN_OVERLAY'; overlay: Exclude<LessonState['overlay'], 'none'> };
 
-export function createLesson(scene: Scene): LessonState {
+export function createLesson(scene: Pick<Scene, 'roles' | 'lines'>): LessonState {
   return {
     step: 'choose', roleId: scene.roles.find(role => role.selectable !== false)!.id, lineIndex: 0,
     progress: Object.fromEntries(scene.lines.map(line => [line.id, { status: 'unattempted' }])), overlay: 'none',
@@ -27,7 +27,7 @@ export function lessonTakes(progress: LessonState['progress']): Takes {
   return Object.fromEntries(Object.entries(progress).flatMap(([id, line]) => line.status === 'recorded' ? [[id, line.take]] : []));
 }
 
-export function transitionLesson(state: LessonState, event: LessonEvent, scene: Scene): LessonState {
+export function transitionLesson(state: LessonState, event: LessonEvent, scene: Pick<Scene, 'roles' | 'lines'>): LessonState {
   const lines = scene.lines.filter(line => line.roleId === state.roleId);
   switch (event.type) {
     case 'SELECT_ROLE':

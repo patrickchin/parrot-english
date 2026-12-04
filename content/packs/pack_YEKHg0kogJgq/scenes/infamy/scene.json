@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "id": "scene_afRoyBf3b--6",
+  "title": "Day of Infamy",
+  "description": "Pause on either side of the aside. “Infamy” means being remembered for something shameful.",
+  "duration": 48.996,
+  "tags": [
+    "Speeches",
+    "advanced",
+    "Franklin D. Roosevelt"
+  ],
+  "audio": "reference-v1.m4a",
+  "poster": "poster-v1.jpg",
+  "waveform": "waveform-v1.json",
+  "roles": [
+    {
+      "id": "role_afRoyBf3b--6",
+      "name": "Franklin D. Roosevelt",
+      "label": "Franklin D. Roosevelt",
+      "hint": ""
+    }
+  ],
+  "lines": [
+    {
+      "id": "line_afRoyBf3b--6_1",
+      "roleId": "role_afRoyBf3b--6",
+      "start": 2.5,
+      "end": 7.48,
+      "text": "Yesterday, December 7, 1941,",
+      "hint": ""
+    },
+    {
+      "id": "line_afRoyBf3b--6_2",
+      "roleId": "role_afRoyBf3b--6",
+      "start": 8.46,
+      "end": 14.13,
+      "text": "a date which will live in infamy,",
+      "hint": ""
+    },
+    {
+      "id": "line_afRoyBf3b--6_3",
+      "roleId": "role_afRoyBf3b--6",
+      "start": 15.64,
+      "end": 17.29,
+      "text": "the United States of America",
+      "hint": ""
+    },
+    {
+      "id": "line_afRoyBf3b--6_4",
+      "roleId": "role_afRoyBf3b--6",
+      "start": 17.72,
+      "end": 20.56,
+      "text": "was suddenly and deliberately attacked",
+      "hint": ""
+    },
+    {
+      "id": "line_afRoyBf3b--6_5",
+      "roleId": "role_afRoyBf3b--6",
+      "start": 20.68,
+      "end": 26.3,
+      "text": "by naval and air forces of the Empire of Japan.",
+      "hint": ""
+    },
+    {
+      "id": "line_afRoyBf3b--6_6",
+      "roleId": "role_afRoyBf3b--6",
+      "start": 27.3,
+      "end": 32.02,
+      "text": "The United States was at peace with that nation and,",
+      "hint": ""
+    },
+    {
+      "id": "line_afRoyBf3b--6_7",
+      "roleId": "role_afRoyBf3b--6",
+      "start": 33.62,
+      "end": 36.58,
+      "text": "at the solicitation of Japan,",
+      "hint": ""
+    },
+    {
+      "id": "line_afRoyBf3b--6_8",
+      "roleId": "role_afRoyBf3b--6",
+      "start": 36.6,
+      "end": 43.37,
+      "text": "was still in conversation with its government and its emperor,",
+      "hint": ""
+    },
+    {
+      "id": "line_afRoyBf3b--6_9",
+      "roleId": "role_afRoyBf3b--6",
+      "start": 43.48,
+      "end": 48.98,
+      "text": "looking toward the maintenance of peace in the Pacific.",
+      "hint": ""
+    }
+  ],
+  "credit": {
+    "title": "Day of Infamy",
+    "attribution": "Franklin D. Roosevelt",
+    "source": "https://www.archives.gov/education/lessons/day-of-infamy",
+    "licence": "National Archives historical recording",
+    "licenceUrl": "https://www.archives.gov/education/lessons/day-of-infamy",
+    "changes": "Audio converted to AAC for playback. Timing cues added for line-by-line practice. Portrait cropped."
+  },
+  "creditLinks": {
+    "transcript": {
+      "name": "National Archives",
+      "url": "https://www.archives.gov/milestone-documents/joint-address-to-congress-declaration-of-war-against-japan#transcript"
+    },
+    "image": {
+      "name": "Wikimedia Commons",
+      "url": "https://commons.wikimedia.org/wiki/File:Fdr_delivers_speech.jpg"
+    }
+  }
+}

@@ -1,13 +1,20 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import type { Scene } from '../../src/scene';
+import { encodePcmWav } from '../../src/pcm-recording';
 import { routeShortScene } from './short-scene';
 
 // Real video, PCM capture, Web Audio playback, and IndexedDB; only the mic
 // hardware and remote content are substituted so runs are reproducible offline.
-export async function prepareMediaTest(page: Page) {
+export async function prepareMediaTest(page: Page, { withBacking = false } = {}) {
   const scene: Scene = JSON.parse(await readFile('tests/fixtures/sintel/scene.json', 'utf8'));
-  delete scene.backing;
+  if (withBacking) {
+    scene.backing = 'test-backing.m4a';
+    // Use an allowed manifest path and serve PCM with its actual MIME type so
+    // the test can exercise native decoding across the browser fixtures.
+    const body = Buffer.from(await encodePcmWav([new Float32Array(4 * 48000).fill(.05)], 48000).arrayBuffer());
+    await page.route('**/test-backing.m4a', route => route.fulfill({ body, contentType: 'audio/wav', headers: { 'Access-Control-Allow-Origin': '*' } }));
+  } else delete scene.backing;
   scene.roles = scene.roles.slice(0, 1);
   scene.duration = 3.2;
   scene.lines = scene.lines.filter(line => line.roleId === scene.roles[0].id).map((line, index) => ({
@@ -17,7 +24,7 @@ export async function prepareMediaTest(page: Page) {
   await routeShortScene(page);
   await page.addInitScript(() => {
     const audit = {
-      tracks: [] as MediaStreamTrack[], sources: new Set<AudioBufferSourceNode>(), microphoneDelay: 0,
+      tracks: [] as MediaStreamTrack[], sources: new Set<AudioBufferSourceNode>(), voiceOffsets: [] as number[], microphoneDelay: 0,
       context: undefined as AudioContext | undefined, inputs: [] as AudioContext[],
       captures: [] as { frames: number; peak: number; sampleRate: number; started?: number; stopped?: number; inputClock?: number }[],
       playback: [] as Record<string, unknown>[],
@@ -42,7 +49,10 @@ export async function prepareMediaTest(page: Page) {
       createBufferSource() {
         const source = super.createBufferSource();
         const start = source.start.bind(source), stop = source.stop.bind(source);
-        source.start = (...args) => { start(...args); audit.sources.add(source); };
+        source.start = (...args) => {
+          start(...args); audit.sources.add(source);
+          if (!source.loop && args[2] !== undefined) audit.voiceOffsets.push(args[1] ?? 0);
+        };
         source.stop = (...args) => { stop(...args); audit.sources.delete(source); };
         source.addEventListener('ended', () => audit.sources.delete(source));
         return source;
@@ -90,11 +100,11 @@ export async function prepareMediaTest(page: Page) {
       return stream;
     } } });
   });
-  return scene.lines.map((line, index) => `第 ${index + 1} 句：${line.text}`);
+  return scene.lines.map(line => line.text);
 }
 
 export type MediaAudit = {
-  tracks: MediaStreamTrack[]; sources: Set<AudioBufferSourceNode>; microphoneDelay: number; context?: AudioContext;
+  tracks: MediaStreamTrack[]; sources: Set<AudioBufferSourceNode>; voiceOffsets: number[]; microphoneDelay: number; context?: AudioContext;
   inputs: AudioContext[]; captures: { frames: number; peak: number; sampleRate: number; started?: number; stopped?: number; inputClock?: number }[];
   playback: Record<string, unknown>[];
 };

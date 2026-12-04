@@ -113,6 +113,27 @@ function published(storage, files, release = 'known') {
   return entry;
 }
 
+test('the owner can feature a visible scene and hiding its pack clears the feature', async () => {
+  const state = setup();
+  const first = await upload(state, packageFiles());
+  assert.equal((await state.call('POST', `/uploads/${first}/publish`)).statusCode, 200);
+  const feature = sceneId => state.call('PATCH', '/catalog/featured-scene', { sceneId });
+  assert.equal((await feature('scene_unknown')).statusCode, 404);
+  assert.deepEqual((await feature('scene_alpha')).value, { featuredSceneId: 'scene_alpha' });
+  assert.equal(state.storage.json('content/catalog.json').featuredSceneId, 'scene_alpha');
+
+  const second = await upload(state, packageFiles('beta'));
+  assert.equal((await state.call('POST', `/uploads/${second}/publish`)).statusCode, 200);
+  assert.equal((await state.call('GET', '/packs')).value.featuredSceneId, 'scene_alpha');
+  assert.deepEqual((await feature(null)).value, { featuredSceneId: null });
+  assert.equal(state.storage.json('content/catalog.json').featuredSceneId, undefined);
+
+  assert.equal((await feature('scene_alpha')).statusCode, 200);
+  assert.equal((await state.call('PATCH', '/packs/pack_alpha', { visible: false })).statusCode, 200);
+  assert.equal(state.storage.json('content/catalog.json').featuredSceneId, undefined);
+  assert.equal((await feature('scene_alpha')).statusCode, 404);
+});
+
 function assertDiscovery(storage, expectedIds) {
   const snapshot = storage.json('content/catalog.json');
   assert.deepEqual(snapshot.packs.map(entry => entry.id), expectedIds);
@@ -121,7 +142,7 @@ function assertDiscovery(storage, expectedIds) {
     assert.deepEqual(snapshot.packData[entry.id], storage.json('content/' + entry.manifest));
     assert.deepEqual(Object.keys(entry).sort(), ['id', 'manifest', 'uploader']);
   }
-  assert.equal(storage.object('content/catalog.json').headers['cache-control'], 'no-store');
+  assert.equal(storage.object('content/catalog.json').headers['cache-control'], 'no-cache, must-revalidate');
   assert.equal(storage.object('content/catalog.json').headers['x-oss-object-acl'], 'public-read');
   assert.equal(storage.object('content/catalog.json').headers['content-type'], 'application/json');
   if (storage.objects.has('content/owner-packs.json')) assert.equal('packData' in storage.json('content/owner-packs.json'), false);
@@ -176,6 +197,26 @@ test('publication copies referenced files server-side and activates catalog last
   assert.ok(state.storage.calls.slice(before).every(call => call.method !== 'copy' && call.method !== 'put'));
   assert.equal((await state.call('GET', `/uploads/${id}`)).value.uploads.length, 0);
   assert.ok(state.storage.maximum <= 8);
+});
+
+test('audio scenes publish their reference recording with the pack and require that file', async () => {
+  const state = setup();
+  const files = packageFiles('reading');
+  const manifest = 'scenes/reading/scene.json', audio = 'scenes/reading/reference.m4a';
+  const { video, ...scene } = JSON.parse(files.get(manifest));
+  files.delete('scenes/reading/' + video);
+  files.set(manifest, encode({ ...scene, audio: 'reference.m4a' }));
+  const incomplete = await upload(state, files);
+  const rejected = await state.call('POST', `/uploads/${incomplete}/publish`);
+  assert.equal(rejected.statusCode, 400, rejected.body);
+  assert.match(rejected.value.error, /Missing referenced media file/);
+  files.set(audio, Buffer.from('reference recording fixture'));
+  const complete = await upload(state, files);
+  const result = await state.call('POST', `/uploads/${complete}/publish`);
+  assert.equal(result.statusCode, 200, result.body);
+  const object = state.storage.object(`content/releases/${complete}/packs/pack_reading/${audio}`);
+  assert.equal(object.headers['content-type'], 'audio/mp4');
+  assert.deepEqual(object.bytes, files.get(audio));
 });
 
 test('validation failures never activate missing, unsafe, malformed, duplicate or unavailable content', async () => {

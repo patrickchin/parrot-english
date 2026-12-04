@@ -1,3 +1,4 @@
+import { mobileApp, publicOrigin, serviceRequest } from './mobile/platform';
 import { contentCatalogUrl } from './catalog';
 
 export type ShareCredits = { title: string; source: string; attribution: string };
@@ -11,7 +12,7 @@ const storageOrigin = new URL(contentCatalogUrl).origin;
 
 async function request<T>(url: string, signal: AbortSignal, method = 'GET', body?: unknown, token?: string): Promise<T> {
   let response: Response;
-  try { response = await fetch(url, { method, signal, credentials: 'omit', redirect: 'error', cache: 'no-store', headers: {
+  try { response = await serviceRequest(url, { method, signal, credentials: 'omit', redirect: 'error', cache: 'no-store', headers: {
     ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(token ? { Authorization: `Bearer ${token}` } : {}),
   }, body: body === undefined ? undefined : JSON.stringify(body) }); }
   catch (error) { if (signal.aborted) throw error; throw new ShareError('request'); }
@@ -23,8 +24,8 @@ export async function shareApiConfiguration(signal: AbortSignal): Promise<string
   try {
     const value = await request<{ apiBase: string }>('/api/share-config', signal);
     if (typeof value.apiBase !== 'string' || !value.apiBase.trim()) throw new Error();
-    const url = new URL(value.apiBase, location.origin);
-    const local = url.origin === location.origin && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    const url = new URL(value.apiBase, publicOrigin);
+    const local = url.origin === publicOrigin && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
     if ((url.protocol !== 'https:' && !local) || url.username || url.password || url.search || url.hash) throw new Error();
     return url.href.replace(/\/$/, '');
   } catch (error) { if (signal.aborted) throw error; throw new ShareError('configuration'); }
@@ -76,10 +77,12 @@ export async function createSharedDub(apiBase: string, video: File, credits: Sha
   onTicket?.(ticket);
   if (!ticket.uploaded) {
     phase('uploading');
-    let response: Response;
-    try { response = await fetch(upload.href, { method: 'PUT', headers: ticket.upload.headers, body: video, signal, credentials: 'omit', redirect: 'error' }); }
-    catch (error) { if (signal.aborted) throw error; throw new ShareError('upload'); }
-    if (!response.ok) throw new ShareError('upload');
+    let uploaded: boolean;
+    try {
+      uploaded = import.meta.env.MODE === 'mobile' && mobileApp ? await (await import('./mobile/files')).uploadFile(video, upload.href, ticket.upload.headers, signal)
+        : (await fetch(upload.href, { method: 'PUT', headers: ticket.upload.headers, body: video, signal, credentials: 'omit', redirect: 'error' })).ok;
+    } catch (error) { if (signal.aborted) throw signal.reason; throw new ShareError('upload'); }
+    if (!uploaded) throw new ShareError('upload');
     ticket.uploaded = true;
   }
   phase('publishing');

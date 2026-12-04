@@ -1,4 +1,34 @@
 {
+  "appDownloads": {
+    "navigation": "Get the app",
+    "title": "Get Parrotbook",
+    "intro": "Pick a scene, take a role, and dub it on your phone or tablet.",
+    "ios": "iPhone and iPad",
+    "apk": "Download APK",
+    "play": "Google Play",
+    "testflight": "TestFlight",
+    "appStore": "App Store",
+    "pending": "Coming soon",
+    "unavailable": "Unavailable",
+    "loading": "Checking…",
+    "web": "Use Parrotbook in your browser"
+  },
+  "speaking": {
+    "title": "Speeches & poetry",
+    "readAndListen": "Read and listen · {{publisher}}",
+    "transcript": "Full transcript · {{publisher}}",
+    "passageLabel": "Text of {{title}}",
+    "playMyRecitation": "Play my recitation",
+    "practiceComplete": "Practice complete",
+    "finishPractice": "Finish practice",
+    "reloadAudio": "Reload audio",
+    "practiceAudioError": "The reference audio could not play. Try again.",
+    "practiceHelp": "Listen to the original line, record your take, then play it back. Use Next to move on. Your takes stay on this device.",
+    "search": "Find a speech or poem",
+    "browseAll": "Browse speeches & poetry",
+    "playOriginal": "Play original recording",
+    "imageCredit": "Image credit"
+  },
   "errors": {
     "sceneLoad": "The scene could not load. Please try again.",
     "sceneLoadFailed": "The scene could not load.",
@@ -77,6 +107,8 @@
     "playDub": "Play dub",
     "playReferenceScene": "Play reference scene",
     "scenePlaybackProgress": "Scene playback progress",
+    "seekScene": "Seek in scene",
+    "pausePlayback": "Pause playback",
     "chooseARole": "Choose a role",
     "dubComplete": "Dub complete",
     "recordYourLines": "Record your lines",
@@ -86,7 +118,6 @@
     "saving": "Saving…",
     "notSavedYet": "Not saved yet",
     "savedOnThisDeviceOnly": "Saved on this device only",
-    "yourLines": "Your lines",
     "chooseALine": "Choose a line",
     "previousLine": "Previous line",
     "original": "Original",
@@ -128,7 +159,6 @@
     "takeReady": "Your take is ready. Listen to it or go to the next line.",
     "listenFirst": "Listen to the original, then record.",
     "completedLines": "Completed {{completed}} of {{total}} lines",
-    "lineLabel": "Line {{number}}: {{text}}",
     "lineNumber": "Line {{number}} of {{total}}",
     "listenOriginal": "Original",
     "recordedLines": "Recorded lines: {{count}}."
@@ -141,7 +171,8 @@
     "recordDescription": "Listen to the original, press record, and speak. Press stop when you finish.",
     "watchTitle": "3. Watch your version.",
     "watchDescription": "Your recording replaces your character’s lines. Other characters keep their original voices.",
-    "recordingAdvice": "Headphones work best. Green shows the original audio, orange shows your voice, and the cursor shows the current time. Waveforms show loudness, not pronunciation scores; the original includes music and effects. Dub drafts stay in this browser. Continue or delete them in My dubs. A finished video uploads only if you choose Create playback link and confirm the upload. On phones, use Safari or Chrome; recording inside WeChat has not been verified.",
+    "recordingAdvice": "Headphones work best. “Original” shows the reference audio, “Your voice” shows your recording, and the cursor shows the current time. Waveforms show loudness, not pronunciation scores; the original includes music and effects. Dub drafts stay in this browser. Continue or delete them in My dubs. A finished video uploads only if you choose Create playback link and confirm the upload. On phones, use Safari or Chrome; recording inside WeChat has not been verified.",
+    "recordingAdviceApp": "Headphones work best. “Original” shows the reference audio, “Your voice” shows your recording, and the cursor shows the current time. Waveforms show loudness, not pronunciation scores; the original includes music and effects. Dub drafts stay on this device in Parrotbook. Continue or delete them in My dubs. A finished video uploads only if you choose Create playback link and confirm the upload.",
     "guardianConsent": "Currently for you and your colleagues to test. Before a child uses it, a guardian must understand and agree to the recording purpose."
   },
   "credits": {
@@ -155,9 +186,12 @@
     "howToDub": "How to dub",
     "language": "UI language",
     "dubs": "My dubs",
-    "packs": "Collections"
+    "packs": "Browse"
   },
   "library": {
+    "seasonFilter": "Filter by season",
+    "allSeasons": "All seasons",
+    "seasonNumber": "Season {{number}}",
     "sceneCount": "{{count}} scenes",
     "findAScene": "Find a scene",
     "titleCharacterTagOrLine": "Title, character or line",
@@ -184,6 +218,17 @@
     "sceneCount_one": "{{count}} scene",
     "sceneCount_other": "{{count}} scenes"
   },
+  "controls": {
+    "play": "Play",
+    "previous": "Previous",
+    "you": "You",
+    "stop": "Stop",
+    "edit": "Edit",
+    "download": "Download",
+    "share": "Share",
+    "video": "Video",
+    "link": "Link"
+  },
   "waveform": {
     "voiceWaveformComparison": "Voice waveform comparison",
     "yourVoiceRecording": "Your voice · Recording",
@@ -209,32 +254,21 @@
     "progress": "Creating video {{percent}}%. Keep this page open.",
     "ready": "Your video is ready to save and share."
   },
-  "categories": {
-    "films": "Memes & clips",
-    "younger": "First English",
-    "older": "Ages 10–12",
-    "teens": "Teenagers"
-  },
   "app": {
     "title": "Parrotbook · English dubbing"
   },
   "packs": {
-    "introduction": "Choose a collection and make the scene your own.",
     "allPacks": "All collections",
     "by": "By {{author}}",
-    "scenes": "Scenes in this collection",
     "emptyTitle": "No collections yet",
     "emptyDescription": "New collections will appear here when they are published.",
     "emptyPack": "No scenes in this collection",
-    "findPack": "Find a collection",
-    "searchPlaceholder": "Search collections or uploaders",
-    "noResults": "No collections found.",
-    "clearFilters": "Clear search",
-    "uploadedBy": "Uploaded by {{uploader}}"
+    "uploadedBy": "Uploaded by {{uploader}}",
+    "featuredScene": "Featured scene"
   },
   "owner": {
     "title": "Manage collections",
-    "introduction": "Upload collections and choose which ones appear in Collections.",
+    "introduction": "Edit scene drafts, upload collections, and choose which ones appear in Collections.",
     "connecting": "Connecting to owner uploads…",
     "unlockTitle": "Owner access",
     "keyNotice": "Your access key stays on this page and is sent only to the owner API.",
@@ -246,6 +280,8 @@
     "folderNotice": "Choose a folder containing pack.json and its scene files. Videos and images upload directly to storage.",
     "limits": "Up to 256 files and 512 MiB per collection. Media files: 100 MiB each; JPG: 10 MiB; JSON: 2 MiB each and 8 MiB total.",
     "chooseFolder": "Choose collection folder",
+    "chooseArchive": "Choose a ZIP file",
+    "archiveNotice": "Compress the pack folder into a ZIP and select it here.",
     "checking": "Checking the collection folder…",
     "author": "Creator",
     "contents": "Contents",
@@ -296,7 +332,48 @@
     "saving": "Saving changes…",
     "deleteTitle": "Delete {{title}}?",
     "deleteNotice": "This removes the collection from your list and public Collections. Shared videos, audio and images remain in storage.",
-    "keepPack": "Keep collection"
+    "keepPack": "Keep collection",
+    "noFeaturedScene": "No featured scene",
+    "saveFeaturedScene": "Save featured scene",
+    "featuredSceneSaved": "Featured scene updated.",
+    "featuredSceneFailed": "Could not save the featured scene. Try again.",
+    "studioTitle": "Scene studio",
+    "savedDrafts": "Saved drafts",
+    "newDraft": "New draft",
+    "untitled": "Untitled scene",
+    "youtubeUrl": "YouTube URL",
+    "invalidYoutube": "Enter a valid YouTube URL.",
+    "clipStart": "Clip starts at (seconds)",
+    "clipEnd": "Clip ends at (seconds)",
+    "sceneTitle": "Scene title",
+    "speaker": "Speaker",
+    "openScene": "Open scene",
+    "nudgeEarlier": "Move {{time}} earlier by 0.1 seconds",
+    "nudgeLater": "Move {{time}} later by 0.1 seconds",
+    "subtitle": "Subtitle",
+    "timeStart": "Start (s)",
+    "timeEnd": "End (s)",
+    "recordFrom": "Record from (seconds)",
+    "recordUntil": "Record until (seconds)",
+    "importScene": "Import scene JSON",
+    "exportDraft": "Export draft JSON",
+    "saveDraft": "Save draft",
+    "draftSaved": "Draft saved in this browser.",
+    "draftError": "Could not save or read this draft. Check browser storage and the imported JSON file.",
+    "invalidTiming": "Check that the clip is 120 seconds or less and each recording window is ordered, non-overlapping, and inside the clip.",
+    "projectActions": "Draft actions",
+    "studioPreview": "Preview",
+    "previewFailed": "The source video could not load.",
+    "playClip": "Play clip",
+    "playWindow": "Play recording window",
+    "timelinePosition": "Timeline playhead",
+    "selectionDetails": "Selection details",
+    "sourceClip": "Source clip",
+    "sourceTimingHelp": "Source times refer to the original video. Dialogue times start at 00:00 in your clip.",
+    "timeline": "Timeline",
+    "emptyDialogue": "Untitled line",
+    "trimStart": "Trim recording start",
+    "trimEnd": "Trim recording end"
   },
   "share": {
     "prepare": "Prepare to share",
@@ -345,5 +422,33 @@
       "clipboard": "The link could not be copied. Select it above and copy it manually."
     },
     "removing": "Removing shared video…"
+  },
+  "browse": {
+    "title": "Pick a scene to dub",
+    "search": "Find a show or scene",
+    "searchPlaceholder": "Show, character or line",
+    "home": "Home",
+    "shows": "Shows",
+    "scenes": "Scenes",
+    "seeAll": "See all",
+    "seeAllLabel": "See all {{count}} in {{title}}",
+    "resultCount_one": "{{count}} result",
+    "resultCount_other": "{{count}} results",
+    "tagFilter": "Filter scenes by level or topic",
+    "levels": {
+      "advanced": "Advanced",
+      "starter": "Starter",
+      "beginner": "Beginner",
+      "intermediate": "Intermediate"
+    },
+    "topics": {
+      "phrases": "Everyday phrases",
+      "food": "Food",
+      "animals": "Animals",
+      "school": "School",
+      "family": "Family & friends",
+      "funny": "Funny",
+      "magic": "Magic"
+    }
   }
 }
