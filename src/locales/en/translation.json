@@ -158,6 +158,7 @@
     "watchTitle": "3. Watch your version.",
     "watchDescription": "Your recording replaces your character’s lines. Other characters keep their original voices.",
     "recordingAdvice": "Headphones work best. “Original” shows the reference audio, “Your voice” shows your recording, and the cursor shows the current time. Waveforms show loudness, not pronunciation scores; the original includes music and effects. Dub drafts stay in this browser. Continue or delete them in My dubs. A finished video uploads only if you choose Create playback link and confirm the upload. On phones, use Safari or Chrome; recording inside WeChat has not been verified.",
+    "recordingAdviceApp": "Headphones work best. “Original” shows the reference audio, “Your voice” shows your recording, and the cursor shows the current time. Waveforms show loudness, not pronunciation scores; the original includes music and effects. Dub drafts stay on this device in Parrotbook. Continue or delete them in My dubs. A finished video uploads only if you choose Create playback link and confirm the upload.",
     "guardianConsent": "Currently for you and your colleagues to test. Before a child uses it, a guardian must understand and agree to the recording purpose."
   },
   "credits": {
@@ -265,6 +266,8 @@
     "folderNotice": "Choose a folder containing pack.json and its scene files. Videos and images upload directly to storage.",
     "limits": "Up to 256 files and 512 MiB per collection. Media files: 100 MiB each; JPG: 10 MiB; JSON: 2 MiB each and 8 MiB total.",
     "chooseFolder": "Choose collection folder",
+    "chooseArchive": "Choose a ZIP file",
+    "archiveNotice": "Compress the pack folder into a ZIP and select it here.",
     "checking": "Checking the collection folder…",
     "author": "Creator",
     "contents": "Contents",

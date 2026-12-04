@@ -82,6 +82,12 @@
   --overlay-shadow: 0 12px 32px rgb(0 0 0 / 32%);
 }
 body { margin: 0; min-width: 320px; }
+.native-app #root {
+  --app-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--background);
+}
+.native-app .min-h-dvh { min-height: var(--app-height); }
 button, a, input { -webkit-tap-highlight-color: transparent; }
 button:not(:disabled), summary, a { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
@@ -179,6 +185,8 @@ button:disabled { cursor: not-allowed; }
 .player-result .result-actions, .player-result .dub-download, .player-result .practice-secondary { display: contents; }
 .player-result .result-primary { grid-column: span 3; min-width: 0; min-height: 52px; padding: 10px 3px; flex-direction: row; font-size: 14px; line-height: 20px; gap: 6px; white-space: normal; }
 .player-result .result-primary > svg { width: 24px; height: 24px; }
+.player-result .dub-download a.result-primary .control-caption,
+.native-app .player-result .dub-download .result-primary .control-caption { display: inline; }
 .player-result .result-utility, .player-result .practice-secondary > button { grid-column: span 2; min-height: 44px; padding: 8px; color: var(--muted-foreground); }
 .dub-download { display: grid; gap: 8px; }
 .dub-share-actions, .dub-share-link { display: grid; gap: 12px; }

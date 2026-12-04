@@ -1,3 +1,5 @@
+import { Link } from 'react-router';
+import { copyText, mobileApp, publicOrigin } from '../mobile/platform';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { exportDub } from '../export-dub';
@@ -24,6 +26,8 @@ export function DubDownload({ scene, takes, source, active, disabled, onExportin
   const [fileShared, setFileShared] = useState(false);
   const [copied, setCopied] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
+  const [usingFiles, setUsingFiles] = useState(false);
+  const fileAction = useRef(false);
   const shareOperation = useRef<AbortController | null>(null);
   const ticket = useRef<ShareTicket | undefined>(undefined);
   const autoDownload = useRef(false);
@@ -33,9 +37,9 @@ export function DubDownload({ scene, takes, source, active, disabled, onExportin
   const link = useRef<HTMLAnchorElement>(null);
   const url = useRef<string | undefined>(undefined);
   const downloadUrl = state.status === 'ready' ? state.url : undefined;
-  const exporting = state.status === 'exporting' || !!hosting;
-  const shareUrl = shared ? new URL(languagePath(`/s/${shared.id}`, language), location.origin).href : '';
-  const canShareFile = !!video && typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [video] });
+  const exporting = state.status === 'exporting' || !!hosting || usingFiles;
+  const shareUrl = shared ? new URL(languagePath(`/s/${shared.id}`, language), publicOrigin).href : '';
+  const canShareFile = !!video && (mobileApp || typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [video] }));
   useEffect(() => { onExportingChange(exporting); return () => onExportingChange(false); }, [exporting, onExportingChange]);
   useEffect(() => {
     send({ type: 'RESET' });
@@ -66,14 +70,30 @@ export function DubDownload({ scene, takes, source, active, disabled, onExportin
       if (!abort.signal.aborted && controller.current === abort) send({ type: 'FAILED', operation: id, error: error instanceof Error ? error.message : "errors.exportFailed" });
     } finally { if (controller.current === abort) controller.current = null; }
   }
-  useEffect(() => { if (downloadUrl && autoDownload.current) { autoDownload.current = false; link.current?.click(); } }, [downloadUrl]);
-
-  async function shareFile() {
-    if (!video || !canShareFile) return;
-    setShareError(''); setFileShared(false);
-    try { await navigator.share({ files: [video], title: scene.title }); setFileShared(true); }
-    catch (error) { if (!(error instanceof DOMException && error.name === 'AbortError')) setShareError('file'); }
+  const filename = `parrotbook-${scene.id}.mp4`;
+  async function useFile(action: 'save' | 'share') {
+    if (!video || fileAction.current) return;
+    fileAction.current = true; setUsingFiles(true); setShareError(''); setFileShared(false);
+    try {
+      if (import.meta.env.MODE === 'mobile' && mobileApp) {
+        const files = await import('../mobile/files');
+        if (action === 'save') setDownloaded(await files.saveFile(video, filename));
+        else setFileShared(await files.shareFile(video));
+      } else {
+        await navigator.share({ files: [video], title: scene.title });
+        setFileShared(true);
+      }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) setShareError('file');
+    } finally { fileAction.current = false; setUsingFiles(false); }
   }
+  useEffect(() => {
+    if (!downloadUrl || !video || !autoDownload.current) return;
+    autoDownload.current = false;
+    if (import.meta.env.MODE === 'mobile' && mobileApp) void useFile('save');
+    else link.current?.click();
+  }, [downloadUrl, video]);
+
   async function host() {
     if (!video || hosting) return;
     const abort = new AbortController(); shareOperation.current = abort;
@@ -87,7 +107,7 @@ export function DubDownload({ scene, takes, source, active, disabled, onExportin
     finally { if (shareOperation.current === abort) { shareOperation.current = null; setHosting(undefined); } }
   }
   async function copyLink() {
-    try { await navigator.clipboard.writeText(shareUrl); setCopied(true); setShareError(''); }
+    try { await copyText(shareUrl); setCopied(true); setShareError(''); }
     catch { setShareError('clipboard'); }
   }
 
@@ -95,12 +115,14 @@ export function DubDownload({ scene, takes, source, active, disabled, onExportin
     {state.status === 'exporting'
       ? <Button tone="quiet" aria-label={t("download.cancelExport")} className="result-primary export-progress py-1" onClick={() => { controller.current?.abort(); controller.current = null; send({ type: 'RESET' }); }}><Icon name="close" /><span><span className="block">{t("download.cancelExport")} · {state.percent}%</span><span className="block text-xs font-normal">{t("download.keepThisPageOpen")}</span></span></Button>
       : state.status === 'ready'
-        ? <a ref={link} href={downloadUrl} download={`parrotbook-${scene.id}.mp4`} aria-label={controlLabel(t(downloaded ? 'download.downloadAgain' : 'download.downloadVideo'), t('controls.download'))} title={controlLabel(t(downloaded ? 'download.downloadAgain' : 'download.downloadVideo'), t('controls.download'))} onClick={() => setDownloaded(true)} className={buttonVariants({ variant: 'outline', size: 'lg', className: 'result-primary min-h-14 gap-3 px-5 py-3 text-lg font-semibold' })}><Icon name="download" /><span className="control-caption">{t('controls.download')}</span></a>
+        ? mobileApp
+          ? <IconButton className="result-primary" tone="quiet" label={controlLabel(t(downloaded ? 'download.downloadAgain' : 'download.downloadVideo'), t('controls.download'))} disabled={disabled || usingFiles || !!hosting} onClick={() => void useFile('save')}><Icon name="download" /><span className="control-caption">{t('controls.download')}</span></IconButton>
+          : <a ref={link} href={downloadUrl} download={filename} aria-label={controlLabel(t(downloaded ? 'download.downloadAgain' : 'download.downloadVideo'), t('controls.download'))} title={controlLabel(t(downloaded ? 'download.downloadAgain' : 'download.downloadVideo'), t('controls.download'))} onClick={() => setDownloaded(true)} className={buttonVariants({ variant: 'outline', size: 'lg', className: 'result-primary min-h-14 gap-3 px-5 py-3 text-lg font-semibold' })}><Icon name="download" /><span className="control-caption">{t('controls.download')}</span></a>
         : <IconButton className="result-primary" tone="quiet" label={controlLabel(t("download.downloadVideo"), t("controls.download"))} title={t("download.privacyNotice")} disabled={disabled || !source} onClick={() => void prepare(true)}><Icon name="download" /><span className="control-caption">{t("controls.download")}</span></IconButton>}
     {active && state.status !== 'exporting' && state.status !== 'ready' && <IconButton className="result-utility" tone="plain" label={controlLabel(t('share.prepare'), t('controls.share'))} disabled={disabled || !source} onClick={() => void prepare(false)}><Icon name="share" /></IconButton>}
     {active && state.status === 'ready' && <div className="dub-share-actions">
-      {canShareFile && <IconButton tone="quiet" label={controlLabel(t('share.file'), t('controls.video'))} disabled={disabled || !!hosting} onClick={() => void shareFile()}><Icon name="video" /><span className="control-caption">{t('controls.video')}</span></IconButton>}
-      <IconButton tone="quiet" label={controlLabel(t(shared ? 'share.viewLink' : 'share.createLink'), t('controls.link'))} disabled={disabled || !!hosting} onClick={() => { setShareOpen(true); setShareError(''); }}><Icon name="link" /><span className="control-caption">{t('controls.link')}</span></IconButton>
+      {canShareFile && <IconButton tone="quiet" label={controlLabel(t('share.file'), t('controls.video'))} disabled={disabled || !!hosting || usingFiles} onClick={() => void useFile('share')}><Icon name="video" /><span className="control-caption">{t('controls.video')}</span></IconButton>}
+      <IconButton tone="quiet" label={controlLabel(t(shared ? 'share.viewLink' : 'share.createLink'), t('controls.link'))} disabled={disabled || !!hosting || usingFiles} onClick={() => { setShareOpen(true); setShareError(''); }}><Icon name="link" /><span className="control-caption">{t('controls.link')}</span></IconButton>
       {!canShareFile && <p className="dub-share-note">{t('share.fileUnavailable')}</p>}
       {fileShared && <p role="status" className="dub-share-note">{t('share.fileShared')}</p>}
     </div>}
@@ -117,7 +139,7 @@ export function DubDownload({ scene, takes, source, active, disabled, onExportin
           <Input id={`share-link-${scene.id}`} readOnly className="h-12" value={shareUrl} onFocus={event => event.target.select()} />
           <p>{t('share.expires', { date: new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(new Date(shared.expiresAt)) })}</p>
           <p>{t('share.removalNotice')}</p>
-          <div className="flex flex-wrap gap-3"><Button tone="quiet" onClick={() => void copyLink()}>{t(copied ? 'share.copied' : 'share.copyLink')}</Button><a href={shareUrl} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'outline', className: 'h-auto min-h-13 px-5 py-3' })}>{t('share.openLink')}</a><Button tone="quiet" onClick={() => setShareOpen(false)}>{t('player.close')}</Button></div>
+          <div className="flex flex-wrap gap-3"><Button tone="quiet" onClick={() => void copyLink()}>{t(copied ? 'share.copied' : 'share.copyLink')}</Button>{mobileApp ? <Link to={languagePath(`/s/${shared.id}`, language)} className={buttonVariants({ variant: 'outline', className: 'h-auto min-h-13 px-5 py-3' })}>{t('share.openLink')}</Link> : <a href={shareUrl} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'outline', className: 'h-auto min-h-13 px-5 py-3' })}>{t('share.openLink')}</a>}<Button tone="quiet" onClick={() => setShareOpen(false)}>{t('player.close')}</Button></div>
           {copied && <p role="status">{t('share.copied')}</p>}
         </div> : <>
           <p className="dub-share-note">{t('share.removalNotice')}</p>

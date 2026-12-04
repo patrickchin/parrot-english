@@ -1,3 +1,4 @@
+import { mobileApp } from './mobile/platform';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
@@ -9,6 +10,7 @@ import { pageRoutes } from './app/routes';
 import { languagePath, pathLanguage, preferredLanguage } from './locale';
 import './styles.css';
 try { document.documentElement.classList.toggle('dark', localStorage.getItem('parrotbook-theme') === 'dark'); } catch { /* Light is the default when storage is unavailable. */ }
+const openingApp = mobileApp && window.location.pathname === '/';
 const router = createBrowserRouter([{
   loader: ({ request }) => {
     const url = new URL(request.url);
@@ -18,4 +20,8 @@ const router = createBrowserRouter([{
   element: <ContentProvider><NavigationProvider><LanguageProvider><App /></LanguageProvider></NavigationProvider></ContentProvider>,
   children: pageRoutes.map(route => ({ ...route, element: <></> })),
 }]);
+if (import.meta.env.MODE === 'mobile' && mobileApp) {
+  document.documentElement.classList.add('native-app');
+  void import('./mobile/startup').then(({ startMobileApp }) => startMobileApp(router, openingApp));
+}
 createRoot(document.getElementById('root')!).render(<React.StrictMode><RouterProvider router={router} /></React.StrictMode>);

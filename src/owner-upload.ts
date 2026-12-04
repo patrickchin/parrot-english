@@ -1,6 +1,7 @@
-import { contentCatalogUrl } from './catalog';
-import { relativeContentPath, storageUrl, validatePack, type Clip, type Pack } from './content-pack';
-import { validateScene } from './scene';
+import { mobileApp, publicOrigin, serviceRequest } from './mobile/platform.ts';
+import { contentCatalogUrl } from './catalog.ts';
+import { relativeContentPath, storageUrl, validatePack, type Clip, type Pack } from './content-pack.ts';
+import { validateScene } from './scene.ts';
 
 export const uploadLimits = { files: 256, total: 512 * 1024 * 1024, media: 100 * 1024 * 1024, image: 10 * 1024 * 1024, json: 2 * 1024 * 1024, metadata: 8 * 1024 * 1024 };
 export type PreparedPack = { pack: Pack; files: { path: string; file: File; type: string }[]; bytes: number };
@@ -11,28 +12,42 @@ export type ManagedPack = PublishedUpload & { uploader: string; visible: boolean
 export type OwnerCatalog = { packs: ManagedPack[]; featuredSceneId: string | null };
 type ErrorCode = 'configuration' | 'unauthorized' | 'request' | 'empty' | 'path' | 'type' | 'size' | 'pack' | 'scene' | 'missing' | 'extra' | 'upload' | 'publish';
 export class OwnerUploadError extends Error {
-  constructor(public code: ErrorCode, public detail = '') { super(code); }
+  readonly code: ErrorCode;
+  readonly detail: string;
+  constructor(code: ErrorCode, detail = '') {
+    super(code);
+    this.code = code;
+    this.detail = detail;
+  }
 }
 
 const types: Record<string, string> = { json: 'application/json', mp4: 'video/mp4', m4a: 'audio/mp4', jpg: 'image/jpeg' };
 const contentBase = new URL('.', contentCatalogUrl).href;
 
-export async function preparePack(selected: File[]): Promise<PreparedPack> {
+export function packFileLimit(path: string) {
+  return path.endsWith('.json') ? uploadLimits.json : path.endsWith('.jpg') ? uploadLimits.image : uploadLimits.media;
+}
+
+export function folderFiles(selected: readonly File[]) {
   const files = selected.filter(file => file.name !== '.DS_Store');
+  const rooted = files.some(file => file.webkitRelativePath.includes('/'));
+  const root = files[0]?.webkitRelativePath.split('/')[0] + '/';
+  return files.map(file => {
+    const raw = file.webkitRelativePath || file.name;
+    if (rooted && !raw.startsWith(root)) throw new OwnerUploadError('path', raw);
+    return { file, path: rooted ? raw.slice(root.length) : raw };
+  });
+}
+
+export async function preparePack(files: readonly { path: string; file: File }[]): Promise<PreparedPack> {
   if (!files.length) throw new OwnerUploadError('empty');
   if (files.length > uploadLimits.files) throw new OwnerUploadError('size');
-  const rooted = files.some(file => file.webkitRelativePath.includes('/'));
-  const root = files[0].webkitRelativePath.split('/')[0];
   const paths = new Map<string, File>();
   let bytes = 0, metadata = 0;
-  const entries = files.map(file => {
-    const raw = file.webkitRelativePath || file.name;
-    if (rooted && !raw.startsWith(root + '/')) throw new OwnerUploadError('path', raw);
-    const path = rooted ? raw.slice(root.length + 1) : raw;
+  const entries = files.map(({ path, file }) => {
     if (!relativeContentPath(path, 'json|mp4|m4a|jpg') || paths.has(path)) throw new OwnerUploadError('path', path);
     const extension = path.split('.').at(-1)!;
-    const limit = extension === 'json' ? uploadLimits.json : extension === 'jpg' ? uploadLimits.image : uploadLimits.media;
-    if (file.size > limit) throw new OwnerUploadError('size', path);
+    if (file.size > packFileLimit(path)) throw new OwnerUploadError('size', path);
     bytes += file.size;
     if (extension === 'json') metadata += file.size;
     paths.set(path, file);
@@ -78,7 +93,7 @@ export async function preparePack(selected: File[]): Promise<PreparedPack> {
 async function jsonRequest<T>(url: string, key: string, signal: AbortSignal, body?: unknown, method = body === undefined ? 'GET' : 'POST'): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(url, { method, credentials: 'omit', redirect: 'error', cache: 'no-store', signal,
+    response = await serviceRequest(url, { method, credentials: 'omit', redirect: 'error', cache: 'no-store', signal,
       headers: { Authorization: `Bearer ${key}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body) });
   } catch (error) {
@@ -95,14 +110,14 @@ async function jsonRequest<T>(url: string, key: string, signal: AbortSignal, bod
 
 export async function ownerApiConfiguration(signal: AbortSignal): Promise<string> {
   let response: Response;
-  try { response = await fetch('/api/owner-config', { signal, credentials: 'omit', cache: 'no-store', redirect: 'error' }); }
+  try { response = await serviceRequest('/api/owner-config', { signal, credentials: 'omit', cache: 'no-store', redirect: 'error' }); }
   catch (error) { if (signal.aborted) throw error; throw new OwnerUploadError('configuration'); }
   if (!response.ok) throw new OwnerUploadError('configuration');
   try {
     const value = await response.json() as { apiBase: string };
     if (typeof value.apiBase !== 'string' || !value.apiBase.trim()) throw new Error();
-    const url = new URL(value.apiBase, location.origin);
-    const local = url.origin === location.origin && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    const url = new URL(value.apiBase, publicOrigin);
+    const local = url.origin === publicOrigin && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
     if ((url.protocol !== 'https:' && !local) || url.username || url.password || url.search || url.hash) throw new Error();
     return url.href.replace(/\/$/, '');
   } catch { throw new OwnerUploadError('configuration'); }
@@ -132,6 +147,9 @@ export async function manageOwnerPack(apiBase: string, key: string, id: string, 
 }
 
 function putFile(file: File, url: string, headers: Record<string, string>, signal: AbortSignal, progress: (bytes: number) => void) {
+  if (import.meta.env.MODE === 'mobile' && mobileApp) return import('./mobile/files').then(async ({ uploadFile }) => {
+    if (!await uploadFile(file, url, headers, signal, progress)) throw new OwnerUploadError('upload');
+  });
   return new Promise<void>((resolve, reject) => {
     const request = new XMLHttpRequest();
     const abort = () => request.abort();

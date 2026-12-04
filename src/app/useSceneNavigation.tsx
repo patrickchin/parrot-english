@@ -56,7 +56,7 @@ function useNavigationState() {
     // An autosave may add an ID after an older language-history entry was made.
     const actual = readRoute(href, clips);
     if (active.page.draftId && !actual.draftId && actual.slug === active.page.slug) {
-      const path = scenePath(actual.slug, active.page.draftId, actual.language, clips) + new URL(href, window.location.origin).search;
+      const path = scenePath(actual.slug, active.page.draftId, actual.language, clips) + new URL(href, window.location.href).search;
       replacement.current = path;
       void go(path, { replace: true });
     } else if (replacement.current === href) replacement.current = undefined;
@@ -66,7 +66,7 @@ function useNavigationState() {
   const rememberDraft = useCallback((id?: string) => {
     if (blockedRef.current) return;
     const { page, href } = current.current;
-    const path = scenePath(page.slug, id, page.language, clips) + new URL(href, window.location.origin).search;
+    const path = scenePath(page.slug, id, page.language, clips) + new URL(href, window.location.href).search;
     if (path === href) return;
     replacement.current = path;
     void go(path, { replace: true });
@@ -76,12 +76,12 @@ function useNavigationState() {
     pending: blocked,
     navigateTo(path: string) { void go(path); },
     setLanguage(language: Language) {
-      const url = new URL(current.current.href, window.location.origin);
+      const url = new URL(current.current.href, window.location.href);
       void go(languagePath(url.pathname, language) + url.search + url.hash);
     },
     navigate(slug: string, draftId?: string) {
       const { page, href } = current.current;
-      const params = new URL(href, window.location.origin).searchParams;
+      const params = new URL(href, window.location.href).searchParams;
       const targetPack = page.packId ?? (draftId ? clips.find(clip => clip.slug === slug)?.packId : undefined);
       if (slug && targetPack) params.set('pack', targetPack);
       const from = params.get('from');

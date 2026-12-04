@@ -87,6 +87,43 @@ npm run test:browser
 [testing guide](docs/testing.md) for prerequisites, seeded recording stress
 tests, failure traces, and the limits of emulated devices.
 
+## iPhone, iPad, and Android apps
+
+The apps bundle the same Parrotbook player, catalog, languages, appearance,
+recording and replay, My dubs, private MP4 export, playback links, and owner
+Scene Studio. They use the system microphone permission, file picker, and share
+sheet. The catalog and scene media load from OSS. Drafts are stored in the app
+on each device, separately from browser drafts. Playback links use
+`https://parrotbook.com` so recipients can watch in a browser.
+
+Build from the repository root with Node 24:
+
+```sh
+npm ci
+npm run mobile:sync
+```
+
+- **iOS and iPadOS 17 or later.** Open `ios/App/App.xcodeproj` in Xcode, select the
+  **App** scheme, and run on a simulator or a signed device.
+- **Android.** Open `android/` in Android Studio or run
+  `cd android && ./gradlew :app:assembleDebug` with JDK 21 and Android SDK 36.
+  The debug APK is `android/app/build/outputs/apk/debug/app-debug.apk`. Use a
+  device with an up-to-date Android System WebView.
+- **Owner tools.** Open `parrotbook://open/en/owner/packs` on a device with the
+  app installed. The existing access key and configured owner service are still
+  required. For publishing, compress the prepared pack folder into a ZIP and
+  select it in the system file picker. Local video preview works in Scene
+  Studio. YouTube preview uses the hosted `studio-preview.html` shipped by the
+  website build.
+
+Run `npm run mobile:sync` again after changing shared source. The app build bundles
+application code and branding. The website and its configuration stay on ESA,
+Function Compute serves owner and sharing requests, and OSS holds catalog data
+and media. Store distribution and verified HTTPS app links require the publisher's
+signing accounts and domain association files.
+
+## Content authoring
+
 Content is authored separately under `content/packs/`. The authored 128 scenes
 are grouped into four packs, each containing its scene manifests, subtitles,
 word timings, search data, credits, and five-language scene/role text.

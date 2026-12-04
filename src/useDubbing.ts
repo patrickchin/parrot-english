@@ -1,3 +1,4 @@
+import { mobileApp } from './mobile/platform';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { asset, type PracticeScene, type Line } from './scene';
 import { waveformStep, type WaveformTimeline } from './waveform';
@@ -225,9 +226,11 @@ export function useDubbing(video: RefObject<HTMLMediaElement | null>, scene: Pra
       }
     };
     document.addEventListener('visibilitychange', hidden);
+    const nativePause = import.meta.env.MODE === 'mobile' && mobileApp ? import('@capacitor/app').then(({ App }) => App.addListener('pause', () => stop())).catch(() => undefined) : undefined;
     events.forEach(event => el?.addEventListener(event, observed));
     return () => {
       document.removeEventListener('visibilitychange', hidden);
+      void nativePause?.then(listener => listener?.remove());
       events.forEach(event => el?.removeEventListener(event, observed));
       stop();
       backing.current?.controller.abort(); backing.current = null;
@@ -419,13 +422,18 @@ export function useDubbing(video: RefObject<HTMLMediaElement | null>, scene: Pra
       await waitForAudioClock(ctx, cancellation.current.signal);
       if (id !== operation.current) return;
       advance('CAPTURE_READY', id);
-      await playVideo(el, id, { onReady: () => {
+      const alignCapture = () => {
         // Both the WAV and live peaks start at this exact audio-context frame.
         captureStart = el.currentTime - (ctx.currentTime - captureContextStart);
         live.start = captureStart;
         log('capture-started', { captureStart, captureContextStart });
-      } });
+      };
+      const androidApp = mobileApp && /Android/.test(navigator.userAgent);
+      await playVideo(el, id, { onReady: androidApp ? undefined : alignCapture });
       if (id !== operation.current) return;
+      // Android WebView can report a provisional frame while the playing
+      // event is settling. Read the clock after the playback wait completes.
+      if (androidApp) alignCapture();
       advance('PLAYING', id);
       finishRecording.current = () => {
         if (machine.current.phase !== 'recording') return;

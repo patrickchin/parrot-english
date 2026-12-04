@@ -1,3 +1,4 @@
+import { mobileApp } from './mobile/platform';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { SceneStudio } from './SceneStudio';
-import { listOwnerPacks, manageOwnerPack, ownerApiConfiguration, OwnerUploadError, preparePack, setOwnerFeaturedScene, unlockOwner, uploadPack, type ManagedPack, type OwnerCatalog, type PreparedPack, type PublishedUpload, type UploadJob } from './owner-upload';
+import { folderFiles, listOwnerPacks, manageOwnerPack, ownerApiConfiguration, OwnerUploadError, preparePack, setOwnerFeaturedScene, unlockOwner, uploadPack, type ManagedPack, type OwnerCatalog, type PreparedPack, type PublishedUpload, type UploadJob } from './owner-upload';
 
 const emptyOwnerCatalog: OwnerCatalog = { packs: [], featuredSceneId: null };
 const featureAction = 'featured-scene';
@@ -87,7 +88,11 @@ export function OwnerPacks() {
     const id = ++selection.current;
     setReading(true); setError(undefined); setPrepared(undefined); setPublished(undefined); setPhase('ready');
     job.current = undefined; setProgress({ bytes: 0, path: '' });
-    try { const value = await preparePack(files); if (id === selection.current) setPrepared(value); }
+    try {
+      const entries = import.meta.env.MODE === 'mobile' && mobileApp ? await (await import('./mobile/pack-archive')).readPackArchive(files[0]) : folderFiles(files);
+      const value = await preparePack(entries);
+      if (id === selection.current) setPrepared(value);
+    }
     catch (cause) { if (id === selection.current) setError(cause instanceof OwnerUploadError ? cause : new OwnerUploadError('pack')); }
     finally { if (id === selection.current) setReading(false); }
   }
@@ -166,10 +171,10 @@ export function OwnerPacks() {
         <SceneStudio />
         <section className="owner-panel" aria-labelledby="owner-package-heading">
           <div className="owner-panel-heading"><h2 id="owner-package-heading">{t('owner.packageTitle')}</h2><Button variant="ghost" disabled={busy || !!managing} className="h-11" onClick={lock}>{t('owner.lock')}</Button></div>
-          <p>{t('owner.folderNotice')}</p>
+          <p>{t(mobileApp ? 'owner.archiveNotice' : 'owner.folderNotice')}</p>
           <p className="owner-limits">{t('owner.limits')}</p>
-          <label htmlFor="owner-folder">{t('owner.chooseFolder')}</label>
-          <Input id="owner-folder" type="file" multiple {...{ webkitdirectory: '' }} disabled={busy || reading} onChange={event => { const files = [...(event.target.files ?? [])]; if (files.length) void choose(files); }} className="owner-file-input" />
+          <label htmlFor="owner-folder">{t(mobileApp ? 'owner.chooseArchive' : 'owner.chooseFolder')}</label>
+          <Input id="owner-folder" type="file" {...(mobileApp ? { accept: '.zip,application/zip' } : { multiple: true, webkitdirectory: '' })} disabled={busy || reading} onChange={event => { const files = [...(event.target.files ?? [])]; if (files.length) void choose(files); }} className="owner-file-input" />
           {reading && <p role="status">{t('owner.checking')}</p>}
           {prepared && <>
             <div className="owner-pack-preview">

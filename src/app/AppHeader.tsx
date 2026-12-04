@@ -1,3 +1,4 @@
+import { setMobileSystemBars } from '../mobile/platform';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../shared/ui';
 import { useLanguage } from '../i18n';
@@ -31,6 +32,7 @@ export function AppHeader({ onHelp, onBack }: { onHelp?: () => void; onBack?: ()
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(headerRef.current ?? document.documentElement).getPropertyValue('--background').trim());
+    setMobileSystemBars(getComputedStyle(headerRef.current ?? document.documentElement).colorScheme === 'dark');
     try { localStorage.setItem('parrotbook-theme', dark ? 'dark' : 'light'); } catch { /* The current page still remembers the choice. */ }
   }, [dark]);
   return <header ref={headerRef} className="app-header mx-auto flex max-w-6xl items-center gap-0 px-4 py-4 sm:gap-4 sm:px-8 sm:py-5">
