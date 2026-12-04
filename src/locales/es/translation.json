@@ -1,4 +1,18 @@
 {
+  "appDownloads": {
+    "navigation": "Obtener la app",
+    "title": "Descarga Parrotbook",
+    "intro": "Elige una escena y un personaje y dobla sus frases desde tu móvil o tableta.",
+    "ios": "iPhone y iPad",
+    "apk": "Descargar APK",
+    "play": "Google Play",
+    "testflight": "TestFlight",
+    "appStore": "App Store",
+    "pending": "Próximamente",
+    "unavailable": "No disponible",
+    "loading": "Comprobando…",
+    "web": "Usar Parrotbook en el navegador"
+  },
   "speaking": {
     "title": "Discursos y poesía",
     "readAndListen": "Leer y escuchar · {{publisher}}",
@@ -158,6 +172,7 @@
     "watchTitle": "3. Mira tu versión.",
     "watchDescription": "Tu grabación sustituye las frases de tu personaje. Los demás conservan sus voces originales.",
     "recordingAdvice": "Es mejor usar auriculares. «Original» muestra el audio de referencia; «Tu voz», tu grabación. El cursor marca el momento actual. Las formas de onda muestran el volumen, no puntúan la pronunciación; el original incluye música y efectos. Los borradores de doblaje se guardan en este navegador. Puedes continuarlos o borrarlos en Mis doblajes. El vídeo terminado solo se sube si eliges Crear enlace de reproducción y confirmas la subida. En el móvil, usa Safari o Chrome; la grabación dentro de WeChat no se ha verificado.",
+    "recordingAdviceApp": "Es mejor usar auriculares. «Original» muestra el audio de referencia; «Tu voz», tu grabación. El cursor marca el momento actual. Las formas de onda muestran el volumen, no puntúan la pronunciación; el original incluye música y efectos. Los borradores de doblaje se guardan en Parrotbook en este dispositivo. Puedes continuarlos o borrarlos en Mis doblajes. El vídeo terminado solo se sube si eliges Crear enlace de reproducción y confirmas la subida.",
     "guardianConsent": "Por ahora es para que tú y tus compañeros hagáis pruebas. Antes de que lo use un niño, su tutor debe conocer y aceptar la finalidad de la grabación."
   },
   "credits": {
@@ -265,6 +280,8 @@
     "folderNotice": "Elige una carpeta con pack.json y los archivos de las escenas. Los vídeos y las imágenes se suben directamente al almacenamiento.",
     "limits": "Hasta 256 archivos y 512 MiB por colección. Vídeos y audio: 100 MiB cada uno; JPG: 10 MiB; JSON: 2 MiB cada uno y 8 MiB en total.",
     "chooseFolder": "Elegir carpeta de la colección",
+    "chooseArchive": "Seleccionar un archivo ZIP",
+    "archiveNotice": "Comprime la carpeta del paquete en un ZIP y selecciónalo aquí.",
     "checking": "Comprobando la carpeta…",
     "author": "Creador",
     "contents": "Contenido",

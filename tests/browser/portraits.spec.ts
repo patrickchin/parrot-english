@@ -10,6 +10,8 @@ test('authored avatars load and every selectable role keeps its localized name',
   // This visits every authored scene; budget grows with the content catalog.
   test.setTimeout(clips.length * 4000 + 30000);
   const avatars = new Map<string, string>();
+  // The two Friends shop assistants are separate scene roles with separate portraits.
+  const sceneSpecificRoles = new Set(['role_3UfGiNuKVUKR', 'role_YET3ltc6fQU']);
   for (const clip of clips) {
     const scene = readScene(clip.slug);
     const locale = packs.find(pack => pack.entry.id === clip.packId)!.data.locales['zh-CN'];
@@ -24,7 +26,7 @@ test('authored avatars load and every selectable role keeps its localized name',
         const filename = (await portrait.getAttribute('src'))!.split('/').pop()!;
         // Scene-specific filenames may share the same source-character crop.
         const imageId = filename.match(/(?:avatar|portrait)-([a-f0-9]+)\.jpg$/)?.[1] ?? filename;
-        const character = `${clip.note}:${role.name}`;
+        const character = sceneSpecificRoles.has(role.id) ? role.id : `${clip.note}:${role.name}`;
         if (avatars.has(character)) expect(imageId).toBe(avatars.get(character));
         avatars.set(character, imageId);
       } else await expect(portrait).toHaveCount(0);

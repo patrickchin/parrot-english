@@ -34,6 +34,13 @@ function authoringPreview(): Plugin {
 function apiConfiguration(): Plugin {
   const middleware = (request: import('node:http').IncomingMessage, response: import('node:http').ServerResponse, next: () => void) => {
     const path = new URL(request.url ?? '/', 'http://localhost').pathname;
+    if (path === '/api/mobile-downloads') {
+      const { ANDROID_APK_URL: apk, ANDROID_PLAY_URL: play, IOS_TESTFLIGHT_URL: testflight, IOS_APP_STORE_URL: appStore } = process.env;
+      response.setHeader('Content-Type', 'application/json');
+      response.setHeader('Cache-Control', 'no-store');
+      response.end(JSON.stringify({ apk, play, testflight, appStore }));
+      return;
+    }
     if (!['/api/owner-config', '/api/share-config'].includes(path)) return next();
     let apiBase: string | undefined;
     try {

@@ -9,6 +9,7 @@ export const pageRoutes = [
   { id: 'pack', path: '/:language/packs/:packId' },
   { id: 'owner', path: '/:language/owner/packs' },
   { id: 'share', path: '/:language/s/:shareId' },
+  { id: 'download', path: '/:language/download' },
   { id: 'dubs', path: '/:language/dubs' },
   { id: 'speaking', path: '/:language/speaking' },
   { id: 'scene', path: '/:language/scenes/:sceneName' },
@@ -17,6 +18,7 @@ export const pageRoutes = [
 ];
 
 export const libraryPath = (folder: string, language: Language) => languagePath(generatePath('/library/:folder', { folder: encodeURIComponent(folder) }), language);
+export const downloadPath = (language: Language) => languagePath('/download', language);
 export const dubsPath = (language: Language) => languagePath('/dubs', language);
 export const speakingPath = (language: Language) => languagePath('/speaking', language);
 export const packsPath = (language: Language) => languagePath('/packs', language);
@@ -41,7 +43,7 @@ export function readRoute(href: string, clips: readonly Clip[] = []) {
   const shareRoute = route === 'share' && /^shr_[A-Za-z0-9_-]{24}$/.test(params.shareId ?? '');
   return {
     shareId: shareRoute ? params.shareId : undefined,
-    page: shareRoute ? 'share' : route === 'dubs' || route === 'speaking' || route === 'owner' || route === 'packs' ? route : packRoute ? 'pack' : sceneRoute ? 'scene' : route === 'home' || route === 'library' && params.folder === 'all' ? 'library' : 'not-found',
+    page: shareRoute ? 'share' : route === 'download' || route === 'dubs' || route === 'speaking' || route === 'owner' || route === 'packs' ? route : packRoute ? 'pack' : sceneRoute ? 'scene' : route === 'home' || route === 'library' && params.folder === 'all' ? 'library' : 'not-found',
     directory: route === 'home',
     language: pathLanguage(url.pathname) ?? 'zh-CN',
     slug: clip?.slug ?? (sceneRoute ? params.sceneName! : ''),

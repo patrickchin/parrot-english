@@ -1,3 +1,4 @@
+import { mobileApp } from './mobile/platform';
 import { useRef, useState, type ChangeEvent, type KeyboardEvent, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Clapperboard, Ellipsis, FolderOpen, Minus, Pause, Play, Plus } from 'lucide-react';
@@ -160,12 +161,17 @@ export function SceneStudio() {
       lines: draft.lines, credit: { ...template.credit, source: draft.source || template.credit.source },
     };
     const blob = new Blob([JSON.stringify({ format: draftFormat, ...draft, ...(scene ? { scene } : {}) }, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = (draft.title.trim().replace(/[\\/:*?"<>|]+/g, '-').slice(0, 100) || 'scene') + '-draft.json';
-    anchor.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const filename = (draft.title.trim().replace(/[\\/:*?"<>|]+/g, '-').slice(0, 100) || 'scene') + '-draft.json';
+    if (import.meta.env.MODE === 'mobile' && mobileApp) {
+      void import('./mobile/files').then(files => files.saveFile(blob, filename)).catch(() => setError('owner.draftError'));
+    } else {
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = filename;
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
     if (projectMenu.current) projectMenu.current.open = false;
   }
 

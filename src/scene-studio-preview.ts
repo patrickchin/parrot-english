@@ -1,3 +1,4 @@
+import { mobileApp } from './mobile/platform';
 import { useEffect, useRef, useState } from 'react';
 
 type YouTubePlayer = {
@@ -69,29 +70,33 @@ export function useStudioPreview(youtube: string, initialTime: number, sourceKey
     const target = document.createElement('div');
     host.append(target);
     const timeout = window.setTimeout(() => { if (active) setFailed(true); }, 20000);
-    void loadPlayerApi().then(api => {
+    const ready = () => {
+      if (!active) return;
+      window.clearTimeout(timeout);
+      setFailed(false);
+      setReady(true);
+    };
+    const error = () => {
+      if (!active) return;
+      window.clearTimeout(timeout);
+      setFailed(true);
+      setReady(false);
+      setPlaying(false);
+    };
+    const state = (playing: boolean) => { if (active) setPlaying(playing); };
+    if (import.meta.env.MODE === 'mobile' && mobileApp) {
+      target.remove();
+      void import('./mobile/studio-preview').then(({ openStudioPreview }) => {
+        if (active) youtubePlayer.current = openStudioPreview(host, youtube, requestedStart.current, { ready, error, state });
+      }).catch(error);
+    } else void loadPlayerApi().then(api => {
       if (!active) return;
       youtubePlayer.current = new api.Player(target, {
         width: '100%', height: '100%', videoId: youtube,
         playerVars: { origin: window.location.origin, playsinline: 1, rel: 0, start: Math.floor(requestedStart.current) },
-        events: {
-          onReady: () => {
-            if (!active) return;
-            window.clearTimeout(timeout);
-            setFailed(false);
-            setReady(true);
-          },
-          onError: () => {
-            if (!active) return;
-            window.clearTimeout(timeout);
-            setFailed(true);
-            setReady(false);
-            setPlaying(false);
-          },
-          onStateChange: ({ data }: { data: number }) => { if (active) setPlaying(data === 1); },
-        },
+        events: { onReady: ready, onError: error, onStateChange: ({ data }: { data: number }) => state(data === 1) },
       });
-    }).catch(() => { if (active) { window.clearTimeout(timeout); setFailed(true); } });
+    }).catch(error);
     return () => {
       active = false;
       window.clearTimeout(timeout);

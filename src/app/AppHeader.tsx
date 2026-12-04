@@ -1,3 +1,4 @@
+import { mobileApp, setMobileSystemBars } from '../mobile/platform';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../shared/ui';
 import { useLanguage } from '../i18n';
@@ -6,7 +7,7 @@ import { LanguageSelect } from './LanguageSelect';
 import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { Menu as MenuIcon } from 'lucide-react';
-import { dubsPath, packsPath, speakingPath } from './routes';
+import { downloadPath, dubsPath, packsPath, speakingPath } from './routes';
 import { useSceneNavigation } from './useSceneNavigation';
 import { useContent } from './ContentProvider';
 import { languagePath } from '../locale';
@@ -20,6 +21,7 @@ export function AppHeader({ onHelp, onBack }: { onHelp?: () => void; onBack?: ()
     { page: 'packs', label: "navigation.packs", href: packsPath(language) },
     ...(packs.some(pack => pack.category) ? [{ page: 'speaking', label: 'speaking.title', href: speakingPath(language) }] : []),
     { page: 'dubs', label: "navigation.dubs", href: dubsPath(language) },
+    ...(!mobileApp ? [{ page: 'download', label: 'appDownloads.navigation', href: downloadPath(language) }] : []),
   ];
   function follow(event: MouseEvent<HTMLAnchorElement>, href: string, onFollow?: () => void) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -31,6 +33,7 @@ export function AppHeader({ onHelp, onBack }: { onHelp?: () => void; onBack?: ()
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(headerRef.current ?? document.documentElement).getPropertyValue('--background').trim());
+    setMobileSystemBars(getComputedStyle(headerRef.current ?? document.documentElement).colorScheme === 'dark');
     try { localStorage.setItem('parrotbook-theme', dark ? 'dark' : 'light'); } catch { /* The current page still remembers the choice. */ }
   }, [dark]);
   return <header ref={headerRef} className="app-header mx-auto flex max-w-6xl items-center gap-0 px-4 py-4 sm:gap-4 sm:px-8 sm:py-5">

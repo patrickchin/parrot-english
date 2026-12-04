@@ -84,3 +84,5 @@ Peppa & Dolly assets-*.zip
 /content/local-packs/
 
 /.playwright-cli/
+
+/mobile-dist/

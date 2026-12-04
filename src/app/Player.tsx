@@ -1,3 +1,4 @@
+import { copyText, mobileApp } from '../mobile/platform';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '../i18n';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
@@ -56,7 +57,7 @@ export function Player({ scene, slug, notice, initial, rememberDraft, onBack, le
   const diagnosticField = useRef<HTMLTextAreaElement>(null);
   const [copiedDiagnostic, setCopiedDiagnostic] = useState('');
   async function copyDiagnostic() {
-    try { await navigator.clipboard.writeText(media.diagnostic); setCopiedDiagnostic(media.diagnostic); }
+    try { await copyText(media.diagnostic); setCopiedDiagnostic(media.diagnostic); }
     catch { diagnosticField.current?.focus(); diagnosticField.current?.select(); }
   }
   const restoreActionFocus = useRef(false);
@@ -240,7 +241,7 @@ export function Player({ scene, slug, notice, initial, rememberDraft, onBack, le
     <Dialog open={modal !== null} onOpenChange={open => { if (!open) setModal(null); }}>
       <DialogContent showCloseButton={false} className="block max-h-[90dvh] overflow-y-auto p-6 sm:max-w-md">
       {modal === 'help' && audioOnly && <><DialogTitle className="font-display text-2xl font-bold">{t("player.recordYourLines")}</DialogTitle><p className="mt-4 text-sm leading-7">{t('speaking.practiceHelp')}</p><p className="mt-3 text-xs leading-6 text-muted-foreground">{t("help.guardianConsent")}</p><Button className="mt-6 w-full" onClick={() => setModal(null)}>{t("player.gotIt")}</Button></>}
-      {modal === 'help' && !audioOnly && <><DialogTitle className="font-display text-2xl leading-tight font-bold">{t("help.title")}</DialogTitle><ol className="mt-5 space-y-4 text-sm leading-7 text-muted-foreground"><li><strong className="text-ink">{t("help.chooseRoleTitle")}</strong>{t("help.chooseRoleDescription")}</li><li><strong className="text-ink">{t("help.recordTitle")}</strong>{t("help.recordDescription")}</li><li><strong className="text-ink">{t("help.watchTitle")}</strong>{t("help.watchDescription")}</li></ol><p className="mt-5 text-xs leading-6 text-muted-foreground">{t("help.recordingAdvice")}</p><p className="mt-3 text-xs leading-6 text-muted-foreground">{t("help.guardianConsent")}</p><Button className="mt-6 w-full" onClick={() => setModal(null)}>{t("player.gotIt")}</Button></>}
+      {modal === 'help' && !audioOnly && <><DialogTitle className="font-display text-2xl leading-tight font-bold">{t("help.title")}</DialogTitle><ol className="mt-5 space-y-4 text-sm leading-7 text-muted-foreground"><li><strong className="text-ink">{t("help.chooseRoleTitle")}</strong>{t("help.chooseRoleDescription")}</li><li><strong className="text-ink">{t("help.recordTitle")}</strong>{t("help.recordDescription")}</li><li><strong className="text-ink">{t("help.watchTitle")}</strong>{t("help.watchDescription")}</li></ol><p className="mt-5 text-xs leading-6 text-muted-foreground">{t(mobileApp ? "help.recordingAdviceApp" : "help.recordingAdvice")}</p><p className="mt-3 text-xs leading-6 text-muted-foreground">{t("help.guardianConsent")}</p><Button className="mt-6 w-full" onClick={() => setModal(null)}>{t("player.gotIt")}</Button></>}
       {modal === 'details' && <><DialogTitle className="font-display text-2xl leading-tight font-bold">{t("player.sceneCredits")}</DialogTitle><div className="mt-4 space-y-3 text-sm leading-7 text-muted-foreground"><p>{scene.credit.title}</p><p>{scene.credit.attribution} · <a href={scene.credit.licenceUrl} target="_blank" rel="noreferrer" className="underline">{t(`content:scenes.${scene.id}.licence`, { defaultValue: scene.credit.licence })}</a>{!audioOnly && <> · <a href={scene.credit.source} target="_blank" rel="noreferrer" className="underline">{t("player.watchTheOriginal")}</a></>}</p><p>{t(`content:scenes.${scene.id}.changes`, { defaultValue: scene.credit.changes })}</p>{!audioOnly && scene.mode === 'local' && <p>{t("credits.localVideoNotice")}</p>}{audioOnly && <>
           {scene.description && <p>{t(`content:scenes.${scene.id}.description`, { defaultValue: scene.description })}</p>}
           {creditLinks?.transcript && <p><a href={creditLinks.transcript.url} target="_blank" rel="noreferrer" className="underline">{t('speaking.transcript', { publisher: creditLinks.transcript.name })}</a></p>}

@@ -17,9 +17,14 @@ export function createWorker(assets, revision = null) {
           status: apiBase ? 200 : 503, headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8' },
         });
       }
+      if (path === '/api/mobile-downloads') {
+        const { ANDROID_APK_URL: apk, ANDROID_PLAY_URL: play, IOS_TESTFLIGHT_URL: testflight, IOS_APP_STORE_URL: appStore } = env;
+        return new Response(request.method === 'HEAD' ? null : JSON.stringify({ apk, play, testflight, appStore }),
+          { headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8' } });
+      }
       if (path === '/favicon.ico') return new Response(null, { status: 204, headers });
       const pagePath = path.replace(/^\/(?:en|zh|es|ja|ko)(?=\/|$)/, '') || '/';
-      const appRoute = pagePath === '/' || /^\/s\/shr_[A-Za-z0-9_-]{24}\/?$/.test(pagePath) || /^\/dubs\/?$/.test(pagePath) || /^\/speaking\/?$/.test(pagePath) || /^\/owner\/packs\/?$/.test(pagePath) || /^\/packs(?:\/pack_[A-Za-z0-9_-]{1,80})?\/?$/.test(pagePath) || /^\/library\/[a-z0-9-]+\/?$/.test(pagePath) || /^\/scenes\/[a-z0-9-]+(?:\/dubs\/[A-Za-z0-9_-]+)?\/?$/.test(pagePath);
+      const appRoute = pagePath === '/' || /^\/s\/shr_[A-Za-z0-9_-]{24}\/?$/.test(pagePath) || /^\/(?:dubs|download)\/?$/.test(pagePath) || /^\/speaking\/?$/.test(pagePath) || /^\/owner\/packs\/?$/.test(pagePath) || /^\/packs(?:\/pack_[A-Za-z0-9_-]{1,80})?\/?$/.test(pagePath) || /^\/library\/[a-z0-9-]+\/?$/.test(pagePath) || /^\/scenes\/[a-z0-9-]+(?:\/dubs\/[A-Za-z0-9_-]+)?\/?$/.test(pagePath);
       const file = assets[appRoute ? '/index.html' : path];
       if (!file) return new Response('Not found', { status: 404, headers });
       const bytes = file.encoding === 'utf8'
