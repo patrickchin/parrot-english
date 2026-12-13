@@ -45,13 +45,13 @@ test('the picture follows the source proportions through role choice, practice a
           if (viewport.width < 900) {
             const header = (await page.getByRole('banner').boundingBox())!;
             const workspace = (await page.getByRole('region', { name: step === 'choose' ? '选择角色' : step === 'practice' ? '录制台词' : '配音完成', exact: true }).boundingBox())!;
-            expect(Math.abs(overlay.x), 'mobile video starts at the viewport edge').toBeLessThan(1);
-            expect(Math.abs(overlay.width - viewport.width), 'mobile viewing area has no side gutters').toBeLessThan(1);
+            expect(Math.abs(overlay.x - header.x), 'mobile video aligns with the header').toBeLessThan(1);
+            expect(Math.abs(overlay.width - header.width), 'the viewing area shares the header width').toBeLessThan(1);
             expect(overlay.y - header.y - header.height, 'mobile video follows the header').toBeGreaterThanOrEqual(-1);
             expect(overlay.y - header.y - header.height, 'mobile video follows the header').toBeLessThanOrEqual(8);
             expect(workspace.y - sceneBounds.y - sceneBounds.height, 'workspace follows the complete movie group').toBeGreaterThanOrEqual(-1);
             expect(workspace.y - sceneBounds.y - sceneBounds.height, 'workspace follows the complete movie group').toBeLessThanOrEqual(8);
-            if (aspect >= 4 / 3) expect(Math.abs(bounds.width - viewport.width), 'wide source picture fills the viewport').toBeLessThan(1);
+            if (aspect >= 4 / 3) expect(Math.abs(bounds.width - header.width), 'wide source picture fills the viewing area').toBeLessThan(1);
           }
           if (step !== 'choose') {
             const graph = (await page.getByRole('region', { name: '声音波形对比', exact: true }).boundingBox())!;

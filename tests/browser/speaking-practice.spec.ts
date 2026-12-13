@@ -7,22 +7,24 @@ import { catalogUrl, expect, headerDestination, test } from './fixtures';
 const moon = readScene('moon') as AudioScene;
 const summer = readScene('summer') as AudioScene;
 
-test('speeches and poems use Browse shelves and keep the selected search on Back', async ({ page }) => {
+test('speeches and poems open from the landing card and keep the selected search on Back', async ({ page }) => {
   await page.goto('/en/packs');
   await expect(page.getByRole('heading', { level: 1, name: 'Pick a scene to dub' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Browse by category' }).getByRole('link', { name: 'Speeches & poetry', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Speeches & poetry');
   const poetry = page.getByRole('region', { name: 'Poetry', exact: true });
   const speech = page.getByRole('region', { name: 'Speeches', exact: true });
   await expect(speech.getByRole('button', { name: 'Choose scene: We Choose to Go to the Moon' })).toContainText('John F. Kennedy · Advanced');
   await expect(poetry.getByRole('button', { name: 'Choose scene: Shall I Compare Thee to a Summer’s Day?' })).toBeVisible();
   await expect(page.getByRole('region', { name: /^Text of / })).toHaveCount(0);
 
-  const search = page.getByRole('searchbox', { name: 'Find a show or scene' });
+  const search = page.getByRole('searchbox', { name: 'Find a speech or poem' });
   await search.fill('Shelley');
   await page.getByRole('region', { name: 'Scenes', exact: true }).getByRole('button', { name: 'Choose scene: Ozymandias', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Ozymandias', level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start dubbing' })).toBeEnabled();
   await page.getByRole('button', { name: 'Back to scenes' }).click();
-  await expect(page).toHaveURL(/\/en\/packs\?q=Shelley$/);
+  await expect(page).toHaveURL(/\/en\/speaking\?q=Shelley$/);
   await expect(search).toHaveValue('Shelley');
   await page.getByRole('button', { name: 'Clear search', exact: true }).click();
   await poetry.getByRole('link', { name: /See all/ }).click();

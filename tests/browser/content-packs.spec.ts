@@ -91,7 +91,7 @@ for (const failure of ['an unavailable catalog', 'a malformed inline pack']) tes
   await (await headerDestination(page, 'Browse')).click();
   broken = false;
   await page.getByRole('button', { name: 'Reload', exact: true }).click();
-  await expect(page.getByRole('searchbox', { name: 'Find a show or scene', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'TV & movies', exact: true })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
@@ -102,8 +102,8 @@ test('an empty published catalog has a single meaningful heading and no scenes',
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   await expect(page.getByRole('status')).toHaveText('No collections yet');
   await expect(page.getByRole('region', { name: 'Poetry', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: /speeches & poetry/i })).toHaveCount(0);
-  await page.getByRole('searchbox').fill('Ozymandias');
+  await expect(page.getByRole('link', { name: 'Speeches & poetry', exact: true })).toBeVisible();
+  await expect(page.getByRole('searchbox')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Choose scene:/ })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'All scenes', exact: true })).toHaveCount(0);
   await expect(page.getByRole('alert')).toHaveCount(0);
@@ -112,6 +112,12 @@ test('an empty published catalog has a single meaningful heading and no scenes',
   await expect(page.getByRole('status')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.goto('/en/');
+  await page.getByRole('link', { name: 'Speeches & poetry', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Speeches & poetry');
+  await expect(page.getByRole('status')).toHaveText('No collections yet');
+  await page.getByRole('link', { name: 'All categories', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'TV & movies', exact: true })).toBeVisible();
 });
 
 test('a temporary catalog failure recovers automatically without showing an error', async ({ page }) => {
@@ -125,7 +131,7 @@ test('a temporary catalog failure recovers automatically without showing an erro
     ? route.fulfill({ status: 503, body: '' })
     : route.fulfill({ json: publishedCatalog }));
   await page.goto('/en/packs');
-  await expect(page.getByRole('searchbox', { name: 'Find a show or scene', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'TV & movies', exact: true })).toBeVisible();
   expect(requests).toBe(2);
   expect(alerts).toBe(0);
 });

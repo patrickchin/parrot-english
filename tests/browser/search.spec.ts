@@ -1,4 +1,4 @@
-import { test, expect, setLanguage, sceneItems, homeShowCard, homeLink } from './fixtures';
+import { test, expect, setLanguage, sceneItems, openShow, homeLink } from './fixtures';
 import { clips } from '../content-fixtures';
 
 test('scene search finds tags and full dialogue and remains scoped to a selected pack', async ({ page }) => {
@@ -23,7 +23,7 @@ test('scene search finds tags and full dialogue and remains scoped to a selected
   await expect(search).toBeFocused();
   await expect(results).toHaveCount(clips.length);
   await homeLink(page, 'zh-CN').click();
-  await homeShowCard(page, 'English Singsing').click();
+  await openShow(page, 'English Singsing');
   await expect(results).toHaveCount(clips.filter(clip => clip.note === 'English Singsing').length);
   await search.fill('SpongeBob');
   await expect(results).toHaveCount(0);

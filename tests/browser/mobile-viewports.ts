@@ -15,8 +15,9 @@ export async function touchControl(page: Page, control: Locator) {
   await expect(control).toBeInViewport();
   const box = (await control.boundingBox())!;
   const viewport = page.viewportSize()!;
-  expect(box.width).toBeGreaterThanOrEqual(44);
-  expect(box.height).toBeGreaterThanOrEqual(44);
+  // Gecko's floating-point coordinates can report a 44px target as 43.99997px.
+  expect(box.width).toBeGreaterThanOrEqual(44 - 0.001);
+  expect(box.height).toBeGreaterThanOrEqual(44 - 0.001);
   expect(box.x).toBeGreaterThanOrEqual(-1);
   expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
   expect(box.y).toBeGreaterThanOrEqual(-1);

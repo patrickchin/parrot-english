@@ -36,7 +36,7 @@ export function Library({ onChoose, packId }: { onChoose: (slug: string, draftId
   const notices = [...new Set(scenes.map(clip => clip.notices?.[language]?.library).filter((notice): notice is string => !!notice))];
   return <div className="library-shell min-h-dvh bg-paper text-ink">
     <AppHeader />
-    <main className="library-main">
+    <main className="site-frame library-main">
       <header className="pack-detail-heading">
         <Link className="library-back" to={languagePath('/', language)}><Icon name="back" /><span>{t('browse.home')}</span></Link>
         <h1 className="font-display">{pack?.title ?? t('library.allScenes')}</h1>

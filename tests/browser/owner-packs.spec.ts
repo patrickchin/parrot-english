@@ -1,4 +1,4 @@
-import { test, expect, catalogUrl, headerDestination, homeShelves, shelfTitle, showCard, homeLink } from './fixtures';
+import { test, expect, catalogUrl, headerDestination, categoryCards, openShows, showsShelf, showCard, homeLink } from './fixtures';
 import type { Page } from '@playwright/test';
 import { publishedCatalog, packs, clips, readScene, sceneFile } from '../content-fixtures';
 import type { Pack } from '../../src/content-pack';
@@ -356,6 +356,7 @@ test('an owner publishes a native folder without franchise metadata and its pack
   await expect(page.getByRole('button', { name: /^Choose scene:/ })).toHaveCount(1);
   await expect(page.getByText(/Uploaded by/)).toHaveCount(0);
   await homeLink(page).click();
+  await openShows(page);
   const search = page.getByRole('searchbox', { name: 'Find a show or scene', exact: true });
   const shows = page.getByRole('region', { name: 'Shows', exact: true });
   // Authors and uploaders are credits, not show search terms.
@@ -432,11 +433,12 @@ test('owner setup failure is visible and an invalid folder never starts an uploa
   await expect(page.getByRole('button', { name: 'Upload and publish', exact: true })).toHaveCount(0);
 });
 
-test('public home search survives reload and recovers from an empty result', async ({ page }) => {
+test('public TV and movies search survives reload and recovers from an empty result', async ({ page }) => {
   await page.goto('/en/packs');
-  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveCount(homeShelves.length);
+  await expect(categoryCards(page)).toHaveCount(3);
   await expect(page.getByText(/Uploaded by/)).toHaveCount(0);
   await expect(page.getByRole('combobox', { name: 'Franchise', exact: true })).toHaveCount(0);
+  await openShows(page);
   const search = page.getByRole('searchbox', { name: 'Find a show or scene', exact: true });
   await search.fill('Friends');
   await expect(showCard(page.getByRole('region', { name: 'Shows', exact: true }), 'Friends')).toBeVisible();
@@ -448,7 +450,7 @@ test('public home search survives reload and recovers from an empty result', asy
   await expect(page.getByRole('status')).toHaveText('0 results');
   await page.getByRole('button', { name: 'Clear search', exact: true }).last().click();
   await expect(search).toHaveValue('');
-  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveCount(homeShelves.length);
+  await expect(showsShelf(page)).toBeVisible();
 });
 
 test('the owner can change or clear the public featured scene at runtime', async ({ page }) => {
@@ -486,7 +488,7 @@ test('the owner can change or clear the public featured scene at runtime', async
   await save.click();
   await expect(page.getByRole('status')).toHaveText('Featured scene updated.');
   await (await headerDestination(page, 'Browse')).click();
-  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(homeShelves.map(shelf => shelfTitle(shelf, 'en')));
+  await expect(categoryCards(page)).toHaveCount(3);
   await expect(page.getByText('Featured scene', { exact: true })).toHaveCount(0);
 });
 
@@ -505,17 +507,15 @@ test('owner management hides, restores and deletes packs through the owner API',
   await row.getByRole('button', { name: `Hide ${title}`, exact: true }).click();
   await expect(row.getByText('Hidden from Collections', { exact: true })).toBeVisible();
   await (await headerDestination(page, 'Browse')).click();
-  // The first published pack is the Memes collection, which has its own shelf.
-  const shelf = page.getByRole('region', { name: title, exact: true });
-  const shelves = page.getByRole('main').getByRole('heading', { level: 2 });
-  await expect(shelves).toHaveCount(homeShelves.length - 1);
-  await expect(shelf).toHaveCount(0);
+  const memes = categoryCards(page).getByText(title, { exact: true });
+  await memes.click();
+  await expect(page.getByRole('status')).toHaveText('No collections yet');
   await unlock(page);
   await row.getByRole('button', { name: `Show ${title}`, exact: true }).click();
   await expect(row.getByText('Visible in Collections', { exact: true })).toBeVisible();
   await (await headerDestination(page, 'Browse')).click();
-  await expect(shelves).toHaveCount(homeShelves.length);
-  await expect(shelf).toBeVisible();
+  await memes.click();
+  await expect(page.getByRole('button', { name: /^Choose scene:/ })).toHaveCount(packs[0].data.scenes.length);
   await unlock(page);
   await row.getByRole('button', { name: `Delete ${title}`, exact: true }).click();
   const dialog = page.getByRole('dialog');
@@ -526,6 +526,6 @@ test('owner management hides, restores and deletes packs through the owner API',
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(row).toHaveCount(0);
   await (await headerDestination(page, 'Browse')).click();
-  await expect(shelves).toHaveCount(homeShelves.length - 1);
-  await expect(shelf).toHaveCount(0);
+  await memes.click();
+  await expect(page.getByRole('status')).toHaveText('No collections yet');
 });

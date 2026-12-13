@@ -25,7 +25,6 @@
     "practiceAudioError": "The reference audio could not play. Try again.",
     "practiceHelp": "Listen to the original line, record your take, then play it back. Use Next to move on. Your takes stay on this device.",
     "search": "Find a speech or poem",
-    "browseAll": "Browse speeches & poetry",
     "playOriginal": "Play original recording",
     "imageCredit": "Image credit"
   },
@@ -424,6 +423,10 @@
     "removing": "Removing shared video…"
   },
   "browse": {
+    "categories": "Browse by category",
+    "tvAndMovies": "TV & movies",
+    "memes": "Memes",
+    "allCategories": "All categories",
     "title": "Pick a scene to dub",
     "search": "Find a show or scene",
     "searchPlaceholder": "Show, character or line",

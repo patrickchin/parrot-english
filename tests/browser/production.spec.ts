@@ -1,5 +1,5 @@
 import { scenePath } from './scene-path';
-import { test, expect, catalogUrl, setLanguage, browseText, escapeRegExp, homeShelves, shelfShown, shelfTitle, showCard, homeShowCard, homeShows, collectionShelves, showsShelf } from './fixtures';
+import { test, expect, catalogUrl, setLanguage, browseText, escapeRegExp, categoryCards, showCard, openShow, homeShows, showsShelf } from './fixtures';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { clips, packs } from '../content-fixtures';
@@ -15,7 +15,7 @@ test('catalog downloads while application JavaScript is held and is reused on fi
     await expect.poll(() => requests).toBe(1);
     await expect(page.getByRole('searchbox')).toHaveCount(0);
   } finally { release(); }
-  await expect(page.getByRole('searchbox', { name: 'Find a show or scene', exact: true })).toBeVisible();
+  await expect(categoryCards(page)).toHaveCount(3);
   expect(requests).toBe(1);
 });
 
@@ -26,15 +26,21 @@ for (const initialPath of ['/en/packs', '/en/library/all']) test(`first visit to
   expect(packs).toHaveLength(23);
   expect(clips).toHaveLength(143);
   if (initialPath === '/en/packs') {
-    // Every published pack is either a show in the home grid or a collection shelf.
-    expect(homeShows.length + collectionShelves.length).toBe(packs.length);
-    await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(homeShelves.map(shelf => shelfTitle(shelf, 'en')));
-    for (const show of homeShows) await expect(showCard(showsShelf(page), show.title)).toBeVisible();
-    for (const shelf of collectionShelves) {
-      const region = page.getByRole('region', { name: shelf.pack.title, exact: true });
-      await expect(region.getByRole('link', { name: `See all ${shelf.scenes.length} in ${shelf.pack.title}`, exact: true })).toBeVisible();
-      await expect(region.getByRole('button')).toHaveCount(shelfShown(shelf, page));
+    const categories = categoryCards(page);
+    await expect(categories).toHaveCount(3);
+    for (const [index, label] of ['TV & movies', 'Memes', 'Speeches & poetry'].entries()) {
+      await expect(categories.nth(index)).toHaveAccessibleName(label);
     }
+    await categories.first().click();
+    for (const show of homeShows) await expect(showCard(showsShelf(page), show.title)).toBeVisible();
+    await page.getByRole('link', { name: 'All categories', exact: true }).click();
+    await categories.nth(1).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Memes');
+    await page.goBack();
+    await categories.nth(2).click();
+    await expect(page.getByRole('region', { name: 'Speeches', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Poetry', exact: true })).toBeVisible();
+    await page.getByRole('link', { name: 'All categories', exact: true }).click();
     await page.getByRole('link', { name: 'All scenes', exact: true }).click();
   }
   for (const language of ['en', 'zh-CN', 'es', 'ja', 'ko'] as const) {
@@ -69,7 +75,7 @@ test('the production build browses published packs and reloads the selected pack
   const response = await page.goto('/en/packs');
   expect(response?.status()).toBe(200);
   const pack = packs[0];
-  await page.getByRole('region', { name: pack.data.title, exact: true }).getByRole('link', { name: `See all ${pack.data.scenes.length} in ${pack.data.title}`, exact: true }).click();
+  await page.getByRole('link', { name: pack.data.title, exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: pack.data.title, exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Choose scene:/ })).toHaveCount(pack.data.scenes.length);
   await page.reload();
@@ -105,7 +111,7 @@ test('production prepares player code from a scene list and defers owner JavaScr
   const codecsRequested = () => [...scripts].some(path => /\/assets\/(?:src|mediabunny[^/]*|export-dub)-[^/]+\.js$/.test(path));
   await page.route('**/api/owner-config', route => route.fulfill({ json: { apiBase: 'https://owner.example.test' } }));
   await page.goto('/en/');
-  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveCount(homeShelves.length + 2);
+  await expect(categoryCards(page)).toHaveCount(3);
   // This verifies request presence, not HTTP-cache behavior; routing fixtures
   // deliberately disable the browser cache in this test suite.
   for (const prefix of ['Player', 'OwnerPacks', 'SavedDubs', 'SharedDub', 'share-client', 'dialog']) {
@@ -115,7 +121,7 @@ test('production prepares player code from a scene list and defers owner JavaScr
 
   const clip = clips.find(clip => clip.slug === 'patrick')!;
   const pack = packs.find(pack => pack.entry.id === clip.packId)!;
-  await homeShowCard(page, pack.data.title).click();
+  await openShow(page, pack.data.title);
   await expect(page.getByRole('heading', { level: 1, name: pack.data.title, exact: true })).toBeVisible();
   // Warm only code while the learner chooses a scene, without fetching video.
   await expect.poll(() => requested('Player')).toBe(true);
@@ -190,7 +196,11 @@ for (const path of ['/en/', '/zh/', '/en/packs', '/zh/packs', '/en/library/all',
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   if (path.includes('/scenes/')) await expect(page.getByRole('button', { name: english ? 'Start dubbing' : '开始配音', exact: true })).toBeEnabled();
   else if (path.includes('/dubs')) await expect(page.getByRole('heading', { level: 1 })).toHaveText(english ? 'My dubs' : '我的配音');
-  else await expect(page.getByRole('searchbox', { name: path.includes('/library/') ? english ? 'Find a scene' : '查找片段' : english ? 'Find a show or scene' : '查找节目或片段', exact: true })).toBeVisible();
+  else if (path.includes('/library/')) await expect(page.getByRole('searchbox', { name: english ? 'Find a scene' : '查找片段', exact: true })).toBeVisible();
+  else {
+    await expect(categoryCards(page, english ? 'en' : 'zh-CN')).toHaveCount(3);
+    await expect(page.getByRole('searchbox')).toHaveCount(0);
+  }
 });
 
 for (const [language, heading, search, start] of [
@@ -204,6 +214,6 @@ for (const [language, heading, search, start] of [
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   if (route.includes('/scenes/')) await expect(page.getByRole('button', { name: start, exact: true })).toBeEnabled();
   else if (route === '/dubs') await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
-  else if (route === '/') await expect(page.getByRole('searchbox')).toBeVisible();
+  else if (route === '/') await expect(page.getByRole('searchbox')).toHaveCount(0);
   else await expect(page.getByRole('searchbox', { name: search, exact: true })).toBeVisible();
 });

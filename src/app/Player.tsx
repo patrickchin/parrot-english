@@ -136,7 +136,7 @@ export function Player({ scene, slug, notice, initial, rememberDraft, onBack, le
 
   return <div className="player-shell bg-paper text-ink">
     <AppHeader onHelp={() => { media.stop(); setModal('help'); }} onBack={() => { media.stop(); onBack(); }} />
-    <main className="player-main" data-step={step} data-media={audioOnly ? 'audio' : undefined}>
+    <main className="site-frame player-main" data-step={step} data-media={audioOnly ? 'audio' : undefined}>
       {!audioOnly && step === 'practice' && <h1 className="sr-only">{title}</h1>}
       <section aria-label={t(audioOnly ? "player.dialogue" : "player.movieScene")} className={audioOnly ? "player-audio" : "player-video"} style={{ '--video-aspect': videoAspect } as CSSProperties}>
         <div className="player-frame overflow-hidden">

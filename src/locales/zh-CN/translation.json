@@ -25,7 +25,6 @@
     "practiceAudioError": "无法播放原声。请重试。",
     "practiceHelp": "先听这一句原声，再录下你的朗读并回听。点击“下一步”继续。录音保存在此设备上。",
     "search": "查找演讲或诗歌",
-    "browseAll": "浏览演讲与诗歌",
     "playOriginal": "播放原声录音",
     "imageCredit": "图片来源"
   },
@@ -424,6 +423,10 @@
     "removing": "正在移除分享视频…"
   },
   "browse": {
+    "categories": "按类别浏览",
+    "tvAndMovies": "电视剧与电影",
+    "memes": "网络热梗",
+    "allCategories": "所有类别",
     "title": "选一个片段来配音",
     "search": "查找节目或片段",
     "searchPlaceholder": "节目、角色或台词",

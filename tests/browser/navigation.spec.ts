@@ -1,4 +1,4 @@
-import { test, expect, setLanguage, headerDestination, homeShowCard, homeLink } from './fixtures';
+import { test, expect, setLanguage, headerDestination, openShow, homeLink } from './fixtures';
 import { clips, packs } from '../content-fixtures';
 
 test('the home wordmark returns to Packs without reloading the app or its catalog', async ({ page }) => {
@@ -8,12 +8,51 @@ test('the home wordmark returns to Packs without reloading the app or its catalo
     if (new URL(request.url()).pathname === '/content/catalog.json') catalogs++;
   });
   await page.goto('/en/');
-  await homeShowCard(page, 'Shrek').click();
+  await openShow(page, 'Shrek');
   await expect(page.getByRole('heading', { name: 'Shrek', exact: true })).toBeVisible();
   const before = { documents, catalogs };
   await page.getByRole('link', { name: 'Parrotbook home', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Pick a scene to dub', exact: true })).toBeVisible();
   expect({ documents, catalogs }).toEqual(before);
+});
+
+test('headers and main content share one width across Parrotbook routes', async ({ page }) => {
+  const shrek = packs.find(pack => pack.data.title === 'Shrek')!;
+  const routes = [
+    ['/en/', 'Pick a scene to dub'],
+    ['/en/packs?category=shows', 'TV & movies'],
+    ['/en/speaking', 'Speeches & poetry'],
+    [`/en/packs/${shrek.entry.id}`, 'Shrek'],
+    ['/en/library/all', 'All scenes'],
+    ['/en/dubs', 'My dubs'],
+    ['/en/download', 'Get Parrotbook'],
+    ['/en/s/shr_abcdefghijklmnopqrstuvwx', 'Shared dub'],
+    ['/en/owner/packs', 'Manage collections'],
+    ['/en/scenes/patrick', 'No, this is Patrick!'],
+    ['/en/scenes/moon', 'We Choose to Go to the Moon'],
+    ['/en/missing-page', 'Page not found'],
+  ] as const;
+  const viewports = [{ width: 390, height: 900 }, { width: 768, height: 900 }, { width: 1600, height: 900 }];
+  const headings = page.getByRole('heading', { level: 1 });
+  const reference = new Map<number, { x: number; width: number }>();
+  for (const [path, title] of routes) {
+    await page.goto(path);
+    await expect(headings).toHaveText(title);
+    for (const viewport of viewports) {
+      await page.setViewportSize(viewport);
+      const [header, main] = await Promise.all([page.getByRole('banner').boundingBox(), page.getByRole('main').boundingBox()]);
+      expect(main!.x, path).toBeCloseTo(header!.x, 0);
+      expect(main!.width, path).toBeCloseTo(header!.width, 0);
+      const expected = reference.get(viewport.width);
+      if (expected) {
+        expect(header!.x, path).toBeCloseTo(expected.x, 0);
+        expect(header!.width, path).toBeCloseTo(expected.width, 0);
+      } else {
+        reference.set(viewport.width, header!);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path).toBe(true);
+    }
+  }
 });
 
 test('the readable Toy Story URL keeps its name through saving, reload and resume', async ({ page }) => {
@@ -41,14 +80,14 @@ test('the readable Toy Story URL keeps its name through saving, reload and resum
 
 test('pack paths follow selection, reload, Back and Forward', async ({ page }) => {
   await page.goto('/en/');
-  await homeShowCard(page, 'Shrek').click();
+  await openShow(page, 'Shrek');
   await expect(page).toHaveURL(new RegExp('/packs/' + packs.find(pack => pack.data.title === 'Shrek')!.entry.id + '$'));
   await homeLink(page).click();
-  await homeShowCard(page, 'Friends').click();
+  await openShow(page, 'Friends');
   await expect(page).toHaveURL(new RegExp('/packs/' + packs.find(pack => pack.data.title === 'Friends')!.entry.id + '$'));
   await page.getByRole('searchbox').fill('not-a-scene');
   await page.goBack();
-  await expect(page.getByRole('heading', { level: 1, name: 'Pick a scene to dub', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'TV & movies', exact: true })).toBeVisible();
   await expect(page.getByRole('searchbox', { name: 'Find a show or scene', exact: true })).toHaveValue('');
   await page.goForward();
   await expect(page.getByRole('searchbox')).toHaveValue('');

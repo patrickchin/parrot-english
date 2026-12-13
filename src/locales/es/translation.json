@@ -25,7 +25,6 @@
     "practiceAudioError": "No se pudo reproducir el audio original. Inténtalo de nuevo.",
     "practiceHelp": "Escucha la línea original, graba tu versión y reprodúcela. Pulsa Siguiente para continuar. Las grabaciones se guardan en este dispositivo.",
     "search": "Buscar un discurso o poema",
-    "browseAll": "Explorar discursos y poesía",
     "playOriginal": "Reproducir la grabación original",
     "imageCredit": "Crédito de la imagen"
   },
@@ -424,6 +423,10 @@
     "removing": "Eliminando vídeo compartido…"
   },
   "browse": {
+    "categories": "Explorar por categoría",
+    "tvAndMovies": "Series y películas",
+    "memes": "Memes",
+    "allCategories": "Todas las categorías",
     "title": "Elige una escena para doblar",
     "search": "Busca una serie o escena",
     "searchPlaceholder": "Serie, personaje o frase",

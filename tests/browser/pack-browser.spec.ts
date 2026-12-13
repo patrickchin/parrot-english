@@ -1,4 +1,4 @@
-import { test, expect, catalogUrl, setLanguage, headerDestination, homeShelves, homeShows, levelText, shelfTitle, showCard, homeShowCard, homeLink, showsShelf } from './fixtures';
+import { test, expect, catalogUrl, setLanguage, headerDestination, categoryCards, homeShows, levelText, openShows, showCard, openShow, homeLink, showsShelf } from './fixtures';
 import { languagePath } from '../../src/locale';
 import { publishedCatalog, clips, packs, readScene } from '../content-fixtures';
 import { packPath, packsPath } from '../../src/app/routes';
@@ -12,14 +12,15 @@ const memePack = packs.find(pack => pack.data.scenes.some((scene: { slug: string
 const titleOf = (pack: typeof starter, id: string, language = 'en') => pack.data.locales[language].scenes[id].title as string;
 const authoredPatrick = clips.find(clip => clip.slug === 'patrick')!;
 
-test('home shelves match scene-card sizing and support responsive keyboard selection without user uploads', async ({ page }, info) => {
+test('the TV and movies grid matches scene-card sizing and supports responsive keyboard selection without user uploads', async ({ page }, info) => {
   await page.goto('/en/');
   const entry = await headerDestination(page, 'Browse');
   await expect(entry).toHaveAttribute('href', packsPath('en'));
   await entry.click();
   await expect(page.getByRole('heading', { level: 1, name: 'Pick a scene to dub', exact: true })).toBeVisible();
-  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(homeShelves.map(shelf => shelfTitle(shelf, 'en')));
+  await expect(categoryCards(page)).toHaveCount(3);
   for (const notice of new Set(packs.map(pack => pack.data.locales.en.notices?.library).filter(Boolean))) await expect(page.getByText(notice as string, { exact: true })).toBeVisible();
+  await openShows(page);
   await expect(showsShelf(page).getByRole('listitem')).toHaveCount(homeShows.length);
   for (const show of homeShows) {
     const card = showCard(showsShelf(page), show.title);
@@ -106,24 +107,24 @@ test('a newly published pack and its actual authored scene appear from the runti
   await page.route(catalogUrl, route => route.fulfill({ json: current }));
   await page.goto(packsPath('en'));
   const shelf = showsShelf(page);
-  await expect(shelf.getByRole('link')).toHaveCount(homeShows.length);
+  await expect(categoryCards(page)).toHaveCount(3);
+  await openShows(page);
   const search = page.getByRole('searchbox', { name: 'Find a show or scene', exact: true });
-  await search.fill(source.franchise!);
+  await search.fill(extra.title);
   const showResults = page.getByRole('region', { name: 'Shows', exact: true });
-  await expect(showResults.getByRole('link')).toHaveCount(1);
+  await expect(showResults.getByRole('link')).toHaveCount(0);
   await expect(showCard(page, extra.title, 'en', 1)).toHaveCount(0);
   current.packs.push({ id, manifest, uploader: 'Patrick' });
   current.packData[memePack.entry.id] = source;
   current.packData[id] = extra;
   await page.reload();
-  await expect(search).toHaveValue(source.franchise!);
-  await expect(showResults.getByRole('link')).toHaveCount(2);
-  await expect(showCard(showResults, memePack.data.title, 'en', source.scenes.length)).toBeVisible();
+  await expect(search).toHaveValue(extra.title);
+  await expect(showResults.getByRole('link')).toHaveCount(1);
   const added = showCard(showResults, extra.title, 'en', 1);
   await expect(added).toContainText('1 scene');
   await page.getByRole('button', { name: 'Clear search', exact: true }).click();
   await expect(search).toHaveValue('');
-  // A newly published single-source pack joins the end of the home Shows grid.
+  // A newly published single-source pack joins the TV and movies grid.
   await expect(shelf.getByRole('link')).toHaveCount(homeShows.length + 1);
   await expect(shelf.getByRole('link').last()).toHaveAttribute('href', packPath(id, 'en'));
   await showCard(shelf, extra.title, 'en', 1).click();
@@ -144,13 +145,14 @@ test('a newly published pack and its actual authored scene appear from the runti
   await expect(page.getByRole('heading', { level: 1, name: 'Page not found', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Browse', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Pick a scene to dub', exact: true })).toBeVisible();
+  await openShows(page);
   await expect(shelf.getByRole('link')).toHaveCount(homeShows.length);
   await expect(showCard(page, extra.title, 'en', 1)).toHaveCount(0);
 });
 
 test('pack selection scopes search and survives reload, history and language changes', async ({ page }) => {
   await page.goto(packsPath('en'));
-  await homeShowCard(page, starter.data.title).click();
+  await openShow(page, starter.data.title);
   await expect(page.getByRole('button', { name: /^Choose scene:/ })).toHaveCount(starter.data.scenes.length);
   const notice = page.getByText(starter.data.locales.en.notices.library, { exact: true });
   await expect(notice).toBeVisible();

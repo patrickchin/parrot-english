@@ -24,8 +24,8 @@ when a verified batch is ready.
 
 The first player is live at <https://parrotbook.com/>. Choose a scene and role,
 listen to the original dialogue, record each turn, then replay with your voice.
-Open **Content packs** in the navigation to browse the four owner-published packs
-and their 128 scenes. Each pack has its own scene list and search. Recording,
+Start from **TV & movies**, **Memes**, or **Speeches & poetry** on the home page.
+Each published pack has its own scene list and search. Recording,
 saved-dub resume, language changes, and player Back keep the owning pack in
 context. Only the owner publishes through the authenticated content command;
 there is no user pack-upload interface. See the

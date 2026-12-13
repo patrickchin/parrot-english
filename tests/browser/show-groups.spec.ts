@@ -1,6 +1,6 @@
-import { test, expect, setLanguage, homeShelves, homeShows, collectionShelves, escapeRegExp, homeLink, levelText, sceneItems, shelfShown, shelfTitle, showCard, showsShelf } from './fixtures';
+import { test, expect, categoryCards, openShows, setLanguage, homeShows, escapeRegExp, homeLink, levelText, sceneItems, showCard, showsShelf, tagGroup } from './fixtures';
 import { clips, packs } from '../content-fixtures';
-import { packPath } from '../../src/app/routes';
+import { browseCategoryPath, packPath } from '../../src/app/routes';
 import { mkdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -8,49 +8,72 @@ import { join } from 'node:path';
 const memeScenes = clips.filter(clip => clip.tags.includes('meme') && clip.tags.includes('internet'));
 const creators = [...new Set(memeScenes.map(clip => clip.note))];
 const memesPack = packs.find(pack => pack.data.title === 'Memes')!;
-const memesShelf = collectionShelves.find(shelf => shelf.pack.id === memesPack.entry.id)!;
 
-test('home lists every show in one grid, then collections with complete rows and a See all link', async ({ page }, info) => {
+test('home opens three category pages in order and fits desktop and phones', async ({ page }, info) => {
   await page.goto('/en/');
   await expect(page.getByRole('heading', { level: 1, name: 'Pick a scene to dub', exact: true })).toBeVisible();
-  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(['Shows', 'Memes', 'Speeches', 'Poetry']);
-  expect(homeShelves.map(shelf => shelfTitle(shelf, 'en'))).toEqual(['Shows', 'Memes', 'Speeches', 'Poetry']);
-  expect(homeShows.length + collectionShelves.length).toBe(packs.length);
-  const shows = showsShelf(page);
-  await expect(shows.getByRole('link')).toHaveCount(homeShows.length);
-  for (const [index, show] of homeShows.entries()) {
-    await expect(showCard(shows, show.title)).toHaveAttribute('href', packPath(show.id, 'en'));
-    await expect(shows.getByRole('link').nth(index)).toHaveAttribute('href', packPath(show.id, 'en'));
+  const cards = categoryCards(page);
+  await expect(cards).toHaveCount(3);
+  for (const [index, label] of ['TV & movies', 'Memes', 'Speeches & poetry'].entries()) {
+    await expect(cards.nth(index)).toHaveAccessibleName(label);
   }
-  await expect(shows.getByRole('link', { name: /^See all/ })).toHaveCount(0);
-  await expect(shows.getByRole('button')).toHaveCount(0);
-  const memes = page.getByRole('region', { name: 'Memes', exact: true });
-  await expect(memes.getByRole('link', { name: `See all ${memeScenes.length} in Memes`, exact: true })).toHaveAttribute('href', packPath(memesPack.entry.id, 'en'));
-  for (const region of await page.getByRole('region').all()) await expect(region.getByRole('link', { name: 'All scenes', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'All scenes', exact: true })).toBeVisible();
-  await expect(page.getByText(/Uploaded by/)).toHaveCount(0);
+  await expect(page.getByRole('searchbox')).toHaveCount(0);
+  const memeCover = page.getByRole('link', { name: 'Memes', exact: true }).locator('img');
+  await expect(memeCover).toHaveAttribute('src', clips.find(clip => clip.slug === 'look-at-those-chickens')!.poster);
   for (const width of [320, 390, 768, 1440]) {
-    await page.setViewportSize({ width, height: 1000 });
+    await page.setViewportSize({ width, height: 900 });
+    await expect(tagGroup(page)).toHaveCount(0);
+    const boxes = await Promise.all((await cards.all()).map(card => card.boundingBox()));
+    const [first, second, third] = boxes.map(box => box!);
+    expect(boxes.every(box => box && box.height >= (width < 900 ? 124 : 200))).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    // Collections show only complete rows at the current column count.
-    await expect(memes.getByRole('button', { name: /^Choose scene:/ })).toHaveCount(shelfShown(memesShelf, page));
-    await expect(shows.getByRole('link')).toHaveCount(homeShows.length);
-    const target = showCard(shows, 'Friends');
-    await target.focus(); await expect(target).toBeInViewport();
-    expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    if (width < 900) {
+      expect(second.y).toBeGreaterThan(first.y + first.height);
+      expect(third.y).toBeGreaterThan(second.y + second.height);
+    } else {
+      expect(second.y).toBe(first.y);
+      expect(third.y).toBe(first.y);
+      expect(second.x).toBeGreaterThan(first.x + first.width);
+      expect(third.x).toBeGreaterThan(second.x + second.width);
+    }
     if (info.project.name === 'chromium') {
-      // Full-page screenshots do not trigger lazy loading for offscreen rows.
-      for (const card of await page.getByRole('main').getByRole('listitem').all()) {
-        await card.scrollIntoViewIfNeeded();
-        const cover = card.locator('img');
-        await expect.poll(() => cover.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
-        await cover.evaluate((image: HTMLImageElement) => image.decode());
+      for (const image of await page.getByRole('navigation', { name: 'Browse by category' }).locator('img').all()) {
+        await expect.poll(() => image.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
       }
-      await target.scrollIntoViewIfNeeded(); await target.focus();
       const directory = join(homedir(), 'Pictures/Screenshots/Codex/parrot-english');
       await mkdir(directory, { recursive: true });
-      await page.screenshot({ path: join(directory, `pack-directory-${width}.png`), fullPage: true, animations: 'disabled' });
+      await page.screenshot({ path: join(directory, `browse-categories-${width}.png`), animations: 'disabled' });
     }
+  }
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const initialHeight = (await cards.first().boundingBox())!.height;
+    await page.setViewportSize({ width, height: 1100 });
+    await expect.poll(async () => (await cards.first().boundingBox())!.height).toBeGreaterThan(initialHeight + 40);
+    const main = (await page.getByRole('main').boundingBox())!;
+    expect(main.y + main.height).toBeCloseTo(1100, 0);
+    await expect(page.getByRole('link', { name: 'All scenes', exact: true })).toBeInViewport();
+  }
+  await cards.first().focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('TV & movies');
+  const shows = showsShelf(page);
+  await expect(shows.getByRole('link')).toHaveCount(homeShows.length);
+  await expect(showCard(shows, 'Friends')).toBeVisible();
+  await expect(showCard(shows, 'Shrek')).toBeVisible();
+  await page.getByRole('link', { name: 'All categories', exact: true }).click();
+  await cards.nth(1).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Memes');
+  await expect(sceneItems(page)).toHaveCount(memeScenes.length);
+  const memeSearch = page.getByRole('searchbox', { name: 'Find a scene', exact: true });
+  await memeSearch.fill('Steven He');
+  await expect(page.getByRole('button', { name: 'Choose scene: Emotional damage!', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Choose scene: A corntastic day!', exact: true })).toHaveCount(0);
+  await page.goBack();
+  await cards.nth(2).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Speeches & poetry');
+  for (const category of ['Speeches', 'Poetry']) {
+    await expect(page.getByRole('region', { name: category, exact: true }).getByRole('button').first()).toBeVisible();
   }
 });
 
@@ -60,14 +83,15 @@ for (const folder of ['teens', 'first-english', 'cartoons-and-films']) test(`the
   await expect(page.getByRole('searchbox')).toHaveCount(0);
 });
 
-test('home search finds shows by title and scenes by content, without uploader matches, and recovers from no results', async ({ page }) => {
+test('TV and movies search finds shows by title and scenes by content, without uploader matches, and recovers from no results', async ({ page }) => {
   await page.goto('/en/');
+  await openShows(page);
   const search = page.getByRole('searchbox', { name: 'Find a show or scene', exact: true });
   const shows = page.getByRole('region', { name: 'Shows', exact: true });
   const scenes = page.getByRole('region', { name: 'Scenes', exact: true });
   const status = page.getByRole('status');
   await search.fill('  FRIENDS  ');
-  await expect(page).toHaveURL(/\?q=/);
+  await expect(page).toHaveURL(/&q=/);
   await expect(shows.getByRole('link')).toHaveCount(1);
   await expect(showCard(shows, 'Friends')).toBeVisible();
   const total = await shows.getByRole('link').count() + await scenes.getByRole('button').count();
@@ -87,30 +111,32 @@ test('home search finds shows by title and scenes by content, without uploader m
   await clear.last().click();
   await expect(search).toHaveValue('');
   await expect(status).toHaveCount(0);
-  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveCount(homeShelves.length + 2);
+  await expect(shows.getByRole('link')).toHaveCount(homeShows.length);
   await search.fill('Shrek');
   await clear.first().click();
   await expect(search).toHaveValue('');
-  await showCard(showsShelf(page), 'Shrek').click();
+  await showCard(shows, 'Shrek').click();
   await expect(page.getByRole('heading', { level: 1, name: 'Shrek', exact: true })).toBeVisible();
   await expect(sceneItems(page)).toHaveCount(clips.filter(clip => clip.note === 'Shrek').length);
 });
 
-test('a scene found from home search opens with its pack and returns there', async ({ page }) => {
+test('a scene found in TV and movies returns to its category search', async ({ page }) => {
   const clip = clips.find(clip => clip.slug === 'patrick')!;
-  await page.goto('/en/?q=Patrick');
+  const resultsPath = browseCategoryPath('shows', 'en') + '&q=Patrick';
+  await page.goto(resultsPath);
   await page.getByRole('region', { name: 'Scenes', exact: true }).getByRole('button', { name: 'Choose scene: No, this is Patrick!', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Start dubbing', exact: true })).toBeEnabled();
   expect(new URL(page.url()).searchParams.get('pack')).toBe(clip.packId);
   await page.getByRole('button', { name: 'Back to scenes', exact: true }).click();
-  await expect(page).toHaveURL(new URL(packPath(clip.packId, 'en'), page.url()).href);
-  await expect(page.getByRole('heading', { level: 1, name: 'SpongeBob SquarePants', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(new URL(resultsPath, page.url()).href);
+  await expect(page.getByRole('searchbox')).toHaveValue('Patrick');
 });
 
 test('pack and all-scene pages support history, reload, language, scene search and playback', async ({ page }) => {
   await page.goto('/en/');
   const franchise = 'Peppa Pig', pack = packs.find(pack => pack.data.title === franchise)!;
   const scenes = pack.data.scenes;
+  await openShows(page);
   const card = showCard(showsShelf(page), franchise);
   await card.focus(); await card.press('Enter');
   await expect(page).toHaveURL(new URL(packPath(pack.entry.id, 'en'), page.url()).href);
@@ -128,18 +154,18 @@ test('pack and all-scene pages support history, reload, language, scene search a
   await homeLink(page, 'zh-CN').click();
   await page.getByRole('link', { name: '全部片段', exact: true }).click();
   await expect(sceneItems(page)).toHaveCount(clips.length);
+  await expect(page.getByRole('searchbox', { name: '查找片段', exact: true })).toBeVisible();
   await page.goBack(); await expect(page.getByRole('heading', { level: 1, name: '选一个片段来配音', exact: true })).toBeVisible();
-  await expect(showsShelf(page, 'zh-CN').getByRole('link')).toHaveCount(homeShows.length);
-  await expect(page.getByRole('region', { name: 'Memes', exact: true }).getByRole('button', { name: /^选择片段：/ })).toHaveCount(shelfShown(memesShelf, page));
+  await expect(categoryCards(page, 'zh-CN')).toHaveCount(3);
   await page.goForward(); await expect(sceneItems(page)).toHaveCount(clips.length);
 });
 
 test('the Memes collection retains original source names and searches its own scenes', async ({ page }) => {
   await page.goto('/en/');
-  const shelf = page.getByRole('region', { name: 'Memes', exact: true });
-  for (const clip of memeScenes.slice(0, shelfShown(memesShelf, page))) await expect(shelf.getByRole('button', { name: `Choose scene: ${clip.english}`, exact: true })).toContainText(`${clip.note} · ${levelText(clip)}`);
+  const memes = page.getByRole('link', { name: 'Memes', exact: true });
+  await expect(memes).toHaveAttribute('href', packPath(memesPack.entry.id, 'en'));
   for (const creator of creators) await expect(page.getByRole('link', { name: new RegExp(`^${escapeRegExp(creator)}`) })).toHaveCount(0);
-  await shelf.getByRole('link', { name: `See all ${memeScenes.length} in Memes`, exact: true }).click();
+  await memes.click();
   await expect(page.getByRole('heading', { level: 1, name: 'Memes', exact: true })).toBeVisible();
   await expect(homeLink(page)).toHaveAttribute('href', '/en/');
   await expect(page.getByText(memesPack.data.description, { exact: true })).toBeVisible();
