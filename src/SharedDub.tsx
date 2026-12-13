@@ -47,7 +47,7 @@ export function SharedDub({ id }: { id: string }) {
   }
   return <div className="min-h-dvh bg-paper text-ink">
     <AppHeader />
-    <main className="mx-auto max-w-3xl px-4 py-8 sm:px-8">
+    <main className="site-frame py-8">
       <h1 className="font-display text-3xl font-bold">{video?.title ?? t('share.watchTitle')}</h1>
       {status === 'ready' && video ? <>
         <video key={video.url} src={video.url} controls playsInline preload="metadata" aria-label={video.title} className="my-6 max-h-[70dvh] w-full rounded-xl bg-black" onError={() => setStatus('error')} />

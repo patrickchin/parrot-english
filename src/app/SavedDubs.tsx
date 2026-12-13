@@ -52,7 +52,7 @@ export function SavedDubs({ onChoose }: { onChoose: (slug: string, id: string) =
   }
   return <div className="library-shell min-h-dvh bg-paper text-ink">
     <AppHeader />
-    <main className="library-main">
+    <main className="site-frame library-main">
       <section aria-labelledby="saved-dubs-heading" className="saved-dubs">
         <h1 id="saved-dubs-heading" className="font-display text-2xl sm:text-3xl font-bold">{t("navigation.dubs")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t("dubs.storageNotice")}</p>

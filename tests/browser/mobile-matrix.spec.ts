@@ -1,4 +1,4 @@
-import { test, expect, homeShelves, homeShows, showCard, homeLink, showsShelf, tagChip } from './fixtures';
+import { test, expect, categoryCards, openShows, homeShows, showCard, homeLink, showsShelf, tagChip } from './fixtures';
 import { prepareMediaTest } from './media-fixture';
 import { mobileScreenshot, mobileViewports, touchControl } from './mobile-viewports';
 
@@ -29,12 +29,13 @@ test('phone and tablet layouts keep software notices and source hashes readable'
   }
 });
 
-test('phone and tablet layouts retain browse shelves, practice controls and completion through rotation', async ({ page, browser }, info) => {
+test('phone and tablet layouts retain category browsing, practice controls and completion through rotation', async ({ page, browser }, info) => {
   console.log(`Mobile QA engine: ${info.project.name} ${browser.version()}`);
   const lines = await prepareMediaTest(page);
   await page.goto('/en/packs');
-  const cards = page.getByRole('main').getByRole('listitem');
-  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveCount(homeShelves.length);
+  await expect(categoryCards(page)).toHaveCount(3);
+  await openShows(page);
+  const cards = showsShelf(page).getByRole('listitem');
   // Full-page screenshots do not themselves load offscreen lazy covers.
   for (const card of await cards.all()) {
     await card.scrollIntoViewIfNeeded();
@@ -46,7 +47,7 @@ test('phone and tablet layouts retain browse shelves, practice controls and comp
   await expect(shows).toHaveCount(homeShows.length);
   for (const viewport of mobileViewports) {
     await page.setViewportSize(viewport);
-    await expect(page.getByRole('heading', { level: 1, name: 'Pick a scene to dub', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'TV & movies', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await touchControl(page, page.getByRole('searchbox', { name: 'Find a show or scene', exact: true }));
     await touchControl(page, tagChip(page, 'starter'));
@@ -73,6 +74,7 @@ test('phone and tablet layouts retain browse shelves, practice controls and comp
     await touchControl(page, homeLink(page));
   }
   await homeLink(page).tap();
+  await openShows(page);
   await page.getByRole('searchbox', { name: 'Find a show or scene', exact: true }).fill('SpongeBob');
   const showResults = page.getByRole('region', { name: 'Shows', exact: true });
   await expect(showResults.getByRole('link')).toHaveCount(1);

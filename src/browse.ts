@@ -49,16 +49,10 @@ export type Shelf =
   | { kind: 'shows'; shows: PublishedPack[] }
   | { kind: 'collection'; pack: PublishedPack; scenes: Clip[] };
 
-/** Home lists every show, then each mixed-source collection as its own shelf. */
+/** Group the published catalog into franchise packs and mixed-source collections. */
 export function browseShelves(packs: readonly PublishedPack[], clips: readonly Clip[]): Shelf[] {
   const shows = packs.filter(pack => !isCollection(pack, clips) && packScenes(pack, clips).length);
   const collections: Shelf[] = packs.filter(pack => isCollection(pack, clips))
     .map(pack => ({ kind: 'collection' as const, pack, scenes: packScenes(pack, clips) }));
   return [...(shows.length ? [{ kind: 'shows' as const, shows }] : []), ...collections];
-}
-
-/** Home shelves show only complete rows; a lone card on a wrapped row wastes space. */
-export function shelfCount(items: number, columns: number, cap = 4) {
-  if (items <= columns) return items;
-  return Math.floor(Math.min(items, cap) / columns) * columns;
 }

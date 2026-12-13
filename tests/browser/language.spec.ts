@@ -9,7 +9,7 @@ const selector = (page: import('@playwright/test').Page) => page.getByRole('comb
 
 test('the styled language popup supports keyboard selection, Escape and phone-sized touch targets', async ({ page }, info) => {
   await page.goto('/');
-  await expect(page.getByRole('searchbox')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: '选一个片段来配音' })).toBeVisible();
   const trigger = selector(page);
   await trigger.focus();
   await trigger.press('ArrowDown');

@@ -1,20 +1,16 @@
-import type { Page } from '@playwright/test';
-import { test, expect, catalogUrl, homeShelves, shelfShown } from './fixtures';
+import { test, expect, catalogUrl, homeShows } from './fixtures';
 import { clips, packs } from '../content-fixtures';
 
-// Home lists every show's cover, then complete rows of each collection, in shelf order.
-const homeItems = (page: Page) => homeShelves.flatMap(shelf => shelf.kind === 'shows'
-  ? shelf.shows.map(show => packs.find(pack => pack.entry.id === show.id)!.data.scenes[0] as typeof clips[number])
-  : shelf.scenes.slice(0, shelfShown(shelf, page)) as unknown as typeof clips);
+const showCovers = homeShows.map(show => packs.find(pack => pack.entry.id === show.id)!.data.scenes[0] as typeof clips[number]);
 
 for (const gallery of ['packs', 'scenes'] as const) test(`${gallery} waits to download distant posters until they approach the viewport`, async ({ page }) => {
   const images = new Set<string>();
   page.on('request', request => { if (request.resourceType() === 'image') images.add(request.url()); });
-  await page.goto(gallery === 'packs' ? '/en/packs' : '/en/library/all');
+  await page.goto(gallery === 'packs' ? '/en/packs?category=shows' : '/en/library/all');
   const cards = gallery === 'packs'
     ? page.getByRole('main').getByRole('listitem')
     : page.getByRole('button', { name: /^Choose scene:/ });
-  await expect(cards).toHaveCount(gallery === 'packs' ? homeItems(page).length : clips.length);
+  await expect(cards).toHaveCount(gallery === 'packs' ? showCovers.length : clips.length);
   await expect.poll(() => cards.first().locator('img').evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   // Close enough for native lazy loading to fetch, beyond our viewport margin.
@@ -24,7 +20,7 @@ for (const gallery of ['packs', 'scenes'] as const) test(`${gallery} waits to do
   }));
   expect(index).toBeGreaterThan(1);
   const card = cards.nth(index);
-  const clip = gallery === 'packs' ? homeItems(page)[index] : clips[index];
+  const clip = gallery === 'packs' ? showCovers[index] : clips[index];
   const pack = packs.find(pack => pack.data.scenes.some((scene: { slug: string }) => scene.slug === clip.slug))!;
   const poster = new URL(clip.poster, new URL(pack.entry.manifest, catalogUrl)).href;
   await expect(card).not.toBeInViewport();
@@ -42,7 +38,8 @@ test('scene lists keep loaded posters when clearing a filter moves them offscree
   await page.goto('/en/library/all');
   const search = page.getByRole('searchbox', { name: 'Find a scene', exact: true });
   await search.fill(clip.english);
-  const card = page.getByRole('button', { name: `Choose scene: ${clip.english}`, exact: true });
+  const title = pack.data.locales.en.scenes[clip.id].title;
+  const card = page.getByRole('button', { name: `Choose scene: ${title}`, exact: true });
   await expect.poll(() => card.locator('img').evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await search.fill('');
   await expect(page.getByRole('button', { name: /^Choose scene:/ })).toHaveCount(clips.length);

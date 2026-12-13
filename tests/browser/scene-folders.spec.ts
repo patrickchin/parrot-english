@@ -1,4 +1,4 @@
-import { test, expect, setLanguage, escapeRegExp, sceneItems, showCard, homeShowCard, homeLink, showsShelf } from './fixtures';
+import { test, expect, openShows, setLanguage, escapeRegExp, sceneItems, showCard, openShow, homeLink, showsShelf } from './fixtures';
 import { clips } from '../content-fixtures';
 import { readFile } from 'node:fs/promises';
 
@@ -8,6 +8,7 @@ const youngerCount = clips.filter(clip => clip.note === 'English Singsing').leng
 
 test('learner franchises open from the directory and survive playback and language changes', async ({ page }) => {
   await page.goto('/en/');
+  await openShows(page);
   const younger = showCard(showsShelf(page), 'English Singsing');
   await expect(younger).toContainText(`${youngerCount} scenes`);
   await younger.focus();
@@ -21,7 +22,7 @@ test('learner franchises open from the directory and survive playback and langua
   await setLanguage(page, 'zh-CN');
   await expect(page.getByRole('heading', { level: 1, name: 'English Singsing', exact: true })).toBeVisible();
   await homeLink(page, 'zh-CN').click();
-  await homeShowCard(page, 'Ratatouille').click();
+  await openShow(page, 'Ratatouille');
   await expect(sceneItems(page)).toHaveCount(filmCount);
   await page.getByRole('searchbox').fill('cook');
   await expect(page.getByRole('button', { name: '选择片段：谁都能做饭！', exact: true })).toBeVisible();
@@ -40,20 +41,17 @@ test('internet memes share one tag and retain searchable source names', async ({
   const sceneIds = new Set(recipe.scenes.map((scene: { sceneId: string }) => scene.sceneId));
   const memes = clips.filter(clip => sceneIds.has(clip.id));
   await page.goto('/en/');
-  const shelf = page.getByRole('region', { name: 'Memes', exact: true });
-  const seeAll = shelf.getByRole('link', { name: `See all ${memes.length} in Memes`, exact: true });
-  await expect(seeAll).toBeVisible();
-  await expect(showCard(showsShelf(page), 'SpongeBob SquarePants')).toBeVisible();
+  const memesCard = page.getByRole('link', { name: 'Memes', exact: true });
+  await expect(memesCard).toBeVisible();
   for (const source of new Set(memes.map(clip => clip.note))) {
     await expect(page.getByRole('link', { name: new RegExp(`^${escapeRegExp(source)}`) })).toHaveCount(0);
   }
-  await seeAll.click();
+  await memesCard.click();
   await expect(page.getByRole('heading', { level: 1, name: 'Memes', exact: true })).toBeVisible();
   await expect(sceneItems(page)).toHaveCount(memes.length);
   for (const clip of memes) await expect(page.getByRole('button', { name: `Choose scene: ${clip.english}`, exact: true })).toBeVisible();
   await page.getByRole('searchbox').fill('FOX5');
   await expect(page.getByRole('button', { name: "Choose scene: Wouldn't you like to know, weather boy?", exact: true })).toBeVisible();
   await homeLink(page).click();
-  await page.getByRole('searchbox', { name: 'Find a show or scene', exact: true }).fill('Memes');
-  await expect(showCard(page.getByRole('region', { name: 'Shows', exact: true }), 'Memes')).toBeVisible();
+  await expect(memesCard).toBeVisible();
 });

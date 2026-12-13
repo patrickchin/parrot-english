@@ -22,6 +22,7 @@ export const downloadPath = (language: Language) => languagePath('/download', la
 export const dubsPath = (language: Language) => languagePath('/dubs', language);
 export const speakingPath = (language: Language) => languagePath('/speaking', language);
 export const packsPath = (language: Language) => languagePath('/packs', language);
+export const browseCategoryPath = (category: 'shows' | 'memes', language: Language) => `${packsPath(language)}?category=${category}`;
 export const ownerPacksPath = (language: Language) => languagePath('/owner/packs', language);
 export const packPath = (id: string, language: Language) => languagePath(generatePath('/packs/:packId', { packId: encodeURIComponent(id) }), language);
 export const scenePath = (slug: string, draftId?: string, language: Language = 'zh-CN', clips: readonly Clip[] = []) => {

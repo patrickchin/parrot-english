@@ -5,7 +5,7 @@ import { extname } from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
 import { clips, contentRoot, packs, publishedCatalog } from '../content-fixtures';
 import type { Clip, Pack } from '../../src/content-pack';
-import { browseShelves, hasTag, levels, sceneLevel, shelfCount, topics, type BrowseTag, type Level, type Shelf, type Topic } from '../../src/browse';
+import { browseShelves, hasTag, levels, sceneLevel, topics, type BrowseTag, type Level, type Topic } from '../../src/browse';
 
 export const catalogUrl = 'https://parrotbook-media-f6e09412.oss-cn-hongkong.aliyuncs.com/content/catalog.json';
 const mediaTypes: Record<string, string> = { '.mp4': 'video/mp4', '.m4a': 'audio/mp4', '.jpg': 'image/jpeg' };
@@ -107,31 +107,31 @@ export async function headerDestination(page: Page, name: string) {
 }
 
 type BrowseStrings = Record<string, string> & { levels: Record<Level, string>; topics: Record<Topic, string> };
-type Translation = { browse: BrowseStrings; library: Record<string, string> };
+type Translation = { browse: BrowseStrings; library: Record<string, string>; speaking: { title: string } };
 const translations = Object.fromEntries(languages.map(({ value }) => [value, JSON.parse(readFileSync(`src/locales/${value}/translation.json`, 'utf8'))])) as Record<Language, Translation>;
 export const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const fixturePacks = packs.map(pack => ({ ...pack.data, id: pack.entry.id, uploader: pack.entry.uploader, sceneCount: pack.data.scenes.length }));
 const browseClips = clips as unknown as Clip[];
-/** Home shelves derived from the same authored catalog the browser receives. */
-export const homeShelves = browseShelves(fixturePacks, browseClips);
-/** Every single-source show, all listed on home. */
-export const homeShows = homeShelves.flatMap(shelf => shelf.kind === 'shows' ? shelf.shows : []);
-export const collectionShelves = homeShelves.filter((shelf): shelf is Extract<Shelf, { kind: 'collection' }> => shelf.kind === 'collection');
-/** Columns of the home grids at the page's viewport width (see styles.css breakpoints). */
-export const viewportColumns = (page: Page) => { const width = page.viewportSize()!.width; return width >= 1024 ? 4 : width >= 640 ? 3 : 2; };
-/** Cards a home shelf shows: every show, but only complete rows of a collection. */
-export const shelfShown = (shelf: Shelf, page: Page) => shelf.kind === 'shows' ? shelf.shows.length : shelfCount(shelf.scenes.length, viewportColumns(page));
+/** Every single-source franchise in the TV and movies category. */
+export const homeShows = browseShelves(fixturePacks, browseClips).find(shelf => shelf.kind === 'shows')?.shows ?? [];
 export const pageLanguage = (page: Page) => pathLanguage(new URL(page.url()).pathname) ?? 'zh-CN';
 export const browseText = (language: Language) => translations[language];
-export const shelfTitle = (shelf: Shelf, language: Language) => shelf.kind === 'shows' ? browseText(language).browse.shows : shelf.pack.title;
+export const categoryCards = (page: Page, language: Language = 'en') =>
+  page.getByRole('navigation', { name: browseText(language).browse.categories, exact: true }).getByRole('link');
+export const openShows = (page: Page, language = pageLanguage(page)) =>
+  page.getByRole('link', { name: browseText(language).browse.tvAndMovies, exact: true }).click();
 export function sceneCountText(count: number, language: Language) {
   const library = browseText(language).library;
   return (library[count === 1 ? 'sceneCount_one' : 'sceneCount_other'] ?? library.sceneCount).replace('{{count}}', String(count));
 }
 
-/** Chips in the order home offers them: levels, then topics that have scenes. */
-export const homeTags: BrowseTag[] = [...levels, ...(Object.keys(topics) as Topic[]).filter(topic => browseClips.some(clip => hasTag(clip, topic)))];
-export const taggedClips = (tag: BrowseTag) => clips.filter(clip => hasTag(clip as unknown as Clip, tag));
+const tvClips = clips.filter(clip => homeShows.some(show => show.id === clip.packId));
+/** Chips in the order the TV and movies category offers them. */
+export const tvTags: BrowseTag[] = [
+  ...levels.filter(level => level !== 'advanced' || tvClips.some(clip => clip.level === 'advanced')),
+  ...(Object.keys(topics) as Topic[]).filter(topic => tvClips.some(clip => hasTag(clip, topic))),
+];
+export const taggedTvClips = (tag: BrowseTag) => tvClips.filter(clip => hasTag(clip, tag));
 export const tagLabel = (tag: BrowseTag, language: Language = 'en') => {
   const text = browseText(language).browse;
   return (levels as readonly string[]).includes(tag) ? text.levels[tag as Level] : text.topics[tag as Topic];
@@ -139,10 +139,14 @@ export const tagLabel = (tag: BrowseTag, language: Language = 'en') => {
 export const levelText = (clip: { quotes: string[] }, language: Language = 'en') => browseText(language).browse.levels[sceneLevel(clip)];
 export const tagGroup = (page: Page, language: Language = 'en') => page.getByRole('group', { name: browseText(language).browse.tagFilter, exact: true });
 export const tagChip = (page: Page, tag: BrowseTag, language: Language = 'en') => tagGroup(page, language).getByRole('button', { name: tagLabel(tag, language), exact: true });
-/** The home grid that lists every show. */
+/** The category grid that lists every show. */
 export const showsShelf = (page: Page, language: Language = 'en') => page.getByRole('region', { name: browseText(language).browse.shows, exact: true });
-/** A show card in the home Shows grid, in the page's current language. */
-export const homeShowCard = (page: Page, title: string) => showCard(showsShelf(page, pageLanguage(page)), title, pageLanguage(page));
+/** Open a show from the landing page in the page's current language. */
+export async function openShow(page: Page, title: string) {
+  const language = pageLanguage(page);
+  await openShows(page, language);
+  await showCard(showsShelf(page, language), title, language).click();
+}
 /** Show and collection pages link back to home. */
 export const homeLink = (page: Page, language: Language = 'en') => page.getByRole('main').getByRole('link', { name: browseText(language).browse.home, exact: true });
 

@@ -151,7 +151,7 @@ export function OwnerPacks() {
   const filePercentage = currentFile?.file.size ? Math.min(100, Math.max(0, Math.floor((progress.bytes - earlierBytes) / currentFile.file.size * 100))) : 0;
   return <div className="library-shell min-h-dvh bg-paper text-ink">
     <AppHeader />
-    <main className="library-main owner-packs">
+    <main className="site-frame library-main owner-packs">
       <header className="pack-browser-heading">
         <Link className="library-back" to={packsPath(language)}>{t('packs.allPacks')}</Link>
         <h1 className="font-display">{t('owner.title')}</h1>

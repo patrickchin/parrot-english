@@ -51,7 +51,7 @@ export function AppDownloads() {
 
   return <div className="min-h-dvh bg-paper text-ink">
     <AppHeader />
-    <main className="app-downloads mx-auto max-w-5xl px-4 pb-12 pt-5 sm:px-8 sm:pt-10">
+    <main className="site-frame pb-12 pt-5 sm:pt-10">
       <header className="app-download-heading">
         <h1>{t('appDownloads.title')}</h1>
         <p>{t('appDownloads.intro')}</p>
