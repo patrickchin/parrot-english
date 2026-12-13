@@ -138,9 +138,9 @@ async function readCatalog(url: string, signal?: AbortSignal): Promise<unknown> 
     await new Promise(resolve => setTimeout(resolve, 300));
   }
 }
-export async function loadContent(url: string, signal?: AbortSignal): Promise<ContentCatalog> {
+export async function loadContent(url: string, signal?: AbortSignal, requestUrl = url): Promise<ContentCatalog> {
   const catalogUrl = storageUrl(url, url, 'json');
-  const value = await readCatalog(catalogUrl, signal);
+  const value = await readCatalog(requestUrl === url ? catalogUrl : requestUrl, signal);
   const catalog = validateCatalog(value);
   if (!record(value) || !record(value.packData) || Object.keys(value.packData).length !== catalog.packs.length) throw invalid();
   const packData = value.packData;

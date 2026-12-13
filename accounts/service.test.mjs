@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import test from 'node:test';
+import { createDatabase } from './database.mjs';
+import { createAccountsService } from './service.mjs';
+
+const origin = 'https://parrotbook.test';
+const progressPath = '/api/me/progress/scene_sample';
+const secret = randomBytes(32).toString('base64url');
+const point = { roleId: 'role_sample', lineId: 'line_first', completed: false };
+
+test('verified accounts resume on another device, keep completion, and isolate progress and publishing', async t => {
+  const database = createDatabase();
+  t.after(() => database.db.destroy());
+  const inbox = new Map();
+  const publisherCalls = [];
+  const settings = {
+    origin, database, secret,
+    sendCode: async ({ email, code }) => inbox.set(email, code),
+    invokeOwner: async (method, path, body) => {
+      publisherCalls.push({ method, path, body });
+      return { status: 200, data: { packs: [] } };
+    },
+  };
+  let service = createAccountsService(settings);
+  await service.migrate();
+
+  const get = (path, cookie, headers) => call(path, { cookie, headers });
+  async function call(path, { method = 'GET', body, cookie, headers } = {}) {
+    return service.fetch(new Request(origin + path, {
+      method,
+      headers: { Origin: origin, ...(cookie && { Cookie: cookie }), ...(body && { 'Content-Type': 'application/json' }), ...headers },
+      body: body && JSON.stringify(body),
+    }), '192.0.2.21');
+  }
+  async function authenticate(email, tryWrongCode = false) {
+    const sent = await call('/api/account/code', { method: 'POST', body: { email } });
+    assert.equal(sent.status, 200);
+    assert.deepEqual(await sent.json(), { ok: true });
+    const code = inbox.get(email);
+    assert.match(code, /^\d{6}$/);
+    if (tryWrongCode) {
+      const wrong = code === '000000' ? '111111' : '000000';
+      assert.equal((await call('/api/account/sign-in', { method: 'POST', body: { email, code: wrong } })).status, 400);
+    }
+    const signedIn = await call('/api/account/sign-in', { method: 'POST', body: { email, code } });
+    assert.equal(signedIn.status, 200);
+    assert.deepEqual(await signedIn.json(), { ok: true });
+    const [setCookie] = signedIn.headers.getSetCookie();
+    assert.match(setCookie, /HttpOnly/i);
+    assert.match(setCookie, /Secure/i);
+    assert.match(setCookie, /SameSite=Lax/i);
+    assert.doesNotMatch(setCookie, /Domain=/i);
+    const cookie = setCookie.split(';')[0];
+    const { account } = await (await get('/api/account', cookie)).json();
+    assert.match(account.id, /^usr_[A-Za-z0-9_-]{24}$/);
+    assert.equal(account.email, email);
+    return { cookie, account };
+  }
+  const write = (cookie, next, headers) => call(progressPath, { method: 'PUT', cookie, body: next, headers });
+
+  assert.equal((await get(progressPath)).status, 401);
+  assert.equal((await call('/api/account/code', { method: 'POST', body: { email: 'a@example.test' }, headers: { Origin: 'https://another.test' } })).status, 403);
+  assert.equal(inbox.size, 0);
+  assert.equal((await get('/api/account/internal/get-session')).status, 404);
+  const first = await authenticate('learner@example.test', true);
+  assert.equal((await get('/api/packs?view=manage', first.cookie)).status, 403);
+  assert.equal((await write(first.cookie, point, { Origin: 'https://another.test' })).status, 403);
+  assert.equal((await write(first.cookie, { ...point, recording: 'audio' })).status, 400);
+  const saved = await write(first.cookie, { ...point, completed: true });
+  assert.equal(saved.status, 200);
+  assert.equal((await saved.json()).progress.completed, true);
+  const latest = { ...point, lineId: 'line_second' };
+  assert.equal((await write(first.cookie, latest)).status, 200);
+  const resumed = await authenticate('learner@example.test');
+  assert.equal(resumed.account.id, first.account.id);
+  const { progress } = await (await get(progressPath, resumed.cookie)).json();
+  assert.deepEqual(progress, { sceneId: 'scene_sample', ...latest, completed: true, updatedAt: progress.updatedAt });
+  assert.deepEqual((await (await get('/api/me/progress', resumed.cookie)).json()).progress, [progress]);
+
+  const second = await authenticate('publisher@example.test');
+  assert.deepEqual(await (await get(progressPath, second.cookie)).json(), { progress: null });
+  assert.equal((await write(second.cookie, latest, { 'X-Parrotbook-Account': first.account.id })).status, 409);
+  assert.equal((await call('/api/account/sign-out', { method: 'POST', cookie: second.cookie,
+    body: {}, headers: { 'X-Parrotbook-Account': first.account.id } })).status, 409);
+  const publish = cookie => call('/api/packs/publish', {
+    method: 'POST', cookie, body: { uploads: ['upl_stage'] },
+  });
+  assert.equal((await publish(second.cookie)).status, 403);
+  assert.equal(publisherCalls.length, 0);
+
+  service = createAccountsService({ ...settings, publisherIds: [second.account.id] });
+  assert.equal((await (await get('/api/account', second.cookie)).json()).account.canPublish, true);
+  assert.equal((await get('/api/packs?view=manage', second.cookie)).status, 200);
+  assert.equal((await publish(second.cookie)).status, 200);
+  assert.deepEqual(publisherCalls, [
+    { method: 'GET', path: '/packs', body: undefined },
+    { method: 'POST', path: '/publish', body: { uploads: ['upl_stage'] } },
+  ]);
+  const signedOut = await call('/api/account/sign-out', { method: 'POST', cookie: resumed.cookie, body: {} });
+  assert.equal(signedOut.status, 200);
+  assert.equal((await get(progressPath, resumed.cookie)).status, 401);
+  assert.equal((await get(progressPath, first.cookie)).status, 200);
+});

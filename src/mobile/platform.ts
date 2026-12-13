@@ -4,7 +4,7 @@ import { websiteOrigin } from './routes.ts';
 export const mobileApp = import.meta.env?.MODE === 'mobile' && !!(window as Window & { Capacitor?: CapacitorGlobal }).Capacitor?.isNativePlatform();
 export const publicOrigin = mobileApp ? websiteOrigin : globalThis.location?.origin ?? websiteOrigin;
 
-// Use only for the two API clients. The catalog, video, and all other web
+// Use only for hosted sharing. The catalog, video, and all other web
 // requests retain their normal browser semantics.
 export async function serviceRequest(path: string, options: RequestInit & { signal: AbortSignal }): Promise<Response> {
   if (import.meta.env.MODE !== 'mobile' || !mobileApp) return fetch(path, options);

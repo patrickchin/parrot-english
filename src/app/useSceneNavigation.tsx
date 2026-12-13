@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPath, useBeforeUnload, useBlocker, useLocation, useNavigate, type BlockerFunction } from 'react-router';
-import { libraryPath, packPath, packsPath, readRoute, scenePath, speakingPath } from './routes';
+import { accountPath, libraryPath, packPath, packsPath, readRoute, scenePath, speakingPath } from './routes';
 import { languagePath, type Language } from '../locale';
 import { useContent } from './ContentProvider';
 
@@ -9,7 +9,7 @@ function languageOnly(previous: Page, next: Page) {
   return previous.page === next.page && previous.language !== next.language && !!next.slug && next.slug === previous.slug && !next.draftId && !!previous.draftId;
 }
 function samePage(previous: Page, next: Page) {
-  return next.page === previous.page && next.slug === previous.slug && next.folder === previous.folder && next.packId === previous.packId && next.shareId === previous.shareId &&
+  return next.page === previous.page && next.slug === previous.slug && next.folder === previous.folder && next.packId === previous.packId && next.shareId === previous.shareId && next.resume === previous.resume &&
     (next.draftId === previous.draftId || languageOnly(previous, next));
 }
 
@@ -88,12 +88,14 @@ function useNavigationState() {
       if (!slug) {
         params.delete('pack');
         params.delete('from');
+        params.delete('resume');
       }
       const search = params.size ? '?' + params : '';
       const destination = slug ? scenePath(slug, draftId, page.language, clips)
         : from === 'home' ? languagePath('/', page.language)
         : from === 'browse' ? packsPath(page.language)
         : from === 'speaking' ? speakingPath(page.language)
+        : from === 'account' ? accountPath(page.language)
         : page.packId ? packPath(page.packId, page.language) : libraryPath('all', page.language);
       void go(destination + search);
     },

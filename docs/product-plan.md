@@ -2,6 +2,14 @@
 
 Date: 2026-10-28
 
+Account direction updated 2026-12-13. Learners can use an account to save practice
+progress and resume on another device. Published packs and guest practice are
+open to visitors. Recordings and complete drafts stay on the device that made
+them. Guest sharing remains an explicit action. Use one packs API and grant
+publication rights to designated accounts. The initial account interface is on
+the website, with guardian guidance for child use. See the
+[accounts and progress runbook](accounts-and-progress.md) for the implementation.
+
 Visual direction updated 2026-11-19: restore the owner's confirmed geometric
 bird icon from pre-reset commit `77fc76ccecbe2d377080e4e49da91dc9f83d878d`.
 Its blue field, navy eye, lime body and orange beak guide the interface: a light

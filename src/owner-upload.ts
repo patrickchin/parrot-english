@@ -1,5 +1,4 @@
-import { mobileApp, publicOrigin, serviceRequest } from './mobile/platform.ts';
-import { contentCatalogUrl } from './catalog.ts';
+import { contentStorageOrigin } from './catalog.ts';
 import { relativeContentPath, storageUrl, validatePack, type Clip, type Pack } from './content-pack.ts';
 import { validateScene } from './scene.ts';
 
@@ -10,7 +9,7 @@ export type UploadJob = UploadPlan & { completed: Set<string> };
 export type PublishedUpload = { id: string; title: string; franchise?: string; manifest: string; sceneCount: number };
 export type ManagedPack = PublishedUpload & { uploader: string; visible: boolean; scenes: Pick<Clip, 'id' | 'title'>[] };
 export type OwnerCatalog = { packs: ManagedPack[]; featuredSceneId: string | null };
-type ErrorCode = 'configuration' | 'unauthorized' | 'request' | 'empty' | 'path' | 'type' | 'size' | 'pack' | 'scene' | 'missing' | 'extra' | 'upload' | 'publish';
+type ErrorCode = 'unauthorized' | 'request' | 'empty' | 'path' | 'type' | 'size' | 'pack' | 'scene' | 'missing' | 'extra' | 'upload' | 'publish';
 export class OwnerUploadError extends Error {
   readonly code: ErrorCode;
   readonly detail: string;
@@ -22,7 +21,7 @@ export class OwnerUploadError extends Error {
 }
 
 const types: Record<string, string> = { json: 'application/json', mp4: 'video/mp4', m4a: 'audio/mp4', jpg: 'image/jpeg' };
-const contentBase = new URL('.', contentCatalogUrl).href;
+const contentBase = contentStorageOrigin + '/content/';
 
 export function packFileLimit(path: string) {
   return path.endsWith('.json') ? uploadLimits.json : path.endsWith('.jpg') ? uploadLimits.image : uploadLimits.media;
@@ -90,11 +89,13 @@ export async function preparePack(files: readonly { path: string; file: File }[]
   return { pack, files: entries, bytes };
 }
 
-async function jsonRequest<T>(url: string, key: string, signal: AbortSignal, body?: unknown, method = body === undefined ? 'GET' : 'POST'): Promise<T> {
+const packsApi = '/api/packs';
+
+async function jsonRequest<T>(path: string, accountId: string, signal: AbortSignal, body?: unknown, method = body === undefined ? 'GET' : 'POST'): Promise<T> {
   let response: Response;
   try {
-    response = await serviceRequest(url, { method, credentials: 'omit', redirect: 'error', cache: 'no-store', signal,
-      headers: { Authorization: `Bearer ${key}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+    response = await fetch(packsApi + path, { method, credentials: 'same-origin', redirect: 'error', cache: 'no-store', signal,
+      headers: { 'X-Parrotbook-Account': accountId, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body) });
   } catch (error) {
     if (signal.aborted) throw error;
@@ -104,52 +105,32 @@ async function jsonRequest<T>(url: string, key: string, signal: AbortSignal, bod
   if (response.status === 204 && response.ok) return undefined as T;
   let value: unknown;
   try { value = await response.json(); } catch { throw new OwnerUploadError('request'); }
-  if (!response.ok) throw new OwnerUploadError('request', typeof (value as { message?: unknown })?.message === 'string' ? (value as { message: string }).message : '');
+  const rejection = value as { error?: unknown; message?: unknown } | null;
+  if (response.status === 409 && rejection?.error === 'account_changed') throw new OwnerUploadError('unauthorized');
+  if (!response.ok) throw new OwnerUploadError('request', typeof rejection?.message === 'string' ? rejection.message : '');
   return value as T;
-}
-
-export async function ownerApiConfiguration(signal: AbortSignal): Promise<string> {
-  let response: Response;
-  try { response = await serviceRequest('/api/owner-config', { signal, credentials: 'omit', cache: 'no-store', redirect: 'error' }); }
-  catch (error) { if (signal.aborted) throw error; throw new OwnerUploadError('configuration'); }
-  if (!response.ok) throw new OwnerUploadError('configuration');
-  try {
-    const value = await response.json() as { apiBase: string };
-    if (typeof value.apiBase !== 'string' || !value.apiBase.trim()) throw new Error();
-    const url = new URL(value.apiBase, publicOrigin);
-    const local = url.origin === publicOrigin && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-    if ((url.protocol !== 'https:' && !local) || url.username || url.password || url.search || url.hash) throw new Error();
-    return url.href.replace(/\/$/, '');
-  } catch { throw new OwnerUploadError('configuration'); }
-}
-
-export async function unlockOwner(apiBase: string, key: string, signal: AbortSignal) {
-  await jsonRequest(apiBase + '/session', key, signal);
 }
 
 const sceneId = (id: unknown) => typeof id === 'string' && /^scene_[A-Za-z0-9_-]{1,80}$/.test(id);
 
-export async function listOwnerPacks(apiBase: string, key: string, signal: AbortSignal): Promise<OwnerCatalog> {
-  const value = await jsonRequest<OwnerCatalog>(apiBase + '/packs', key, signal);
+export async function listOwnerPacks(accountId: string, signal: AbortSignal): Promise<OwnerCatalog> {
+  const value = await jsonRequest<OwnerCatalog>('?view=manage', accountId, signal);
   if (!value || !Array.isArray(value.packs) || (value.featuredSceneId !== null && !sceneId(value.featuredSceneId)) || value.packs.some(pack =>
     !pack || !/^pack_[A-Za-z0-9_-]{1,80}$/.test(pack.id) || typeof pack.title !== 'string' || typeof pack.uploader !== 'string' || typeof pack.visible !== 'boolean' || !Number.isInteger(pack.sceneCount) || pack.sceneCount < 0 ||
     !Array.isArray(pack.scenes) || pack.scenes.some(scene => !scene || !sceneId(scene.id) || typeof scene.title !== 'string'))) throw new OwnerUploadError('request');
   return value;
 }
 
-export async function setOwnerFeaturedScene(apiBase: string, key: string, sceneId: string | null, signal: AbortSignal) {
-  const result = await jsonRequest<Pick<OwnerCatalog, 'featuredSceneId'>>(apiBase + '/catalog/featured-scene', key, signal, { sceneId }, 'PATCH');
+export async function setOwnerFeaturedScene(accountId: string, sceneId: string | null, signal: AbortSignal) {
+  const result = await jsonRequest<Pick<OwnerCatalog, 'featuredSceneId'>>('/catalog/featured-scene', accountId, signal, { sceneId }, 'PATCH');
   if (result?.featuredSceneId !== sceneId) throw new OwnerUploadError('request');
 }
 
-export async function manageOwnerPack(apiBase: string, key: string, id: string, visible: boolean | undefined, signal: AbortSignal) {
-  await jsonRequest(apiBase + '/packs/' + encodeURIComponent(id), key, signal, visible === undefined ? undefined : { visible }, visible === undefined ? 'DELETE' : 'PATCH');
+export async function manageOwnerPack(accountId: string, id: string, visible: boolean | undefined, signal: AbortSignal) {
+  await jsonRequest('/' + encodeURIComponent(id), accountId, signal, visible === undefined ? undefined : { visible }, visible === undefined ? 'DELETE' : 'PATCH');
 }
 
 function putFile(file: File, url: string, headers: Record<string, string>, signal: AbortSignal, progress: (bytes: number) => void) {
-  if (import.meta.env.MODE === 'mobile' && mobileApp) return import('./mobile/files').then(async ({ uploadFile }) => {
-    if (!await uploadFile(file, url, headers, signal, progress)) throw new OwnerUploadError('upload');
-  });
   return new Promise<void>((resolve, reject) => {
     const request = new XMLHttpRequest();
     const abort = () => request.abort();
@@ -167,18 +148,21 @@ function putFile(file: File, url: string, headers: Record<string, string>, signa
   });
 }
 
-export async function uploadPack(apiBase: string, key: string, prepared: PreparedPack, previous: UploadJob | undefined, signal: AbortSignal,
+export async function uploadPack(accountId: string, prepared: PreparedPack, previous: UploadJob | undefined, signal: AbortSignal,
   onJob: (job: UploadJob) => void, onProgress: (value: { bytes: number; path: string }) => void, onPublish: () => void): Promise<PublishedUpload> {
   let job = previous;
   if (!job || job.completed.size < prepared.files.length) {
-    const plan = await (job ? jsonRequest<UploadPlan>(apiBase + '/uploads/' + encodeURIComponent(job.id), key, signal)
-      : jsonRequest<UploadPlan>(apiBase + '/uploads', key, signal, { files: prepared.files.map(({ path, file, type }) => ({ path, size: file.size, type })) }));
+    const plan = await (job ? jsonRequest<UploadPlan>('/uploads/' + encodeURIComponent(job.id), accountId, signal)
+      : jsonRequest<UploadPlan>('/uploads', accountId, signal, { files: prepared.files.map(({ path, file, type }) => ({ path, size: file.size, type })) }));
     if (!/^upl_[A-Za-z0-9_-]{1,80}$/.test(plan.id) || (job && plan.id !== job.id) || !Array.isArray(plan.uploads) || plan.uploads.length !== prepared.files.length) throw new OwnerUploadError('request');
     const seen = new Set<string>();
     for (const upload of plan.uploads) {
       const url = new URL(upload.url);
-      if (seen.has(upload.path) || !prepared.files.some(file => file.path === upload.path) || url.origin !== new URL(contentBase).origin || url.username || url.password || url.hash ||
-          url.pathname !== `/content/uploads/${plan.id}/files/${upload.path}` || !upload.headers || Object.entries(upload.headers).some(([name, value]) => /^(authorization|cookie)$/i.test(name) || typeof value !== 'string')) throw new OwnerUploadError('request');
+      const file = prepared.files.find(file => file.path === upload.path);
+      if (seen.has(upload.path) || !file || url.origin !== contentStorageOrigin || url.username || url.password || url.hash ||
+          url.pathname !== `/content/uploads/${plan.id}/files/${upload.path}` ||
+          upload.headers?.['Content-Type'] !== file.type || upload.headers?.['x-oss-object-acl'] !== 'private' ||
+          Object.entries(upload.headers).some(([name, value]) => /^(authorization|cookie|x-parrotbook-account)$/i.test(name) || typeof value !== 'string')) throw new OwnerUploadError('request');
       seen.add(upload.path);
     }
     job = { ...plan, completed: job?.completed ?? new Set() };
@@ -198,7 +182,7 @@ export async function uploadPack(apiBase: string, key: string, prepared: Prepare
   }
   signal.throwIfAborted(); onPublish();
   try {
-    const result = await jsonRequest<PublishedUpload>(apiBase + '/uploads/' + encodeURIComponent(job.id) + '/publish', key, signal, {});
+    const result = await jsonRequest<PublishedUpload>('/uploads/' + encodeURIComponent(job.id) + '/publish', accountId, signal, {});
     if (result.id !== prepared.pack.id || typeof result.title !== 'string' || !result.title.trim() || result.franchise !== prepared.pack.franchise || result.sceneCount !== prepared.pack.scenes.length) throw new OwnerUploadError('publish');
     storageUrl(result.manifest, contentBase, 'json');
     return result;
