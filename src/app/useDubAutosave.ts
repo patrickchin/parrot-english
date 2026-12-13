@@ -4,7 +4,7 @@ import { newDubId, saveDub, storageError, type RestoredDub } from '../dub-store'
 import type { PracticeScene } from '../scene';
 import { autosaveView, transitionAutosave, type AutosaveState, type DubSnapshot } from '../autosave-state';
 
-export function useDubAutosave(scene: PracticeScene, slug: string, lesson: LessonState, initial: RestoredDub | undefined, source?: Blob) {
+export function useDubAutosave(scene: PracticeScene, slug: string, lesson: LessonState, initial: RestoredDub | undefined, source?: Blob, enabled = true) {
   const [identity, setIdentity] = useState(() => ({ id: initial?.saved.id ?? newDubId(), createdAt: initial?.saved.createdAt ?? Date.now() }));
   const [retry, setRetry] = useState(0);
   const operation = useRef(0);
@@ -12,7 +12,7 @@ export function useDubAutosave(scene: PracticeScene, slug: string, lesson: Lesso
   const persistenceRequested = useRef(false);
   // Overlays and playback do not write. Only accepted takes and lesson navigation do.
   const { step, roleId, lineIndex, progress } = lesson;
-  const snapshot = useMemo<DubSnapshot | undefined>(() => step === 'choose' ? undefined : { ...identity, step, roleId, lineIndex, progress, source }, [identity, step, roleId, lineIndex, progress, source]);
+  const snapshot = useMemo<DubSnapshot | undefined>(() => !enabled || step === 'choose' ? undefined : { ...identity, step, roleId, lineIndex, progress, source }, [enabled, identity, step, roleId, lineIndex, progress, source]);
   const [state, send] = useReducer(transitionAutosave, initial && snapshot
     ? { status: 'saved', checkpoint: { operation: 0, snapshot } } satisfies AutosaveState : { status: 'idle' } satisfies AutosaveState);
   const view = autosaveView(state, snapshot);

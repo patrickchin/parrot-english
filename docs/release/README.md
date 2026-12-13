@@ -1,8 +1,22 @@
 # Parrotbook release board
 
-Updated 2026-11-19, Asia/Shanghai. Codex leads implementation, specialist agents,
+Updated 2026-12-13, Asia/Shanghai. Codex leads implementation, specialist agents,
 integration, and verification in this chat. Patrick owns participant contact and
 business decisions. [Product plan](../product-plan.md) owns the broader scope.
+
+## December 13 content and accounts update
+
+Speeches and Poetry are live in the [Speeches & poetry category](https://parrotbook.com/en/speaking).
+The release added five speeches and six poems to the existing catalog, for
+23 packs and 143 scenes in total. The staged content revision was
+`d38d515f7e1f755b59f8a183`. Publication went through the existing owner
+function using signed Function Compute invocation. Live checks confirmed both
+collections and original-audio playback controls in one scene from each.
+
+Patrick chose one packs API with publisher permissions, learner accounts and
+saved practice progress across devices. The implementation is on
+`codex/accounts-progress`. The [accounts runbook](../accounts-and-progress.md)
+describes local development and hosted configuration.
 
 ## Current direction
 

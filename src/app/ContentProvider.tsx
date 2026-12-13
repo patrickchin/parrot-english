@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { contentCatalogUrl } from '../catalog';
+import { catalogRequestUrl, contentCatalogUrl } from '../catalog';
 import { startupContent } from '../catalog-startup';
 import { loadContent, type Clip, type ContentCatalog, type PublishedPack } from '../content-pack';
 import { i18n } from '../i18n-engine';
@@ -22,7 +22,7 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     if (!needsCatalog) return;
     const abort = new AbortController();
     setState({ status: 'loading' });
-    void (initialRequest.current ?? loadContent(contentCatalogUrl, abort.signal)).then(value => {
+    void (initialRequest.current ?? loadContent(contentCatalogUrl, abort.signal, catalogRequestUrl)).then(value => {
       if (abort.signal.aborted) return;
       initialRequest.current = undefined;
       for (const { value: language } of languages) {
@@ -33,7 +33,7 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     }).catch(error => {
       if (abort.signal.aborted) return;
       initialRequest.current = undefined;
-      console.error('Scene catalog could not be loaded', { url: contentCatalogUrl, error });
+      console.error('Scene catalog could not be loaded', { url: catalogRequestUrl, error });
       setState({ status: 'error', error: 'errors.contentLoad' });
     });
     return () => abort.abort();

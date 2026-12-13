@@ -8,7 +8,7 @@ test('catalog downloads while application JavaScript is held and is reused on fi
   let release!: () => void;
   const held = new Promise<void>(resolve => { release = resolve; });
   let requests = 0;
-  page.on('request', request => { if (request.url() === catalogUrl) requests++; });
+  page.on('request', request => { if (new URL(request.url()).pathname === '/api/packs') requests++; });
   await page.route('**/assets/main-*.js', async route => { await held; await route.continue(); });
   try {
     await page.goto('/en/packs', { waitUntil: 'commit' });
@@ -52,8 +52,9 @@ for (const initialPath of ['/en/packs', '/en/library/all']) test(`first visit to
     for (const [index, title] of titles.entries()) await expect(scenes.nth(index)).toHaveAccessibleName(choose.replace('{{title}}', title));
   }
   await setLanguage(page, 'en');
-  const catalogRequests = () => requests.filter(request => request.url === catalogUrl);
-  expect(catalogRequests()).toEqual([{ method: 'GET', url: catalogUrl, type: 'fetch' }]);
+  const catalogRequests = () => requests.filter(request => new URL(request.url).pathname === '/api/packs');
+  expect(catalogRequests()).toEqual([{ method: 'GET', url: new URL('/api/packs', page.url()).href, type: 'fetch' }]);
+  expect(requests.filter(request => request.url === catalogUrl)).toEqual([]);
   // Posters may load while browsing. Pack/scene JSON, waveforms and playable
   // media remain deferred until the learner chooses a scene.
   expect(requests.filter(request => {
@@ -88,7 +89,7 @@ test('a production scene link downloads player code while its catalog is still l
   page.on('request', request => { if (/\/assets\/Player-[^/]+\.js$/.test(new URL(request.url()).pathname)) playerRequested = true; });
   let release!: () => void;
   const held = new Promise<void>(resolve => { release = resolve; });
-  await page.route('**/content/catalog.json', async route => { await held; await route.fallback(); });
+  await page.route('**/api/packs', async route => { await held; await route.fallback(); });
   try {
     await page.goto('/en/scenes/patrick');
     await expect.poll(() => playerRequested).toBe(true);
@@ -105,11 +106,11 @@ test('production prepares player code from a scene list and defers owner JavaScr
   page.on('request', request => {
     const path = new URL(request.url()).pathname;
     if (path.startsWith('/assets/') && path.endsWith('.js')) scripts.add(path);
-    if (path === '/content/catalog.json') catalogs++;
+    if (path === '/api/packs') catalogs++;
   });
   const requested = (prefix: string) => [...scripts].some(path => new RegExp(`/assets/${prefix}-[^/]+\\.js$`).test(path));
   const codecsRequested = () => [...scripts].some(path => /\/assets\/(?:src|mediabunny[^/]*|export-dub)-[^/]+\.js$/.test(path));
-  await page.route('**/api/owner-config', route => route.fulfill({ json: { apiBase: 'https://owner.example.test' } }));
+  await page.route('**/api/account', route => route.fulfill({ json: { account: null } }));
   await page.goto('/en/');
   await expect(categoryCards(page)).toHaveCount(3);
   // This verifies request presence, not HTTP-cache behavior; routing fixtures
@@ -138,7 +139,7 @@ test('production prepares player code from a scene list and defers owner JavaScr
   catalogs = 0;
   await page.goto('/en/owner/packs');
   await expect(page.getByRole('heading', { level: 1, name: 'Manage collections', exact: true })).toBeVisible();
-  await expect(page.getByLabel('Owner access key', { exact: true })).toBeVisible();
+  await expect(page.getByText('Sign in to manage packs.', { exact: true })).toBeVisible();
   expect(requested('OwnerPacks')).toBe(true);
   expect(codecsRequested()).toBe(false);
   expect(catalogs).toBe(0);

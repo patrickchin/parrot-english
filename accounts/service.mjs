@@ -1,0 +1,163 @@
+import { randomBytes } from 'node:crypto';
+import { isIP } from 'node:net';
+import { betterAuth } from 'better-auth';
+import { getMigrations } from 'better-auth/db/migration';
+import { emailOTP } from 'better-auth/plugins/email-otp';
+import { createProgressStore, migrateProgress } from './database.mjs';
+
+const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
+const json = (value, status = 200, extra) => Response.json(value, { status, headers: { ...headers, ...extra } });
+const unusable = () => json({ error: 'unavailable' }, 503);
+const rejected = status => json({ error: 'request_rejected' }, status);
+const notFound = () => json({ error: 'not_found' }, 404);
+const userIdPattern = /^usr_[A-Za-z0-9_-]{24}$/;
+const scenePath = /^\/api\/me\/progress\/(scene_[A-Za-z0-9_-]{1,80})$/;
+const validPoint = value => value && typeof value === 'object' &&
+  Object.keys(value).length === 3 &&
+  typeof value.roleId === 'string' && /^role_[A-Za-z0-9_-]{1,80}$/.test(value.roleId) &&
+  typeof value.lineId === 'string' && /^line_[A-Za-z0-9_-]{1,80}$/.test(value.lineId) &&
+  typeof value.completed === 'boolean';
+const readEmail = value => typeof value === 'string' && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+  ? value.toLowerCase() : undefined;
+
+function betterAuthResponse(response) {
+  // The auth library handles session rotation and exposes a token in its
+  // sign-in JSON. The browser only needs the HttpOnly session cookie.
+  const result = response.ok ? json({ ok: true }) : rejected(response.status >= 500 ? 503 : response.status);
+  for (const cookie of response.headers.getSetCookie()) result.headers.append('Set-Cookie', cookie);
+  const retry = response.headers.get('Retry-After');
+  if (retry) result.headers.set('Retry-After', retry);
+  return result;
+}
+
+function ownerRoute(pathname, search, method) {
+  if (pathname === '/api/packs') {
+    return method === 'GET' && search === '?view=manage' ? '/packs' : undefined;
+  }
+  if (search || !pathname.startsWith('/api/packs/')) return;
+  const route = pathname.slice('/api/packs'.length);
+  if (method === 'GET' && (route === '/session' || /^\/uploads\/upl_[A-Za-z0-9_-]{1,80}$/.test(route))) return route;
+  if (method === 'POST' && (/^\/(uploads|publish|catalog\/refresh)$/.test(route) ||
+      /^\/uploads\/upl_[A-Za-z0-9_-]{1,80}\/publish$/.test(route))) return route;
+  if (method === 'PATCH' && route === '/catalog/featured-scene') return route;
+  if (['PATCH', 'DELETE'].includes(method) && /^\/pack_[A-Za-z0-9_-]{1,80}$/.test(route)) return '/packs' + route;
+}
+
+export function createAccountsService({
+  database, origin, secret, sendCode, publisherIds = [], invokeOwner,
+}) {
+  const appUrl = new URL(origin);
+  const loopback = appUrl.protocol === 'http:' && appUrl.hostname === '127.0.0.1';
+  if (appUrl.href !== appUrl.origin + '/' || appUrl.username || appUrl.password ||
+      (appUrl.protocol !== 'https:' && !loopback)) {
+    throw new Error('An HTTPS app origin (or IPv4 loopback in development) is required.');
+  }
+  if (typeof secret !== 'string' || secret.length < 32 || typeof sendCode !== 'function' ||
+      !publisherIds.every(id => userIdPattern.test(id))) {
+    throw new Error('Account secret, mail delivery, and valid publisher IDs are required.');
+  }
+  const publishers = new Set(publisherIds);
+  const config = {
+    appName: 'Parrotbook',
+    baseURL: appUrl.origin,
+    basePath: '/api/account/internal',
+    secret,
+    trustedOrigins: [appUrl.origin],
+    database: { db: database.db, type: database.type, transaction: true },
+    user: { modelName: 'user' },
+    session: { disableSessionRefresh: true, expiresIn: 14 * 24 * 3600 },
+    advanced: {
+      cookiePrefix: 'parrotbook',
+      useSecureCookies: appUrl.protocol === 'https:',
+      defaultCookieAttributes: { sameSite: 'lax' },
+      ipAddress: { ipAddressHeaders: ['x-parrotbook-ip'] },
+      database: { generateId: ({ model }) => (model === 'user' ? 'usr_' : 'auth_') + randomBytes(18).toString('base64url') },
+    },
+    rateLimit: {
+      enabled: true, storage: 'database', window: 60, max: 40,
+      customRules: {
+        '/email-otp/send-verification-otp': { window: 60, max: 4 },
+        '/sign-in/email-otp': { window: 60, max: 10 },
+      },
+    },
+    logger: { disabled: true },
+    onAPIError: { onError() { /* Do not log email addresses, codes, or SQL parameters. */ } },
+    plugins: [emailOTP({
+      otpLength: 6, expiresIn: 600, allowedAttempts: 5, storeOTP: 'encrypted', resendStrategy: 'reuse',
+      async sendVerificationOTP({ email, otp }) { await sendCode({ email, code: otp }); },
+    })],
+  };
+  const auth = betterAuth(config);
+  const progress = createProgressStore(database);
+
+  async function authCall(request, path, fields, clientIp) {
+    const target = new URL(config.basePath + path, appUrl.origin);
+    const outgoing = new Headers(request.headers);
+    outgoing.set('Content-Type', 'application/json');
+    outgoing.set('x-parrotbook-ip', isIP(clientIp) ? clientIp : '127.0.0.1');
+    const response = await auth.handler(new Request(target, { method: 'POST', headers: outgoing, body: JSON.stringify(fields) }));
+    return betterAuthResponse(response);
+  }
+
+  async function handle(request, clientIp = '') {
+    const { pathname, search, origin: requestOrigin } = new URL(request.url);
+    if (requestOrigin !== appUrl.origin) return rejected(403);
+    const { method } = request;
+    const packPath = ownerRoute(pathname, search, method);
+    const progressMatch = scenePath.exec(pathname);
+    const route = pathname === '/api/account' && method === 'GET' ? 'account'
+      : method === 'POST' && ['/api/account/code', '/api/account/sign-in', '/api/account/sign-out'].includes(pathname) ? pathname.split('/').at(-1)
+        : pathname === '/api/me/progress' && method === 'GET' || progressMatch && ['GET', 'PUT'].includes(method) ? 'progress'
+          : packPath ? 'pack' : undefined;
+    if (!route || (search && route !== 'pack')) return notFound();
+    let body;
+    if (method !== 'GET') {
+      if (request.headers.get('Origin') !== appUrl.origin) return rejected(403);
+      if (request.body) {
+        if (request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return rejected(415);
+        try { body = await request.json(); } catch { return rejected(400); }
+        if (!body || typeof body !== 'object' || Array.isArray(body)) return rejected(400);
+      }
+    }
+    if (route === 'code' || route === 'sign-in') {
+      const email = readEmail(body?.email);
+      if (!email) return rejected(400);
+      if (route === 'code') return authCall(request, '/email-otp/send-verification-otp', { email, type: 'sign-in' }, clientIp);
+      if (typeof body.code !== 'string' || !/^\d{6}$/.test(body.code)) return rejected(400);
+      return authCall(request, '/sign-in/email-otp', { email, otp: body.code }, clientIp);
+    }
+    const session = await auth.api.getSession({ headers: new Headers({ Cookie: request.headers.get('Cookie') ?? '' }) });
+    const account = session?.user.emailVerified ? {
+      id: session.user.id, email: session.user.email, canPublish: publishers.has(session.user.id),
+    } : null;
+    if (route === 'account') return json({ account });
+    if (!account) return rejected(401);
+    const expectedAccount = request.headers.get('X-Parrotbook-Account');
+    if (expectedAccount && expectedAccount !== account.id) return json({ error: 'account_changed' }, 409);
+    if (route === 'sign-out') return authCall(request, '/sign-out', {}, clientIp);
+    if (route === 'pack') {
+      if (!account.canPublish) return rejected(403);
+      if (!invokeOwner) return unusable();
+      const result = await invokeOwner(method, packPath, body);
+      return json(result.data, result.status);
+    }
+
+    const sceneId = progressMatch?.[1];
+    if (!sceneId) return json({ progress: await progress.list(account.id) });
+    if (method === 'GET') return json({ progress: await progress.read(account.id, sceneId) });
+    if (!validPoint(body)) return rejected(400);
+    return json({ progress: await progress.write(account.id, sceneId, body) });
+  }
+
+  return {
+    async migrate() {
+      const migration = await getMigrations(config);
+      await migration.runMigrations();
+      await migrateProgress(database.db);
+    },
+    async fetch(request, clientIp) {
+      try { return await handle(request, clientIp); }
+      catch { return unusable(); }
+    },
+  };
+}

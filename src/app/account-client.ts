@@ -1,0 +1,48 @@
+export type Account = { id: string; email: string; canPublish: boolean };
+export type ProgressPoint = { roleId: string; lineId: string; completed: boolean };
+export type PracticeProgress = ProgressPoint & { sceneId: string; updatedAt: string };
+
+export class AccountRequestError extends Error {
+  constructor(readonly status: number) { super('Account request failed'); }
+}
+
+async function request<T>(path: string, options: {
+  method?: 'POST' | 'PUT'; body?: object; accountId?: string; signal?: AbortSignal;
+} = {}): Promise<T> {
+  const { method, body, accountId, signal } = options;
+  const timeout = AbortSignal.timeout(15000);
+  const response = await fetch(path, {
+    method, credentials: 'same-origin', cache: 'no-store', redirect: 'error',
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    headers: {
+      Accept: 'application/json',
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      ...(accountId ? { 'X-Parrotbook-Account': accountId } : {}),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) throw new AccountRequestError(response.status);
+  return response.json() as Promise<T>;
+}
+
+export function readAccount(signal?: AbortSignal) {
+  return request<{ account: Account | null }>('/api/account', { signal }).then(result => result.account);
+}
+export function sendSignInCode(email: string) {
+  return request('/api/account/code', { method: 'POST', body: { email } });
+}
+export function signIn(email: string, code: string) {
+  return request('/api/account/sign-in', { method: 'POST', body: { email, code } });
+}
+export function signOut(accountId: string) {
+  return request('/api/account/sign-out', { method: 'POST', body: {}, accountId });
+}
+export function readPracticeProgress(accountId: string, signal: AbortSignal) {
+  return request<{ progress: PracticeProgress[] }>('/api/me/progress', { accountId, signal }).then(result => result.progress);
+}
+export function readSceneProgress(accountId: string, sceneId: string, signal: AbortSignal) {
+  return request<{ progress: PracticeProgress | null }>(`/api/me/progress/${encodeURIComponent(sceneId)}`, { accountId, signal }).then(result => result.progress);
+}
+export function putSceneProgress(accountId: string, sceneId: string, point: ProgressPoint) {
+  return request(`/api/me/progress/${encodeURIComponent(sceneId)}`, { method: 'PUT', accountId, body: point });
+}

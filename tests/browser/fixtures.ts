@@ -19,13 +19,9 @@ function fulfillMedia(route: Route, body: Buffer, contentType: string) {
   return route.fulfill({ body, contentType, headers });
 }
 export async function routeContent(page: Page, sampleScene = false) {
-  await page.route('https://parrotbook-media-f6e09412.oss-cn-hongkong.aliyuncs.com/content/**', async route => {
-    const relative = new URL(route.request().url()).pathname.slice('/content/'.length);
-    if (!/^[A-Za-z0-9_/-]+\.(json|m4a|jpg)$/.test(relative)) return route.abort();
-    const type = mediaTypes[extname(relative)];
-    if (type) return fulfillMedia(route, await readFile(new URL(relative, contentRoot)), type);
-    const data = relative === 'catalog.json' ? structuredClone(publishedCatalog) : JSON.parse(await readFile(new URL(relative, contentRoot), 'utf8'));
-    for (const pack of sampleScene && relative === 'catalog.json' ? Object.values(data.packData) as Pack[] : []) {
+  async function catalogFixture() {
+    const data = structuredClone(publishedCatalog);
+    for (const pack of sampleScene ? Object.values(data.packData) as Pack[] : []) {
       const clip = pack.scenes.find((clip: { slug: string }) => clip.slug === 'patrick');
       if (clip) {
         const sample = JSON.parse(await readFile('tests/fixtures/sintel/scene.json', 'utf8'));
@@ -38,6 +34,17 @@ export async function routeContent(page: Page, sampleScene = false) {
         }
       }
     }
+    return data;
+  }
+  await page.route(url => url.pathname === '/api/packs' && !url.search, async route => {
+    await route.fulfill({ json: await catalogFixture(), headers: { 'Cache-Control': 'no-cache, must-revalidate' } });
+  });
+  await page.route('https://parrotbook-media-f6e09412.oss-cn-hongkong.aliyuncs.com/content/**', async route => {
+    const relative = new URL(route.request().url()).pathname.slice('/content/'.length);
+    if (!/^[A-Za-z0-9_/-]+\.(json|m4a|jpg)$/.test(relative)) return route.abort();
+    const type = mediaTypes[extname(relative)];
+    if (type) return fulfillMedia(route, await readFile(new URL(relative, contentRoot)), type);
+    const data = relative === 'catalog.json' ? await catalogFixture() : JSON.parse(await readFile(new URL(relative, contentRoot), 'utf8'));
     await route.fulfill({ json: data, headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' } });
   });
 }

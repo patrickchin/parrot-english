@@ -7,7 +7,8 @@ import { LanguageSelect } from './LanguageSelect';
 import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { Menu as MenuIcon } from 'lucide-react';
-import { downloadPath, dubsPath, packsPath } from './routes';
+import { accountPath, downloadPath, dubsPath, packsPath } from './routes';
+import { useAccount } from './AccountProvider';
 import { useSceneNavigation } from './useSceneNavigation';
 import { languagePath } from '../locale';
 
@@ -15,9 +16,11 @@ export function AppHeader({ onHelp, onBack }: { onHelp?: () => void; onBack?: ()
   const { language } = useLanguage();
   const { t } = useTranslation();
   const navigation = useSceneNavigation();
+  const { state: account } = useAccount();
   const destinations = [
     { page: 'packs', label: "navigation.packs", href: packsPath(language) },
     { page: 'dubs', label: "navigation.dubs", href: dubsPath(language) },
+    ...(account.status === 'ready' ? [{ page: 'account', label: account.account ? 'account.title' : 'account.signIn', href: accountPath(language) }] : []),
     ...(!mobileApp ? [{ page: 'download', label: 'appDownloads.navigation', href: downloadPath(language) }] : []),
   ];
   const activePage = ['pack', 'library', 'speaking'].includes(navigation.page) ? 'packs' : navigation.page;

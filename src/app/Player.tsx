@@ -15,17 +15,28 @@ import { lineWindow } from '../line-window';
 import { createLesson, lessonTakes, transitionLesson, type LessonEvent, type LessonState } from '../lesson-state';
 import type { RestoredDub } from '../dub-store';
 import { useDubAutosave } from './useDubAutosave';
+import { usePracticeProgress } from './usePracticeProgress';
+import type { PracticeProgress } from './account-client';
 import { Button as ControlButton } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
-export function Player({ scene, slug, notice, initial, rememberDraft, onBack, leaving, onConfirmLeave, onCancelLeave, onDirtyChange }: {
-  scene: PracticeScene; slug: string; notice?: string; initial?: RestoredDub; rememberDraft: (id?: string) => void; onBack: () => void; leaving: boolean; onConfirmLeave: () => void; onCancelLeave: () => void; onDirtyChange: (dirty: boolean) => void;
+export function Player({ scene, slug, notice, initial, resume, resumeUnavailable, rememberDraft, onBack, leaving, onConfirmLeave, onCancelLeave, onDirtyChange }: {
+  scene: PracticeScene; slug: string; notice?: string; initial?: RestoredDub; resume?: PracticeProgress; resumeUnavailable: boolean; rememberDraft: (id?: string) => void; onBack: () => void; leaving: boolean; onConfirmLeave: () => void; onCancelLeave: () => void; onDirtyChange: (dirty: boolean) => void;
 }) {
   const { language } = useLanguage();
   const { t } = useTranslation();
   const audioOnly = 'audio' in scene;
   const creditLinks = audioOnly ? scene.creditLinks : undefined;
-  const [lesson, send] = useReducer((state: LessonState, event: LessonEvent) => transitionLesson(state, event, scene), initial?.lesson ?? createLesson(scene));
+  const [lesson, send] = useReducer((state: LessonState, event: LessonEvent) => transitionLesson(state, event, scene), undefined, (): LessonState => {
+    if (initial) return initial.lesson;
+    const lesson = createLesson(scene);
+    if (!resume) return lesson;
+    const roleLines = scene.lines.filter(line => line.roleId === resume.roleId);
+    const lineIndex = roleLines.findIndex(line => line.id === resume.lineId);
+    // Earlier lines have no takes in this new device-local draft.
+    for (const line of roleLines.slice(0, lineIndex)) lesson.progress[line.id] = { status: 'skipped' };
+    return { ...lesson, step: 'practice', roleId: resume.roleId, lineIndex };
+  });
   const { step, roleId, lineIndex, progress } = lesson;
   const practiceRoles = scene.roles.filter(role => role.selectable !== false);
   const takes = useMemo(() => lessonTakes(progress), [progress]);
@@ -39,12 +50,14 @@ export function Player({ scene, slug, notice, initial, rememberDraft, onBack, le
   const [videoAspect, setVideoAspect] = useState(16 / 9);
   const [localVideo, setLocalVideo] = useState<string>();
   const [localSource, setLocalSource] = useState<Blob | undefined>(initial?.source);
+  const [saveLocalDraft, setSaveLocalDraft] = useState(!resume);
   useEffect(() => {
     if (!localSource) return;
     const url = URL.createObjectURL(localSource); setLocalVideo(url);
     return () => URL.revokeObjectURL(url);
   }, [localSource]);
-  const autosave = useDubAutosave(scene, slug, lesson, initial, localSource);
+  const autosave = useDubAutosave(scene, slug, lesson, initial, localSource, saveLocalDraft);
+  const accountProgress = usePracticeProgress(scene.id);
   const source = audioOnly ? asset(scene, scene.audio) : scene.mode === 'local' ? localVideo : asset(scene, scene.video);
   const videoReady = !!source && videoStatus !== 'error' && (audioOnly || scene.mode !== 'local' || videoStatus === 'ready');
   const video = useRef<HTMLMediaElement>(null);
@@ -87,7 +100,16 @@ export function Player({ scene, slug, notice, initial, rememberDraft, onBack, le
   useEffect(() => { if (autosave.status === 'saved' && !autosave.dirty && step !== 'choose' && !leaving) rememberDraft(autosave.id); }, [autosave.status, autosave.dirty, autosave.id, step, leaving, rememberDraft]);
 
   function saveTake(id: string, take: Take) {
-    send({ type: 'SAVE_TAKE', id, take }); onDirtyChange(true);
+    practice({ type: 'SAVE_TAKE', id, take }); onDirtyChange(true);
+  }
+  function practice(event: LessonEvent) {
+    if (!saveLocalDraft) setSaveLocalDraft(true);
+    send(event);
+    if (!accountProgress.enabled) return;
+    const next = transitionLesson(lesson, event, scene);
+    if (next === lesson || next.step === 'choose') return;
+    const line = scene.lines.filter(line => line.roleId === next.roleId)[next.lineIndex];
+    accountProgress.save({ roleId: next.roleId, lineId: line.id, completed: next.step === 'result' });
   }
   useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
   useEffect(() => { if (leaving) media.stop(); }, [leaving]);
@@ -105,6 +127,7 @@ export function Player({ scene, slug, notice, initial, rememberDraft, onBack, le
   function reset() {
     media.stop(); media.setError('');
     autosave.startNew(); rememberDraft();
+    accountProgress.reset();
     send({ type: 'RESET' });
     onDirtyChange(false);
     if (video.current) video.current.currentTime = 0;
@@ -113,20 +136,21 @@ export function Player({ scene, slug, notice, initial, rememberDraft, onBack, le
     if (!file) return;
     if (file.size > 100 * 1024 * 1024 || !/\.(mp4|webm|mov)$/i.test(file.name)) { media.setError("errors.invalidVideoFile"); return; }
     media.stop(); media.setError(''); setVideoStatus('loading');
+    if (step === 'practice' && !saveLocalDraft) setSaveLocalDraft(true);
     setLocalSource(file);
   }
-  function chooseLine(index: number) { media.stop(); media.setError(''); if (step === 'practice' && index === lineIndex) return; onDirtyChange(true); send({ type: 'CHOOSE_LINE', index }); }
+  function chooseLine(index: number) { media.stop(); media.setError(''); if (step === 'practice' && index === lineIndex) return; onDirtyChange(true); practice({ type: 'CHOOSE_LINE', index }); }
   function nextLine() {
     media.stop(); media.setError('');
     onDirtyChange(true);
-    send({ type: 'NEXT' });
+    practice({ type: 'NEXT' });
     if (lineIndex === rolesLines.length - 1 && video.current) video.current.currentTime = 0;
   }
   function selectRole(roleId: string) {
     if (!busy && position === 0) media.prepareVideo();
     send({ type: 'SELECT_ROLE', roleId });
   }
-  function startPractice() { media.stop(); media.setError(''); media.prepareVideo(); onDirtyChange(true); send({ type: 'START' }); }
+  function startPractice() { media.stop(); media.setError(''); media.prepareVideo(); onDirtyChange(true); practice({ type: 'START' }); }
   function playScene() { if (step === 'result') void media.replay(takes); else void media.preview(step === 'practice' ? line : undefined); }
 
   const graphRecordings = useMemo(() => step === 'result'
@@ -180,6 +204,7 @@ export function Player({ scene, slug, notice, initial, rememberDraft, onBack, le
       <section aria-label={step === 'choose' ? t(audioOnly ? "player.startDubbing" : "player.chooseARole") : step === 'result' ? audioOnly ? resultTitle : t("player.dubComplete") : t("player.recordYourLines")} className="player-workspace">
         {step === 'choose' && <div className="player-choose text-center">
           <h1 className="font-display text-2xl font-bold">{t(`content:scenes.${scene.id}.title`, { defaultValue: scene.title })}</h1>
+          {resumeUnavailable && <p role="status" className="mt-3 text-sm text-muted-foreground">{t('account.resumeUnavailable')}</p>}
           {!audioOnly && <><h2 className="mt-3 text-base font-semibold text-muted-foreground">{t("player.chooseRolePrompt")}</h2>
           <div className="role-options mx-auto mt-5 flex max-w-2xl flex-wrap justify-center gap-3">{practiceRoles.map(r => <ControlButton variant="outline" key={r.id} onClick={() => selectRole(r.id)} aria-pressed={roleId === r.id} className="group h-auto min-h-17 flex-1 basis-50 justify-start gap-3 whitespace-normal px-4 py-3 text-left aria-pressed:border-primary aria-pressed:bg-accent"><RolePortrait scene={scene} role={r} /><span className="flex-1 font-bold">{t(`content:roles.${r.id}.name`, { defaultValue: r.name })}</span><Icon name="check" className="invisible group-aria-pressed:visible" /></ControlButton>)}</div></>}
           <div className="choose-actions mt-5">
@@ -190,7 +215,7 @@ export function Player({ scene, slug, notice, initial, rememberDraft, onBack, le
         {step !== 'choose' && <>
           <div className="practice-content">
             <span className="sr-only">{t(`content:roles.${role.id}.name`, { defaultValue: role.name })}</span>
-            <p role="status" className={autosave.status === 'saving' || autosave.status === 'error' ? 'mb-2 text-xs text-muted-foreground' : 'sr-only'}>{t(autosave.status === 'saved' ? "player.savedOnThisDevice" : autosave.status === 'saving' ? "player.saving" : autosave.status === 'error' ? "player.notSavedYet" : "player.savedOnThisDeviceOnly")}</p>
+            {saveLocalDraft && <p role="status" className={autosave.status === 'saving' || autosave.status === 'error' ? 'mb-2 text-xs text-muted-foreground' : 'sr-only'}>{t(autosave.status === 'saved' ? "player.savedOnThisDevice" : autosave.status === 'saving' ? "player.saving" : autosave.status === 'error' ? "player.notSavedYet" : "player.savedOnThisDeviceOnly")}</p>}
             <span className="sr-only">{t("recording.completedLines", { completed, total: rolesLines.length })}</span>
             <VoiceWaveform scene={scene} showReference={!audioOnly || !!scene.waveform} start={step === 'result' ? 0 : window.start} end={step === 'result' ? scene.duration : window.end} target={step === 'result' ? undefined : line} timeline={media.timeline} recordings={graphRecordings} recording={capturing} active={busy} idleTime={busy ? undefined : media.time} />
             {!audioOnly && <p className="sr-only">{t("recording.lineNumber", { number: lineIndex + 1, total: rolesLines.length })}</p>}
@@ -227,6 +252,12 @@ export function Player({ scene, slug, notice, initial, rememberDraft, onBack, le
             </div>
           </div>
         </>}
+        {resume && !accountProgress.status && step === 'practice' && <p role="status" className="mt-2 text-xs text-muted-foreground">{t('account.resumedNotice')}</p>}
+        {(accountProgress.status === 'saving' || accountProgress.status === 'saved') && <p role="status" className="sr-only">{t(accountProgress.status === 'saving' ? 'account.progressSaving' : 'account.progressSaved')}</p>}
+        {accountProgress.status === 'error' && <div className="player-error rounded-xl bg-destructive/10 p-3 text-sm">
+          <p role="alert">{t('account.progressSaveFailed')}</p>
+          <Button tone="quiet" className="mt-2" onClick={accountProgress.retry}>{t('account.retry')}</Button>
+        </div>}
         {media.error && <div className="player-error rounded-xl border border-danger/25 bg-destructive/10 p-3 text-sm leading-6 text-destructive"><p role="alert">{t(playerError, { defaultValue: t('errors.unexpected') })}</p>{!videoReady && <button onClick={() => { media.setError(''); setVideoStatus('loading'); video.current?.load(); }} className="mt-2 min-h-11 rounded-lg px-2 font-bold underline">{t(audioOnly ? "speaking.reloadAudio" : "player.reloadVideo")}</button>}
           {media.diagnostic && <details className="mt-2">
             <summary className="min-h-11 cursor-pointer content-center font-bold underline">{t('player.errorDetails')}</summary>

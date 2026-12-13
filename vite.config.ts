@@ -30,10 +30,46 @@ function authoringPreview(): Plugin {
   } };
 }
 
-// Public service endpoints only. Owner authentication stays in the private page.
+const accountsRoute = /^\/api\/(?:account|me\/progress|packs)(?:\/|$)/;
+function localAccountsOrigin() {
+  const configured = process.env.ACCOUNTS_DEV_ORIGIN;
+  if (!configured) return;
+  const url = new URL(configured);
+  if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || url.href !== url.origin + '/' || url.username || url.password) {
+    throw new Error('ACCOUNTS_DEV_ORIGIN must be a loopback HTTP origin.');
+  }
+  return url.origin;
+}
+
 function apiConfiguration(): Plugin {
-  const middleware = (request: import('node:http').IncomingMessage, response: import('node:http').ServerResponse, next: () => void) => {
-    const path = new URL(request.url ?? '/', 'http://localhost').pathname;
+  const middleware = (preview: boolean) => async (request: import('node:http').IncomingMessage, response: import('node:http').ServerResponse, next: () => void) => {
+    const url = new URL(request.url ?? '/', 'http://localhost');
+    const path = url.pathname;
+    if (path === '/api/packs' && !url.search && (request.method === 'GET' || request.method === 'HEAD')) {
+      if (!preview) {
+        request.url = '/__content/catalog.json';
+        return next();
+      }
+      try {
+        const upstream = await fetch('https://parrotbook-media-f6e09412.oss-cn-hongkong.aliyuncs.com/content/catalog.json', {
+          method: request.method, redirect: 'error', signal: AbortSignal.timeout(10000),
+        });
+        if (upstream.ok) {
+          const body = request.method === 'HEAD' ? undefined : Buffer.from(await upstream.arrayBuffer());
+          response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+          response.end(body);
+          return;
+        }
+      } catch { /* Report an unavailable local preview catalog. */ }
+      response.writeHead(503, { 'Cache-Control': 'no-store' });
+      response.end();
+      return;
+    }
+    if (accountsRoute.test(path) && !localAccountsOrigin()) {
+      response.writeHead(503, { 'Cache-Control': 'private, no-store', 'Content-Type': 'application/json' });
+      response.end('{"error":"unavailable"}');
+      return;
+    }
     if (path === '/api/mobile-downloads') {
       const { ANDROID_APK_URL: apk, ANDROID_PLAY_URL: play, IOS_TESTFLIGHT_URL: testflight, IOS_APP_STORE_URL: appStore } = process.env;
       response.setHeader('Content-Type', 'application/json');
@@ -41,10 +77,10 @@ function apiConfiguration(): Plugin {
       response.end(JSON.stringify({ apk, play, testflight, appStore }));
       return;
     }
-    if (!['/api/owner-config', '/api/share-config'].includes(path)) return next();
+    if (path !== '/api/share-config') return next();
     let apiBase: string | undefined;
     try {
-      const url = new URL(process.env[path === '/api/owner-config' ? 'OWNER_API_URL' : 'SHARE_API_URL'] ?? '');
+      const url = new URL(process.env.SHARE_API_URL ?? '');
       if (url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash) apiBase = url.href.replace(/\/$/, '');
     } catch { /* The page explains that this service has not been configured. */ }
     response.statusCode = apiBase ? 200 : 503;
@@ -52,6 +88,13 @@ function apiConfiguration(): Plugin {
     response.setHeader('Cache-Control', 'no-store');
     response.end(JSON.stringify(apiBase ? { apiBase } : { error: 'not_configured' }));
   };
-  return { name: 'public-api-configuration', configureServer(server) { server.middlewares.use(middleware); }, configurePreviewServer(server) { server.middlewares.use(middleware); } };
+  return { name: 'public-api-configuration', configureServer(server) { server.middlewares.use(middleware(false)); }, configurePreviewServer(server) { server.middlewares.use(middleware(true)); } };
 }
-export default defineConfig({ define: { __APP_REVISION__: JSON.stringify(execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()) }, plugins: [react(), apiConfiguration(), authoringPreview()], resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } } });
+const accountsOrigin = localAccountsOrigin();
+const proxy = accountsOrigin ? { [accountsRoute.source]: accountsOrigin } : undefined;
+export default defineConfig({
+  define: { __APP_REVISION__: JSON.stringify(execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()) },
+  plugins: [react(), apiConfiguration(), authoringPreview()],
+  server: { proxy }, preview: { proxy },
+  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+});

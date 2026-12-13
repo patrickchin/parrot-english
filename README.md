@@ -109,12 +109,8 @@ npm run mobile:sync
   `cd android && ./gradlew :app:assembleDebug` with JDK 21 and Android SDK 36.
   The debug APK is `android/app/build/outputs/apk/debug/app-debug.apk`. Use a
   device with an up-to-date Android System WebView.
-- **Owner tools.** Open `parrotbook://open/en/owner/packs` on a device with the
-  app installed. The existing access key and configured owner service are still
-  required. For publishing, compress the prepared pack folder into a ZIP and
-  select it in the system file picker. Local video preview works in Scene
-  Studio. YouTube preview uses the hosted `studio-preview.html` shipped by the
-  website build.
+- **Publisher tools.** Open Account on the Parrotbook website and sign in with
+  a designated publisher account to manage collections and open Scene Studio.
 
 Run `npm run mobile:sync` again after changing shared source. The app build bundles
 application code and branding. The website and its configuration stay on ESA,
@@ -152,11 +148,11 @@ content changes does not publish them; run `npm run content:publish` explicitly.
 
 Original downloads and authoring outputs remain ignored under
 `content/local-dubbing/`; the earlier licensed sample remains an internal test
-fixture only. Learner recordings remain in browser storage. No account,
-database, voice generation, or speech scoring is involved. Microphone capture
-uses native browser APIs; actual iPhone/Android hardware and WeChat still need
-manual checks before a child pilot. The [infrastructure record](docs/infrastructure.md)
-describes the current service and previous services parked with data retained.
+fixture only. Learner recordings remain in browser storage. Website accounts
+save practice progress across devices once the account service is configured.
+Microphone capture uses native browser APIs. Physical iPhone and Android
+devices and WeChat still need manual checks before a child pilot.
+[Accounts setup](docs/accounts-and-progress.md) · [Infrastructure record](docs/infrastructure.md)
 
 ## Scene manifests
 

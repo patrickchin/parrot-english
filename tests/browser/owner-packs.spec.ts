@@ -3,12 +3,13 @@ import type { Page } from '@playwright/test';
 import { publishedCatalog, packs, clips, readScene, sceneFile } from '../content-fixtures';
 import type { Pack } from '../../src/content-pack';
 import type { Scene } from '../../src/scene';
+import type { Account } from '../../src/app/account-client';
 import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import { mobileViewports, mobileScreenshot, touchControl } from './mobile-viewports';
 
-const ownerKey = 'test-only-owner-access-key';
+const publisher: Account = { id: 'usr_fixturePublisher', email: 'publisher@example.test', canPublish: true };
 const uploadId = 'upl_ownerBrowserTest';
 const patrickManifest: Omit<Scene, 'base'> = readScene('patrick');
 const patrickClip = clips.find(clip => clip.slug === 'patrick')!;
@@ -51,7 +52,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => rm(directory, { recursive: true, force: true }));
 
-async function ownerService(page: Page, options: { failFile?: boolean; failPublication?: boolean } = {}) {
+async function ownerService(page: Page, options: { failFile?: boolean; failPublication?: boolean; startingAccount?: Account | null } = {}) {
   await page.addInitScript(() => {
     // Browser debugging protocols omit disk-backed File bodies. Observe the
     // actual File passed to native XHR without changing its bytes or transport.
@@ -78,29 +79,29 @@ async function ownerService(page: Page, options: { failFile?: boolean; failPubli
     current.packData = Object.fromEntries(current.packs.map(item => [item.id, packData[item.id]]));
     if (!managed.some(item => item.visible && item.scenes.some(scene => scene.id === current.featuredSceneId))) delete current.featuredSceneId;
   };
-  const state = { starts: 0, refreshes: 0, puts: 0, publishes: 0, published: false };
+  const state = { starts: 0, refreshes: 0, puts: 0, publishes: 0, published: false, account: options.startingAccount === undefined ? publisher : options.startingAccount };
   let fileFailed = false, publishFailed = false;
   let descriptors: { path: string; size: number; type: string }[] = [];
-  await page.route('**/api/owner-config', route => route.fulfill({ json: { apiBase: '/api/owner' } }));
+  await page.route('**/api/account', route => route.fulfill({ json: { account: state.account } }));
   await page.route(catalogUrl, route => route.fulfill({ json: current }));
   const plan = () => ({ id: uploadId, uploads: descriptors.map(file => ({ path: file.path,
     url: new URL(`uploads/${uploadId}/files/${file.path}?signature=test`, catalogUrl).href,
     headers: { 'Content-Type': file.type, 'x-oss-object-acl': 'private' } })) });
-  await page.route('**/api/owner/**', async route => {
+  await page.route(url => url.pathname.startsWith('/api/packs/') || url.pathname === '/api/packs' && url.searchParams.get('view') === 'manage', async route => {
     const request = route.request();
-    if (request.headers().authorization !== `Bearer ${ownerKey}`) return route.fulfill({ status: 401, json: { message: 'Owner access is required.' } });
-    expect(request.url()).not.toContain(ownerKey);
+    if (!state.account?.canPublish) return route.fulfill({ status: 403, json: { error: 'forbidden' } });
+    expect(request.headers().authorization).toBeUndefined();
+    expect(request.headers()['x-parrotbook-account']).toBe(state.account.id);
     const path = new URL(request.url()).pathname;
-    if (path.endsWith('/session')) return route.fulfill({ json: { ok: true } });
-    if (path === '/api/owner/packs') return route.fulfill({ json: { packs: managed.map(item => ({ ...item, scenes: item.visible ? item.scenes : [] })), featuredSceneId: current.featuredSceneId ?? null } });
-    if (path === '/api/owner/catalog/featured-scene') {
+    if (path === '/api/packs') return route.fulfill({ json: { packs: managed.map(item => ({ ...item, scenes: item.visible ? item.scenes : [] })), featuredSceneId: current.featuredSceneId ?? null } });
+    if (path === '/api/packs/catalog/featured-scene') {
       expect(request.method()).toBe('PATCH');
       const { sceneId } = request.postDataJSON();
       if (sceneId !== null && !managed.some(item => item.visible && item.scenes.some(scene => scene.id === sceneId))) return route.fulfill({ status: 404 });
       current.featuredSceneId = sceneId ?? undefined;
       return route.fulfill({ json: { featuredSceneId: sceneId } });
     }
-    if (path.startsWith('/api/owner/packs/')) {
+    if (/^\/api\/packs\/pack_[A-Za-z0-9_-]+$/.test(path)) {
       const id = path.split('/').at(-1)!;
       const index = managed.findIndex(item => item.id === id);
       if (request.method() === 'PATCH') managed[index].visible = request.postDataJSON().visible;
@@ -109,7 +110,7 @@ async function ownerService(page: Page, options: { failFile?: boolean; failPubli
       syncCatalog();
       return route.fulfill({ status: 204 });
     }
-    if (path === '/api/owner/uploads') {
+    if (path === '/api/packs/uploads') {
       state.starts++; descriptors = request.postDataJSON().files;
       expect(descriptors.map(file => file.path).sort()).toEqual([...bodies.keys()].sort());
       return route.fulfill({ json: plan() });
@@ -131,6 +132,7 @@ async function ownerService(page: Page, options: { failFile?: boolean; failPubli
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'PUT', 'Access-Control-Allow-Headers': 'content-type,x-oss-object-acl' } });
     expect(request.method()).toBe('PUT');
     expect(request.headers().authorization).toBeUndefined();
+    expect(request.headers()['x-parrotbook-account']).toBeUndefined();
     expect(request.headers()['x-oss-object-acl']).toBe('private');
     const path = new URL(request.url()).pathname.split(`/uploads/${uploadId}/files/`)[1];
     state.puts++;
@@ -150,35 +152,30 @@ async function ownerService(page: Page, options: { failFile?: boolean; failPubli
   return state;
 }
 
-async function unlock(page: Page) {
+async function openManagement(page: Page) {
   await page.goto('/en/owner/packs');
-  await page.getByLabel('Owner access key', { exact: true }).fill(ownerKey);
-  await page.getByRole('button', { name: 'Unlock uploads', exact: true }).click();
   await expect(page.getByLabel('Choose collection folder', { exact: true })).toBeVisible();
 }
 
-test('owner access protects folder uploads and never persists the access key', async ({ page }) => {
-  const state = await ownerService(page);
+test('pack management requires an account with publishing permission', async ({ page }) => {
+  const state = await ownerService(page, { startingAccount: null });
   await page.goto('/en/owner/packs');
   await expect(page.getByRole('heading', { level: 1, name: 'Manage collections', exact: true })).toBeVisible();
+  await expect(page.getByText('Sign in to manage packs.', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Choose collection folder', { exact: true })).toHaveCount(0);
-  await page.getByLabel('Owner access key', { exact: true }).fill('wrong-test-key');
-  await page.getByRole('button', { name: 'Unlock uploads', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('The access key was not accepted.');
-  expect(state.starts).toBe(0);
-  await page.getByLabel('Owner access key', { exact: true }).fill(ownerKey);
-  await page.getByRole('button', { name: 'Unlock uploads', exact: true }).click();
-  await expect(page.getByLabel('Choose collection folder', { exact: true })).toBeVisible();
-  const stored = await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }));
-  expect(stored).not.toContain(ownerKey);
+  state.account = { id: 'usr_fixtureReader', email: 'reader@example.test', canPublish: false };
   await page.reload();
-  await expect(page.getByLabel('Owner access key', { exact: true })).toHaveValue('');
+  await expect(page.getByText('Only publishers can manage packs.', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Choose collection folder', { exact: true })).toHaveCount(0);
+  state.account = publisher;
+  await openManagement(page);
+  await expect(page.getByLabel('Owner access key', { exact: true })).toHaveCount(0);
+  expect(state.starts).toBe(0);
 });
 
 test('the owner can trim Patrick’s existing subtitles and reopen the saved timings', async ({ page }) => {
   await ownerService(page);
-  await unlock(page);
+  await openManagement(page);
   const studio = await importPatrick(page);
   const timeline = studio.getByRole('region', { name: 'Timeline', exact: true });
   const details = studio.getByRole('complementary', { name: 'Selection details', exact: true });
@@ -209,7 +206,7 @@ test('the owner can trim Patrick’s existing subtitles and reopen the saved tim
   await studio.getByRole('button', { name: 'Save draft', exact: true }).click();
   await expect(studio.getByRole('status').filter({ hasText: 'Draft saved in this browser.' })).toBeVisible();
 
-  await unlock(page);
+  await openManagement(page);
   await studio.getByLabel('Draft actions', { exact: true }).click();
   await studio.getByLabel('Saved drafts', { exact: true }).selectOption({ label: 'Patrick timing draft' });
   await expect(cue).toHaveAttribute('aria-pressed', 'true');
@@ -232,7 +229,7 @@ async function importPatrick(page: Page) {
 
 test('the owner can preview Patrick’s recording windows and preserve manifest fields on export', async ({ page }, info) => {
   await ownerService(page);
-  await unlock(page);
+  await openManagement(page);
   const studio = await importPatrick(page);
   const preview = studio.getByLabel('Preview', { exact: true }).and(studio.locator('video'));
   await expect(preview).toHaveAttribute('src', patrickScene.mediaBase + patrickScene.video);
@@ -314,7 +311,7 @@ test('the timeline seeks a YouTube source relative to the clip start', async ({ 
       window.onYouTubeIframeAPIReady();
     `,
   }));
-  await unlock(page);
+  await openManagement(page);
   const studio = page.getByRole('region', { name: 'Scene studio', exact: true });
   await studio.getByLabel('Clip starts at (seconds)', { exact: true }).fill('17');
   await studio.getByLabel('Clip ends at (seconds)', { exact: true }).fill('23.2');
@@ -329,7 +326,7 @@ test('the timeline seeks a YouTube source relative to the clip start', async ({ 
 
 test('an owner publishes a native folder without franchise metadata and its pack becomes searchable without rebuilding', async ({ page }, info) => {
   const state = await ownerService(page);
-  await unlock(page);
+  await openManagement(page);
   await page.getByLabel('Choose collection folder', { exact: true }).setInputFiles(packFolder);
   await expect(page.getByRole('heading', { level: 3, name: pack.title, exact: true })).toBeVisible();
   const viewports = info.project.name.startsWith('mobile-qa-') ? mobileViewports : [320, 390, 768, 1440].map(width => ({ width, height: 900, name: String(width) }));
@@ -371,7 +368,7 @@ test('an owner publishes a native folder without franchise metadata and its pack
 
 test('failed transfers refresh signed URLs and retry without repeating completed uploads', async ({ page }) => {
   const state = await ownerService(page, { failFile: true });
-  await unlock(page);
+  await openManagement(page);
   await page.getByLabel('Choose collection folder', { exact: true }).setInputFiles(packFolder);
   await page.getByRole('button', { name: 'Upload and publish', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Completed files are kept for retry.');
@@ -383,7 +380,7 @@ test('failed transfers refresh signed URLs and retry without repeating completed
 
 test('an uncertain publication can be retried without uploading files again', async ({ page }) => {
   const state = await ownerService(page, { failPublication: true });
-  await unlock(page);
+  await openManagement(page);
   await page.getByLabel('Choose collection folder', { exact: true }).setInputFiles(packFolder);
   await page.getByRole('button', { name: 'Upload and publish', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Publication could not be confirmed.');
@@ -401,7 +398,7 @@ test('an in-flight transfer has a navigation warning and can be cancelled before
     await pending;
     await route.abort('aborted').catch(() => {});
   });
-  await unlock(page);
+  await openManagement(page);
   await page.getByLabel('Choose collection folder', { exact: true }).setInputFiles(packFolder);
   await page.getByRole('button', { name: 'Upload and publish', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Cancel upload', exact: true })).toBeVisible();
@@ -418,13 +415,11 @@ test('an in-flight transfer has a navigation warning and can be cancelled before
 test('owner setup failure is visible and an invalid folder never starts an upload', async ({ page }) => {
   await ownerService(page);
   let configured = false;
-  await page.route('**/api/owner-config', route => route.fulfill({ status: configured ? 200 : 503, json: configured ? { apiBase: '/api/owner' } : { error: 'not_configured' } }));
+  await page.route('**/api/account', route => route.fulfill({ status: configured ? 200 : 503, json: configured ? { account: publisher } : { error: 'unavailable' } }));
   await page.goto('/en/owner/packs');
-  await expect(page.getByRole('alert')).toContainText('Owner uploads are not available yet.');
+  await expect(page.getByRole('status')).toContainText('Accounts are temporarily unavailable.');
   configured = true;
-  await page.getByRole('button', { name: 'Reload', exact: true }).click();
-  await page.getByLabel('Owner access key', { exact: true }).fill(ownerKey);
-  await page.getByRole('button', { name: 'Unlock uploads', exact: true }).click();
+  await page.reload();
   const invalid = join(directory, 'invalid-pack');
   await mkdir(invalid, { recursive: true });
   await writeFile(join(invalid, 'pack.json'), JSON.stringify({ ...pack, title: '' }));
@@ -460,7 +455,7 @@ test('the owner can change or clear the public featured scene at runtime', async
   const title = (clip: typeof featured) => publishedCatalog.packData[clip.packId].locales?.en?.scenes[clip.id]?.title ?? clip.title;
   const picker = page.getByRole('combobox', { name: 'Featured scene', exact: true });
   const save = page.getByRole('button', { name: 'Save featured scene', exact: true });
-  await unlock(page);
+  await openManagement(page);
   await expect(picker).toHaveValue('');
   await picker.selectOption(featured.id);
   await save.click();
@@ -475,7 +470,7 @@ test('the owner can change or clear the public featured scene at runtime', async
   }
   await region.getByRole('link', { name: /Start dubbing/ }).click();
   await expect(page.getByRole('button', { name: 'Start dubbing', exact: true })).toBeEnabled();
-  await unlock(page);
+  await openManagement(page);
   await expect(picker).toHaveValue(featured.id);
   await picker.selectOption(second.id);
   await save.click();
@@ -483,7 +478,7 @@ test('the owner can change or clear the public featured scene at runtime', async
   await (await headerDestination(page, 'Browse')).click();
   await expect(page.getByRole('region', { name: title(second), exact: true })).toBeVisible();
   await expect(region).toHaveCount(0);
-  await unlock(page);
+  await openManagement(page);
   await picker.selectOption('');
   await save.click();
   await expect(page.getByRole('status')).toHaveText('Featured scene updated.');
@@ -494,7 +489,7 @@ test('the owner can change or clear the public featured scene at runtime', async
 
 test('owner management hides, restores and deletes packs through the owner API', async ({ page }, info) => {
   await ownerService(page);
-  await unlock(page);
+  await openManagement(page);
   const title = packs[0].data.title;
   const management = page.getByRole('region', { name: 'Your collections', exact: true });
   const row = management.getByRole('listitem').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
@@ -510,13 +505,13 @@ test('owner management hides, restores and deletes packs through the owner API',
   const memes = categoryCards(page).getByText(title, { exact: true });
   await memes.click();
   await expect(page.getByRole('status')).toHaveText('No collections yet');
-  await unlock(page);
+  await openManagement(page);
   await row.getByRole('button', { name: `Show ${title}`, exact: true }).click();
   await expect(row.getByText('Visible in Collections', { exact: true })).toBeVisible();
   await (await headerDestination(page, 'Browse')).click();
   await memes.click();
   await expect(page.getByRole('button', { name: /^Choose scene:/ })).toHaveCount(packs[0].data.scenes.length);
-  await unlock(page);
+  await openManagement(page);
   await row.getByRole('button', { name: `Delete ${title}`, exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('Shared videos, audio and images remain in storage.');

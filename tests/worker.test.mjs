@@ -85,18 +85,80 @@ test('gzip text assets preserve Unicode content and ignore byte ranges of the co
 });
 
 
-test('public API configuration exposes only valid HTTPS endpoints and private pages avoid indexing', async () => {
+test('share configuration uses the site API when the provider endpoint is valid and private pages avoid indexing', async () => {
   const worker = createWorker({ '/index.html': { type: 'text/html', body: 'app', encoding: 'utf8' } });
-  for (const [path, key] of [['/api/owner-config', 'OWNER_API_URL'], ['/api/share-config', 'SHARE_API_URL']]) {
+  for (const [path, key] of [['/api/share-config', 'SHARE_API_URL']]) {
     const get = (value) => worker.fetch(new Request('https://parrotbook.test' + path), undefined, { [key]: value });
     for (const value of [undefined, '', 'http://example.com', 'https://secret@example.com', 'https://example.com/?key=secret', 'https://example.com/#secret']) assert.equal((await get(value)).status, 503);
     const response = await get('https://api.example.com/');
-    assert.deepEqual(await response.json(), { apiBase: 'https://api.example.com' });
+    assert.deepEqual(await response.json(), { apiBase: 'https://parrotbook.test/api' });
     assert.equal(response.headers.get('cache-control'), 'no-store');
   }
-  for (const path of ['/en/owner/packs', '/en/s/shr_ABCDEFGHIJKLMNOPQRSTUVWX']) {
+  for (const path of ['/en/owner/packs', '/en/account', '/en/s/shr_ABCDEFGHIJKLMNOPQRSTUVWX']) {
     const response = await worker.fetch(new Request('https://parrotbook.test' + path));
     assert.equal(response.headers.get('x-robots-tag'), 'noindex');
     assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
   }
+});
+
+test('guest sharing uses the site API and forwards creator tokens without account cookies', async t => {
+  const origin = 'https://parrotbook.test';
+  const provider = 'https://guest.example.test';
+  const request = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 204 }));
+  const url = '/api/shares/shr_ABCDEFGHIJKLMNOPQRSTUVWX';
+  const worker = createWorker({});
+  const response = await worker.fetch(new Request(origin + url, {
+    method: 'DELETE', headers: { Origin: origin, Authorization: 'Bearer cap_test', Cookie: 'unused=session' },
+  }), undefined, { SHARE_API_URL: provider });
+  const [target, options] = request.mock.calls[0].arguments;
+  assert.equal(target, provider + url.slice(4));
+  assert.equal(options.headers.has('Cookie'), false);
+  assert.equal(options.headers.get('Authorization'), 'Bearer cap_test');
+  assert.equal(options.headers.get('Origin'), origin);
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get('x-robots-tag'), 'noindex');
+});
+
+test('one packs API serves the public catalog without credentials and forwards private requests to the accounts service', async t => {
+  const app = 'https://parrotbook.test';
+  const upstream = 'https://accounts.example.test';
+  const worker = createWorker({});
+  const env = { ACCOUNTS_ORIGIN: upstream, ACCOUNTS_GATEWAY_SECRET: 'gateway-test-value'.repeat(3) };
+  const call = (path, options, bindings = env) => worker.fetch(new Request(app + path, options), undefined, bindings);
+  const requests = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (String(url).startsWith(upstream)) {
+      const headers = new Headers({ 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public' });
+      headers.append('Set-Cookie', 'session=example; Secure; HttpOnly');
+      headers.append('Set-Cookie', 'other=example; Secure; HttpOnly');
+      return new Response('{"ok":true}', { headers });
+    }
+    if (options.headers.get('If-None-Match')) return new Response(null, { status: 304, headers: { ETag: '"test"' } });
+    return Response.json({ version: 1, packs: [] }, { headers: { ETag: '"test"' } });
+  });
+  assert.equal((await call('/api/owner-config')).status, 404);
+  assert.equal((await call('/api/account', undefined, {})).status, 503);
+  assert.equal((await call('/api/packs?view=manage', undefined, {})).status, 503);
+  const publicResponse = await call('/api/packs', { headers: { Cookie: 'session=client', Authorization: 'Bearer excluded' } }, {});
+  assert.deepEqual(await publicResponse.json(), { version: 1, packs: [] });
+  assert.equal(publicResponse.headers.get('etag'), '"test"');
+  const [catalogUrl, catalogOptions] = requests.mock.calls[0].arguments;
+  assert.match(String(catalogUrl), /oss-cn-hongkong\.aliyuncs\.com\/content\/catalog\.json$/);
+  assert.equal(catalogOptions.headers.has('Cookie'), false);
+  assert.equal(catalogOptions.headers.has('Authorization'), false);
+  assert.equal((await call('/api/packs', { headers: { 'If-None-Match': '"test"' } })).status, 304);
+  const options = {
+    method: 'POST', body: '{"uploads":["upl_sample"]}',
+    headers: { 'Content-Type': 'application/json', Origin: app, Cookie: 'session=client', 'X-Parrotbook-Gateway': 'client-value' },
+  };
+  assert.equal((await call('/api/packs/publish', { ...options, headers: { ...options.headers, Origin: 'https://other.test' } })).status, 403);
+  const result = await call('/api/packs/publish', options);
+  const [target, forwarded] = requests.mock.calls[2].arguments;
+  assert.equal(target.href, upstream + '/api/packs/publish');
+  assert.equal(forwarded.headers.get('x-parrotbook-gateway'), env.ACCOUNTS_GATEWAY_SECRET);
+  assert.equal(forwarded.headers.get('cookie'), 'session=client');
+  assert.equal(forwarded.redirect, 'error');
+  assert.equal(Buffer.from(forwarded.body).toString(), options.body);
+  assert.equal(result.headers.get('access-control-allow-origin'), null);
+  assert.equal(result.headers.get('cache-control'), 'private, no-store');
+  assert.equal(result.headers.getSetCookie().length, 2);
 });
