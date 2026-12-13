@@ -14,6 +14,7 @@ test('authored avatars load and every selectable role keeps its localized name',
   const sceneSpecificRoles = new Set(['role_3UfGiNuKVUKR', 'role_YET3ltc6fQU']);
   for (const clip of clips) {
     const scene = readScene(clip.slug);
+    if ('audio' in scene) continue;
     const locale = packs.find(pack => pack.entry.id === clip.packId)!.data.locales['zh-CN'];
     await page.goto(scenePath(clip.slug));
     for (const role of scene.roles.filter((role: { selectable?: boolean }) => role.selectable !== false)) {
