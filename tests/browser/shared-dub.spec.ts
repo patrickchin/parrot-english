@@ -1,4 +1,4 @@
-import { test, expect, catalogUrl } from './fixtures';
+import { test, expect, catalogUrl, categoryCards, openShows, showsShelf } from './fixtures';
 import { readFile } from 'node:fs/promises';
 
 const id = 'shr_ABCDEFGHIJKLMNOPQRSTUVWX';
@@ -52,7 +52,9 @@ test('an account-free playback link works independently of the content catalogue
   await page.unroute(catalogUrl);
   await page.getByRole('link', { name: 'Try a scene', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Pick a scene to dub', exact: true })).toBeVisible();
-  await expect(page.getByRole('main').getByRole('region').first().getByRole('link').first()).toBeVisible();
+  await expect(categoryCards(page)).toHaveCount(3);
+  await openShows(page);
+  await expect(showsShelf(page).getByRole('link').first()).toBeVisible();
   expect(catalogs).toBeGreaterThan(0);
 });
 
