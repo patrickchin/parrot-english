@@ -1,4 +1,4 @@
-import { test, expect, catalogUrl, headerDestination, categoryCards, openShows, showsShelf, showCard, homeLink } from './fixtures';
+import { test, expect, catalogUrl, isCatalogRequest, headerDestination, categoryCards, openShows, showsShelf, showCard, homeLink } from './fixtures';
 import type { Page } from '@playwright/test';
 import { publishedCatalog, packs, clips, readScene, sceneFile } from '../content-fixtures';
 import type { Pack } from '../../src/content-pack';
@@ -83,7 +83,7 @@ async function ownerService(page: Page, options: { failFile?: boolean; failPubli
   let fileFailed = false, publishFailed = false;
   let descriptors: { path: string; size: number; type: string }[] = [];
   await page.route('**/api/account', route => route.fulfill({ json: { account: state.account } }));
-  await page.route(catalogUrl, route => route.fulfill({ json: current }));
+  await page.route(isCatalogRequest, route => route.fulfill({ json: current }));
   const plan = () => ({ id: uploadId, uploads: descriptors.map(file => ({ path: file.path,
     url: new URL(`uploads/${uploadId}/files/${file.path}?signature=test`, catalogUrl).href,
     headers: { 'Content-Type': file.type, 'x-oss-object-acl': 'private' } })) });

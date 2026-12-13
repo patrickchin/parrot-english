@@ -8,6 +8,7 @@ import type { Clip, Pack } from '../../src/content-pack';
 import { browseShelves, hasTag, levels, sceneLevel, topics, type BrowseTag, type Level, type Topic } from '../../src/browse';
 
 export const catalogUrl = 'https://parrotbook-media-f6e09412.oss-cn-hongkong.aliyuncs.com/content/catalog.json';
+export const isCatalogRequest = (url: URL) => url.href === catalogUrl || (url.pathname === '/api/packs' && !url.search);
 const mediaTypes: Record<string, string> = { '.mp4': 'video/mp4', '.m4a': 'audio/mp4', '.jpg': 'image/jpeg' };
 function fulfillMedia(route: Route, body: Buffer, contentType: string) {
   const headers = { 'Access-Control-Allow-Origin': '*', 'Accept-Ranges': 'bytes' };

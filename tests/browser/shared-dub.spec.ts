@@ -1,4 +1,4 @@
-import { test, expect, catalogUrl, categoryCards, openShows, showsShelf } from './fixtures';
+import { test, expect, catalogUrl, isCatalogRequest, categoryCards, openShows, showsShelf } from './fixtures';
 import { readFile } from 'node:fs/promises';
 
 const id = 'shr_ABCDEFGHIJKLMNOPQRSTUVWX';
@@ -9,8 +9,9 @@ const videoUrl = new URL(`/guest-shares/published/${id}/video.mp4?signature=test
 test('an account-free playback link works independently of the content catalogue and only its creator can remove it', async ({ page }) => {
   let removed = false;
   let catalogs = 0;
-  page.on('request', request => { if (request.url() === catalogUrl) catalogs++; });
-  await page.route(catalogUrl, route => route.fulfill({ status: 503, json: { error: 'unavailable' } }));
+  page.on('request', request => { if (isCatalogRequest(new URL(request.url()))) catalogs++; });
+  const unavailable = (route: import('@playwright/test').Route) => route.fulfill({ status: 503, json: { error: 'unavailable' } });
+  await page.route(isCatalogRequest, unavailable);
   await page.route('**/api/share-config', route => route.fulfill({ json: { apiBase: '/api/guest' } }));
   await page.route('**/api/guest/shares/' + id, route => {
     if (route.request().method() === 'DELETE') {
@@ -49,7 +50,7 @@ test('an account-free playback link works independently of the content catalogue
   await expect(page.getByRole('status')).toHaveText('This video is unavailable, expired, or has been removed.');
   await expect(page.getByRole('button', { name: 'Remove shared video', exact: true })).toHaveCount(0);
   expect(catalogs).toBe(0);
-  await page.unroute(catalogUrl);
+  await page.unroute(isCatalogRequest, unavailable);
   await page.getByRole('link', { name: 'Try a scene', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Pick a scene to dub', exact: true })).toBeVisible();
   await expect(categoryCards(page)).toHaveCount(3);
