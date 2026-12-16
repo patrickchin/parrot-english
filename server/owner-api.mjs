@@ -10,6 +10,8 @@ const MiB = 1024 * 1024;
 const contentRoot = 'content/';
 const catalogKey = contentRoot + 'catalog.json';
 const ownerIndexKey = contentRoot + 'owner-packs.json';
+const adminAccount = Object.freeze({ id: 'usr_Y-aV44SKugDHMcqp-L-CnOWh', role: 'admin' });
+const historicalUploader = 'Patrick';
 const catalogLimit = 2 * MiB;
 const mime = { json: 'application/json', mp4: 'video/mp4', m4a: 'audio/mp4', jpg: 'image/jpeg' };
 const limits = { json: 2 * MiB, mp4: 100 * MiB, m4a: 100 * MiB, jpg: 10 * MiB };
@@ -45,7 +47,7 @@ function fileList(files) {
 // HTTP bearer verification belongs to the native FC trigger. The function
 // has one globally reserved invocation, making it the sole catalog writer.
 export function createOwnerApi({ client, bucket = ownerBucket, region = ownerRegion, revision = null,
-  displayName = 'Patrick', allowedOrigins = ['https://parrotbook.com', 'https://www.parrotbook.com'], now = Date.now, newId = () => 'upl_' + randomBytes(12).toString('base64url') }) {
+  displayName = historicalUploader, allowedOrigins = ['https://parrotbook.com', 'https://www.parrotbook.com'], now = Date.now, newId = () => 'upl_' + randomBytes(12).toString('base64url') }) {
   if (!Array.isArray(allowedOrigins) || !allowedOrigins.length || allowedOrigins.some(origin => {
     try { return typeof origin !== 'string' || new URL(origin).origin !== origin || !/^https?:$/.test(new URL(origin).protocol); }
     catch { return true; }
@@ -114,7 +116,7 @@ export function createOwnerApi({ client, bucket = ownerBucket, region = ownerReg
     return stored ? validateCatalog(stored.value) : { version: 1, packs: [] };
   }
   const combine = (index, current) => [...new Map([...index.packs, ...current.packs].map(entry => [entry.id, entry])).values()];
-  const entryOf = result => ({ id: result.id, manifest: result.manifest, uploader: result.uploader });
+  const entryOf = ({ id, manifest, uploader, uploaderAccount }) => ({ id, manifest, uploader, ...(uploaderAccount && { uploaderAccount }) });
   async function activateCatalog(next, items) {
     const entries = validateCatalog({ version: 1, packs: next.packs.map(entryOf) });
     const packs = new Map(items.map(({ pack }) => [pack.id, pack]));
@@ -219,7 +221,7 @@ export function createOwnerApi({ client, bucket = ownerBucket, region = ownerReg
     const fingerprint = createHash('sha256').update(JSON.stringify(copies)).digest('hex');
     if (value.prepared && value.prepared.fingerprint !== fingerprint) reject(409, 'This upload changed after publication started. Create a new upload session.');
     return { session: value, pack, entities, copies, fingerprint, prefix,
-      result: { id: pack.id, title: pack.title, ...(pack.franchise === undefined ? {} : { franchise: pack.franchise }), uploader: displayName,
+      result: { id: pack.id, title: pack.title, ...(pack.franchise === undefined ? {} : { franchise: pack.franchise }), uploader: displayName, uploaderAccount: adminAccount,
         manifest: prefix.slice(contentRoot.length) + 'pack.json', sceneCount: pack.scenes.length } };
   }
   async function published(entry) {
@@ -295,7 +297,7 @@ export function createOwnerApi({ client, bucket = ownerBucket, region = ownerReg
     return incoming;
   }
   async function route(method, path, body) {
-    if (method === 'GET' && path === '/session') return { authenticated: true, revision };
+    if (method === 'GET' && path === '/session') return { authenticated: true, revision, account: adminAccount };
     if (method === 'POST' && path === '/uploads') {
       const value = { id: newId(), createdAt: now(), files: fileList(body?.files) };
       if (!sessionId(value.id)) throw new Error('Invalid generated upload ID');
@@ -313,7 +315,10 @@ export function createOwnerApi({ client, bucket = ownerBucket, region = ownerReg
       if (body !== undefined && (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length)) reject(400, 'Catalog refresh does not accept request fields.');
       const current = await catalog(), items = await parallel(current.packs, published);
       collisions(items);
-      await activateCatalog(current, items);
+      // Before contributor accounts, Patrick was the sole catalog uploader.
+      const packs = current.packs.map(entry => entry.uploader === historicalUploader && !entry.uploaderAccount
+        ? { ...entry, uploaderAccount: adminAccount } : entry);
+      await activateCatalog({ ...current, packs }, items);
       return { packCount: current.packs.length, sceneCount: items.reduce((count, { pack }) => count + pack.scenes.length, 0) };
     }
     if (method === 'PATCH' && path === '/catalog/featured-scene') {
@@ -412,5 +417,5 @@ export async function handler(event, context) {
   const { default: OSS } = await import('ali-oss');
   const client = new OSS({ bucket, region, accessKeyId: credentials.accessKeyId, accessKeySecret: credentials.accessKeySecret,
     stsToken: credentials.securityToken, authorizationV4: true, secure: true });
-  return createOwnerApi({ client, bucket, region, displayName: process.env.OWNER_DISPLAY_NAME ?? 'Patrick', allowedOrigins: JSON.parse(process.env.OWNER_API_ORIGINS ?? '["https://parrotbook.com","https://www.parrotbook.com"]'), revision: process.env.OWNER_API_REVISION ?? null })(event);
+  return createOwnerApi({ client, bucket, region, displayName: process.env.OWNER_DISPLAY_NAME, allowedOrigins: JSON.parse(process.env.OWNER_API_ORIGINS ?? '["https://parrotbook.com","https://www.parrotbook.com"]'), revision: process.env.OWNER_API_REVISION ?? null })(event);
 }

@@ -302,6 +302,7 @@
     "emptyDescription": "新しいコレクションが公開されると、ここに表示されます。",
     "emptyPack": "このコレクションにはシーンがありません",
     "uploadedBy": "アップロード：{{uploader}}",
+    "uploadedByAdmin": "アップロード：{{uploader}}（管理者）",
     "featuredScene": "おすすめシーン"
   },
   "owner": {

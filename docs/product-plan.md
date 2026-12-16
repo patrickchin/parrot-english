@@ -53,6 +53,15 @@ thumbnail size as scene cards. Descriptions remain on collection details;
 Patrick attribution and scene counts stay visible in the directory. The
 underlying content-package format and publication workflow are unchanged.
 
+**Pack model and official catalog.** Use the same pack model for all
+contributors, including admins. Each pack records who uploaded it. The admin
+role belongs to the account and gives it permission to add or remove packs from
+the official catalog. Adding a pack to the catalog uses the same pack record
+and preserves the original uploader's attribution.
+
+Attribute the current published packs to Patrick's admin account. Record the
+uploader account and role in the catalog alongside the display name.
+
 Software friend-test direction updated 2026-11-14: separate software delivery
 from creator-permission work for the current owner-directed test. Use the
 existing authored scenes as owner-published content packs that friends can

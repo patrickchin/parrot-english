@@ -148,7 +148,8 @@ export async function publishDirectory(root = 'content', { replaceCatalog = fals
   }
   const result = await request('POST', '/publish', { uploads, ...(replaceCatalog ? { replaceCatalog: true } : {}) });
   if (!Array.isArray(result.packs) || result.packs.length !== uploads.length) throw new Error('Owner API returned an invalid publication result.');
-  return { ...release, catalog: validateCatalog({ version: 1, packs: result.packs.map(({ id, manifest, uploader }) => ({ id, manifest, uploader })) }) };
+  return { ...release, catalog: validateCatalog({ version: 1, packs: result.packs.map(({ id, manifest, uploader, uploaderAccount }) =>
+    ({ id, manifest, uploader, ...(uploaderAccount !== undefined && { uploaderAccount }) })) }) };
 }
 export async function removePack(packId) {
   if (!/^pack_[A-Za-z0-9_-]{1,80}$/.test(packId)) throw new Error('Provide a valid pack ID.');

@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { mobileViewports, mobileScreenshot, touchControl } from './mobile-viewports';
 
 const publisher: Account = { id: 'usr_fixturePublisher', email: 'publisher@example.test', canPublish: true };
+const uploaderAccount = { id: 'usr_ownerBrowserTest', role: 'admin' } as const;
 const uploadId = 'upl_ownerBrowserTest';
 const patrickManifest: Omit<Scene, 'base'> = readScene('patrick');
 const patrickClip = clips.find(clip => clip.slug === 'patrick')!;
@@ -71,7 +72,7 @@ async function ownerService(page: Page, options: { failFile?: boolean; failPubli
   const packData = { ...current.packData, [pack.id]: pack };
   const uploaded = new Map<string, Buffer>();
   const managed = packs.map(({ entry, data }: { entry: typeof packs[number]['entry']; data: Pack }) => ({
-    id: entry.id, title: data.title, uploader: 'Patrick', manifest: new URL(entry.manifest, catalogUrl).href,
+    id: entry.id, title: data.title, uploader: 'Patrick', uploaderAccount, manifest: new URL(entry.manifest, catalogUrl).href,
     sceneCount: data.scenes.length, visible: true, scenes: data.scenes.map(({ id, title }) => ({ id, title })),
   }));
   const syncCatalog = () => {
@@ -120,7 +121,7 @@ async function ownerService(page: Page, options: { failFile?: boolean; failPubli
       expect(uploaded.size).toBe(bodies.size);
       if (options.failPublication && !publishFailed) { publishFailed = true; return route.fulfill({ status: 503, json: { message: 'Please retry this upload.' } }); }
       const manifest = `packs/${pack.id}/pack.json`;
-      if (!state.published) managed.push({ id: pack.id, title: pack.title, uploader: 'Patrick', manifest: new URL(manifest, catalogUrl).href, sceneCount: 1, visible: true, scenes: [{ id: scene.id, title: pack.title }] });
+      if (!state.published) managed.push({ id: pack.id, title: pack.title, uploader: 'Patrick', uploaderAccount, manifest: new URL(manifest, catalogUrl).href, sceneCount: 1, visible: true, scenes: [{ id: scene.id, title: pack.title }] });
       syncCatalog();
       state.published = true;
       return route.fulfill({ json: { id: pack.id, title: pack.title, franchise: pack.franchise, manifest: new URL(manifest, catalogUrl).href, sceneCount: 1 } });
@@ -493,6 +494,7 @@ test('owner management hides, restores and deletes packs through the owner API',
   const title = packs[0].data.title;
   const management = page.getByRole('region', { name: 'Your collections', exact: true });
   const row = management.getByRole('listitem').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+  await expect(row.getByText('Uploaded by Patrick (admin)', { exact: false })).toBeVisible();
   await expect(row.getByText('Visible in Collections', { exact: true })).toBeVisible();
   if (info.project.name.startsWith('mobile-qa-')) for (const viewport of mobileViewports) {
     await page.setViewportSize(viewport);

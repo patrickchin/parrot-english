@@ -188,7 +188,11 @@ function PackManagement({ accountId }: { accountId: string }) {
         {featureStatus === 'error' && <p role="alert" className="text-destructive">{t('owner.featuredSceneFailed')}</p>}
       </form>}
       {listing ? <p role="status">{t('owner.loadingPacks')}</p> : listError ? <div><p role="alert">{t('owner.listError')}</p><Button className="mt-3 h-11" onClick={() => setListRevision(value => value + 1)}>{t('player.reload')}</Button></div> : managed.length ? <ul className="owner-managed-list">{managed.map(pack => <li key={pack.id}>
-        <div><h3>{pack.title}</h3><p>{t('packs.uploadedBy', { uploader: pack.uploader })} · {t('library.sceneCount', { count: pack.sceneCount })}</p><p>{t(pack.visible ? 'owner.visible' : 'owner.hidden')}</p></div>
+        <div>
+          <h3>{pack.title}</h3>
+          <p>{t(pack.uploaderAccount?.role === 'admin' ? 'packs.uploadedByAdmin' : 'packs.uploadedBy', { uploader: pack.uploader })} · {t('library.sceneCount', { count: pack.sceneCount })}</p>
+          <p>{t(pack.visible ? 'owner.visible' : 'owner.hidden')}</p>
+        </div>
         <div className="owner-actions"><Button variant="outline" disabled={busy || !!managing} aria-label={t(pack.visible ? 'owner.hidePack' : 'owner.showPack', { title: pack.title })} onClick={() => void managePack(pack, !pack.visible)}>{t(pack.visible ? 'owner.hide' : 'owner.show')}</Button><Button variant="ghost" disabled={busy || !!managing} aria-label={t('owner.deletePack', { title: pack.title })} onClick={() => setDeleting(pack)}>{t('owner.delete')}</Button></div>
       </li>)}</ul> : <p>{t('owner.noPacks')}</p>}
       {managing && managing !== featureAction && <p role="status">{t('owner.saving')}</p>}

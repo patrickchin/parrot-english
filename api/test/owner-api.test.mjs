@@ -140,7 +140,7 @@ function assertDiscovery(storage, expectedIds) {
   assert.deepEqual(Object.keys(snapshot.packData).sort(), [...expectedIds].sort());
   for (const entry of snapshot.packs) {
     assert.deepEqual(snapshot.packData[entry.id], storage.json('content/' + entry.manifest));
-    assert.deepEqual(Object.keys(entry).sort(), ['id', 'manifest', 'uploader']);
+    assert.deepEqual(Object.keys(entry).sort(), ['id', 'manifest', 'uploader', ...(entry.uploaderAccount ? ['uploaderAccount'] : [])]);
   }
   assert.equal(storage.object('content/catalog.json').headers['cache-control'], 'no-cache, must-revalidate');
   assert.equal(storage.object('content/catalog.json').headers['x-oss-object-acl'], 'public-read');
@@ -180,12 +180,13 @@ test('upload plans reject unsafe, duplicate and oversized input and isolate raw 
 test('publication copies referenced files server-side and activates catalog last while preserving unrelated packs', async () => {
   const state = setup();
   const original = published(state.storage, packageFiles('original'));
+  const { account } = (await state.call('GET', '/session')).value;
   const id = await upload(state, packageFiles('new'));
   state.storage.calls = [];
   const response = await state.call('POST', `/uploads/${id}/publish`);
   assert.equal(response.statusCode, 200, response.body);
-  assert.deepEqual(response.value, { id: 'pack_new', title: 'new scenes', franchise: 'Sam stories', uploader: 'Patrick', manifest: `releases/${id}/packs/pack_new/pack.json`, sceneCount: 1 });
-  assert.deepEqual(state.storage.json('content/catalog.json').packs, [original, { id: response.value.id, manifest: response.value.manifest, uploader: 'Patrick' }]);
+  assert.deepEqual(response.value, { id: 'pack_new', title: 'new scenes', franchise: 'Sam stories', uploader: 'Patrick', uploaderAccount: account, manifest: `releases/${id}/packs/pack_new/pack.json`, sceneCount: 1 });
+  assert.deepEqual(state.storage.json('content/catalog.json').packs, [original, { id: response.value.id, manifest: response.value.manifest, uploader: 'Patrick', uploaderAccount: account }]);
   assertDiscovery(state.storage, ['pack_original', 'pack_new']);
   const activation = state.storage.calls.findIndex(call => call.method === 'put' && call.key === 'content/catalog.json');
   assert.ok(activation > state.storage.calls.findLastIndex(call => call.method === 'copy'));
@@ -318,11 +319,15 @@ test('deletion removes management and discovery while retaining immutable pack a
 
 test('owner list unions visible packs with the private index and hide/show preserves a server-assigned uploader', async () => {
   const state = setup(), files = packageFiles();
-  const pack = JSON.parse(files.get('pack.json')); pack.author = 'Untrusted uploader'; files.set('pack.json', encode(pack));
+  const pack = JSON.parse(files.get('pack.json'));
+  pack.author = 'Untrusted uploader';
+  pack.uploaderAccount = { id: 'usr_manifest', role: 'contributor' };
+  files.set('pack.json', encode(pack));
   const id = await upload(state, files);
   const result = await state.call('POST', `/uploads/${id}/publish`);
   assert.equal(result.statusCode, 200, result.body);
   assert.equal(result.value.uploader, 'Patrick');
+  assert.deepEqual(result.value.uploaderAccount, (await state.call('GET', '/session')).value.account);
   state.storage.objects.delete('content/owner-packs.json');
   let list = await state.call('GET', '/packs');
   assert.equal(list.value.packs[0].visible, true); assert.equal(list.value.packs[0].uploader, 'Patrick');
@@ -333,7 +338,8 @@ test('owner list unions visible packs with the private index and hide/show prese
   list = await state.call('GET', '/packs');
   assert.equal(list.value.packs[0].visible, false);
   assert.equal((await state.call('PATCH', '/packs/pack_alpha', { visible: true })).statusCode, 200);
-  assertDiscovery(state.storage, ['pack_alpha']);
+  const restored = assertDiscovery(state.storage, ['pack_alpha']);
+  assert.deepEqual(restored.packs[0].uploaderAccount, result.value.uploaderAccount);
   assert.equal((await state.call('GET', '/packs')).value.packs[0].visible, true);
 });
 
@@ -365,6 +371,11 @@ test('catalog refresh builds one full snapshot from current immutable packs and 
     roles: { role_alpha: { name: 'Sam', hint: 'One line' } }, notices: { library: 'A notice', scene: 'Practice carefully' } } };
   files.set('pack.json', encode(pack));
   const first = published(state.storage, files), second = published(state.storage, packageFiles('second'));
+  const before = state.storage.json('content/catalog.json');
+  const otherAccount = { id: 'usr_existingContributor', role: 'contributor' };
+  before.packs[1].uploaderAccount = otherAccount;
+  before.featuredSceneId = 'scene_alpha';
+  state.storage.seed('content/catalog.json', encode(before));
   state.storage.seed('content/owner-packs.json', encode({ version: 1, packs: [first, second,
     { id: 'pack_hidden', manifest: 'releases/hidden/pack.json', uploader: 'Patrick' },
   ] }));
@@ -373,7 +384,10 @@ test('catalog refresh builds one full snapshot from current immutable packs and 
   const response = await state.call('POST', '/catalog/refresh', {});
   assert.equal(response.statusCode, 200, response.body);
   assert.deepEqual(response.value, { packCount: 2, sceneCount: 2 });
-  assertDiscovery(state.storage, ['pack_alpha', 'pack_second']);
+  const updated = assertDiscovery(state.storage, ['pack_alpha', 'pack_second']);
+  const { account } = (await state.call('GET', '/session')).value;
+  assert.deepEqual(updated.packs, [{ ...first, uploaderAccount: account }, { ...second, uploaderAccount: otherAccount }]);
+  assert.equal(updated.featuredSceneId, 'scene_alpha');
   assert.deepEqual(state.storage.object('content/owner-packs.json').bytes, privateIndex);
   assert.deepEqual(state.storage.calls.filter(call => call.method === 'put'), [{ method: 'put', key: 'content/catalog.json' }]);
   for (const entry of [first, second]) {
@@ -385,7 +399,7 @@ test('catalog refresh builds one full snapshot from current immutable packs and 
   stale.packData.pack_hidden = pack;
   state.storage.seed('content/catalog.json', encode(stale));
   assert.equal((await state.call('POST', '/catalog/refresh')).statusCode, 200);
-  assertDiscovery(state.storage, ['pack_alpha', 'pack_second']);
+  assert.deepEqual(assertDiscovery(state.storage, ['pack_alpha', 'pack_second']), updated);
 });
 
 test('catalog refresh rejects request fields and creates a complete empty snapshot when no packs are visible', async () => {
@@ -623,7 +637,10 @@ test('owner session GET leaves CORS response ownership to the native gateway', a
   for (const Origin of ['https://parrotbook.com', 'https://www.parrotbook.com']) {
     const response = await call('GET', '/session', undefined, { headers: { Origin } });
     assert.equal(response.statusCode, 200);
-    assert.deepEqual(response.value, { authenticated: true, revision: 'test-revision' });
+    assert.equal(response.value.authenticated, true);
+    assert.equal(response.value.revision, 'test-revision');
+    assert.equal(response.value.account.role, 'admin');
+    assert.match(response.value.account.id, /^usr_[A-Za-z0-9_-]{24}$/);
     assert.equal(response.headers.Vary, 'Origin');
     assert.equal(response.headers['Cache-Control'], 'no-store');
     assert.deepEqual(Object.keys(response.headers).filter(name => /^access-control-/i.test(name)), []);

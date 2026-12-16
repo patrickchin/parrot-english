@@ -302,6 +302,7 @@
     "emptyDescription": "새 컬렉션이 공개되면 여기에 표시돼요.",
     "emptyPack": "이 컬렉션에는 장면이 없어요",
     "uploadedBy": "{{uploader}} 님이 업로드",
+    "uploadedByAdmin": "{{uploader}} 님(관리자)이 업로드",
     "featuredScene": "추천 장면"
   },
   "owner": {

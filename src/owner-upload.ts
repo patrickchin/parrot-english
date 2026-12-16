@@ -1,5 +1,5 @@
 import { contentStorageOrigin } from './catalog.ts';
-import { relativeContentPath, storageUrl, validatePack, type Clip, type Pack } from './content-pack.ts';
+import { isUploaderAccount, relativeContentPath, storageUrl, validatePack, type Clip, type Pack, type UploaderAccount } from './content-pack.ts';
 import { validateScene } from './scene.ts';
 
 export const uploadLimits = { files: 256, total: 512 * 1024 * 1024, media: 100 * 1024 * 1024, image: 10 * 1024 * 1024, json: 2 * 1024 * 1024, metadata: 8 * 1024 * 1024 };
@@ -7,7 +7,7 @@ export type PreparedPack = { pack: Pack; files: { path: string; file: File; type
 type UploadPlan = { id: string; uploads: { path: string; url: string; headers: Record<string, string> }[] };
 export type UploadJob = UploadPlan & { completed: Set<string> };
 export type PublishedUpload = { id: string; title: string; franchise?: string; manifest: string; sceneCount: number };
-export type ManagedPack = PublishedUpload & { uploader: string; visible: boolean; scenes: Pick<Clip, 'id' | 'title'>[] };
+export type ManagedPack = PublishedUpload & { uploader: string; uploaderAccount?: UploaderAccount; visible: boolean; scenes: Pick<Clip, 'id' | 'title'>[] };
 export type OwnerCatalog = { packs: ManagedPack[]; featuredSceneId: string | null };
 type ErrorCode = 'unauthorized' | 'request' | 'empty' | 'path' | 'type' | 'size' | 'pack' | 'scene' | 'missing' | 'extra' | 'upload' | 'publish';
 export class OwnerUploadError extends Error {
@@ -117,6 +117,7 @@ export async function listOwnerPacks(accountId: string, signal: AbortSignal): Pr
   const value = await jsonRequest<OwnerCatalog>('?view=manage', accountId, signal);
   if (!value || !Array.isArray(value.packs) || (value.featuredSceneId !== null && !sceneId(value.featuredSceneId)) || value.packs.some(pack =>
     !pack || !/^pack_[A-Za-z0-9_-]{1,80}$/.test(pack.id) || typeof pack.title !== 'string' || typeof pack.uploader !== 'string' || typeof pack.visible !== 'boolean' || !Number.isInteger(pack.sceneCount) || pack.sceneCount < 0 ||
+    (pack.uploaderAccount !== undefined && !isUploaderAccount(pack.uploaderAccount)) ||
     !Array.isArray(pack.scenes) || pack.scenes.some(scene => !scene || !sceneId(scene.id) || typeof scene.title !== 'string'))) throw new OwnerUploadError('request');
   return value;
 }
