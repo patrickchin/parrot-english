@@ -7,8 +7,10 @@ test('runtime discovery validates one published index without fetching pack or s
   const original = globalThis.fetch;
   t.after(() => { globalThis.fetch = original; });
   const requests = [];
+  const uploaderAccount = { id: 'usr_contentTest', role: 'admin' };
   globalThis.fetch = async (url, options) => {
     requests.push(url); assert.equal(options.credentials, 'omit'); assert.equal(options.cache, url.endsWith('/catalog.json') ? 'no-cache' : 'default');
+    if (url.endsWith('/catalog.json')) return Response.json({ ...catalog, packs: [{ ...catalog.packs[0], uploaderAccount }] });
     assert.ok(documents.has(url), `Unexpected content request: ${url}`);
     return Response.json(documents.get(url));
   };
@@ -16,7 +18,7 @@ test('runtime discovery validates one published index without fetching pack or s
   assert.equal(loaded.clips.length, 2);
   assert.deepEqual(requests, [contentBase + 'catalog.json']);
   assert.equal(new Set(loaded.clips.map(clip => clip.packId)).size, 1);
-  assert.deepEqual(loaded.packs, [{ id: pack.id, title: pack.title, franchise: pack.franchise, uploader: 'Patrick', description: pack.description,
+  assert.deepEqual(loaded.packs, [{ id: pack.id, title: pack.title, franchise: pack.franchise, uploader: 'Patrick', uploaderAccount, description: pack.description,
     author: pack.author, sceneCount: pack.scenes.length, poster: loaded.clips[0].poster }]);
   const clip = loaded.clips[0];
   const scene = await loadScene(clip);

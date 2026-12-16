@@ -302,6 +302,7 @@
     "emptyDescription": "Las nuevas colecciones aparecerán aquí cuando se publiquen.",
     "emptyPack": "Esta colección no tiene escenas",
     "uploadedBy": "Subida por {{uploader}}",
+    "uploadedByAdmin": "Subida por {{uploader}} (administración)",
     "featuredScene": "Escena destacada"
   },
   "owner": {

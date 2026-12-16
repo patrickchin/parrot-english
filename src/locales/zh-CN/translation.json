@@ -302,6 +302,7 @@
     "emptyDescription": "新合集发布后会显示在这里。",
     "emptyPack": "此合集暂无片段",
     "uploadedBy": "由 {{uploader}} 上传",
+    "uploadedByAdmin": "由 {{uploader}}（管理员）上传",
     "featuredScene": "精选片段"
   },
   "owner": {

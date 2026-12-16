@@ -217,6 +217,11 @@ but must check OSS for changes before reusing it. Unchanged catalogs can return
 Publication and catalog refresh apply this header; immutable release objects can be cached.
 After deploying an updated publisher, `npm run content:publish -- --refresh-catalog`
 reapplies catalog metadata without uploading media or activating local content.
+Run this refresh to link the existing published packs credited to Patrick to
+his admin account. It applies to active catalog entries without an uploader
+account. New owner uploads receive the same account attribution automatically.
+The account ID and role in the catalog describe the uploader. The owner API
+still authenticates requests through the native Function Compute trigger.
 The player starts discovery before downloading the React app and retries one
 temporary network/server failure, with a 12-second timeout per attempt.
 Upload new external `mediaBase` assets to public OSS `clips/` objects before

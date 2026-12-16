@@ -18,9 +18,11 @@ export type PackLocales = Record<string, {
   scenes: Record<string, SceneText>; roles: Record<string, RoleText>;
   notices?: { library: string; scene: string };
 }>;
-export type PublishedPack = { id: string; title: string; franchise?: string; category?: PackCategory; uploader: string; description: string; author: string; sceneCount: number; poster?: string };
+export type UploaderAccount = { id: string; role: 'admin' | 'contributor' };
+export type CatalogEntry = { id: string; manifest: string; uploader: string; uploaderAccount?: UploaderAccount };
+export type PublishedPack = { id: string; title: string; franchise?: string; category?: PackCategory; uploader: string; uploaderAccount?: UploaderAccount; description: string; author: string; sceneCount: number; poster?: string };
 export type ContentCatalog = { clips: Clip[]; packs: PublishedPack[]; locales: PackLocales; featuredScene?: Clip };
-export type Catalog = { version: 1; packs: { id: string; manifest: string; uploader: string }[]; featuredSceneId?: string };
+export type Catalog = { version: 1; packs: CatalogEntry[]; featuredSceneId?: string };
 export type Pack = { version: 1; id: string; title: string; franchise?: string; category?: PackCategory; description: string; author: string; scenes: Omit<Clip, 'packId' | 'notices'>[]; locales?: PackLocales };
 
 const invalid = () => new Error('errors.contentLoad');
@@ -29,6 +31,9 @@ const text = (v: unknown, max = 1000): v is string => typeof v === 'string' && v
 const id = (v: unknown, prefix: string): v is string => typeof v === 'string' && new RegExp(`^${prefix}_[A-Za-z0-9_-]{1,80}$`).test(v);
 const slug = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v) && v.length <= 120;
 const list = (v: unknown, max: number, size: number): v is string[] => Array.isArray(v) && v.length <= max && v.every(s => text(s, size));
+export function isUploaderAccount(value: unknown): value is UploaderAccount {
+  return record(value) && Object.keys(value).length === 2 && id(value.id, 'usr') && (value.role === 'admin' || value.role === 'contributor');
+}
 export function relativeContentPath(path: unknown, extension = 'json'): path is string {
   return typeof path === 'string' && path.length <= 300 && new RegExp(`^(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\\.(${extension})$`).test(path);
 }
@@ -37,7 +42,8 @@ export function validateCatalog(value: unknown): Catalog {
       (value.featuredSceneId !== undefined && !id(value.featuredSceneId, 'scene'))) throw invalid();
   const ids = new Set();
   for (const pack of value.packs) {
-    if (!record(pack) || !id(pack.id, 'pack') || ids.has(pack.id) || !relativeContentPath(pack.manifest) || !text(pack.uploader, 200) || !pack.uploader.trim()) throw invalid();
+    if (!record(pack) || !id(pack.id, 'pack') || ids.has(pack.id) || !relativeContentPath(pack.manifest) || !text(pack.uploader, 200) || !pack.uploader.trim() ||
+        (pack.uploaderAccount !== undefined && !isUploaderAccount(pack.uploaderAccount))) throw invalid();
     ids.add(pack.id);
   }
   return value as Catalog;
@@ -146,12 +152,13 @@ export async function loadContent(url: string, signal?: AbortSignal, requestUrl 
   const packData = value.packData;
   const packs = catalog.packs.map(entry => {
     const manifest = storageUrl(entry.manifest, catalogUrl, 'json');
-    return { pack: validatePack(packData[entry.id], entry.id), manifest, uploader: entry.uploader };
+    return { pack: validatePack(packData[entry.id], entry.id), manifest, uploader: entry.uploader, uploaderAccount: entry.uploaderAccount };
   });
   const clips: Clip[] = [], publishedPacks: PublishedPack[] = [], locales: PackLocales = {};
   const ids = new Set(), slugs = new Set(), routes = new Set();
-  for (const { pack, manifest, uploader } of packs) {
+  for (const { pack, manifest, uploader, uploaderAccount } of packs) {
     publishedPacks.push({ id: pack.id, title: pack.title, franchise: pack.franchise, ...(pack.category && { category: pack.category }), uploader, description: pack.description, author: pack.author,
+      ...(uploaderAccount && { uploaderAccount }),
       sceneCount: pack.scenes.length, poster: pack.scenes[0] ? storageUrl(pack.scenes[0].poster, manifest, 'jpg') : undefined });
     const notices: Clip['notices'] = {};
     for (const [language, resource] of Object.entries(pack.locales ?? {})) {

@@ -302,6 +302,7 @@
     "emptyDescription": "New collections will appear here when they are published.",
     "emptyPack": "No scenes in this collection",
     "uploadedBy": "Uploaded by {{uploader}}",
+    "uploadedByAdmin": "Uploaded by {{uploader}} (admin)",
     "featuredScene": "Featured scene"
   },
   "owner": {
