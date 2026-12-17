@@ -64,6 +64,21 @@ test('verified accounts resume on another device, keep completion, and isolate p
   assert.equal(inbox.size, 0);
   assert.equal((await get('/api/account/internal/get-session')).status, 404);
   const first = await authenticate('learner@example.test', true);
+  const profilePath = '/api/me/profile';
+  const savedScenesPath = '/api/me/saved-scenes';
+  const favoritePath = savedScenesPath + '/scene_sample';
+  const put = (path, cookie, body, headers) => call(path, { method: 'PUT', cookie, body, headers });
+  assert.equal((await get(profilePath)).status, 401);
+  assert.equal((await get(savedScenesPath)).status, 401);
+  assert.equal((await put(favoritePath, undefined, { saved: true })).status, 401);
+  assert.deepEqual(await (await get(profilePath, first.cookie)).json(), { nickname: null });
+  assert.equal((await put(profilePath, first.cookie, { nickname: 'a'.repeat(41) })).status, 400);
+  assert.equal((await put(profilePath, first.cookie, { nickname: 'Mary', userId: first.account.id })).status, 400);
+  assert.deepEqual(await (await put(profilePath, first.cookie, { nickname: '  小明  ' })).json(), { nickname: '小明' });
+  assert.equal((await put(favoritePath, first.cookie, { saved: true }, { Origin: 'https://another.test' })).status, 403);
+  assert.equal((await put(favoritePath, first.cookie, { saved: 'true' })).status, 400);
+  const duplicateSaves = await Promise.all([true, true].map(savedScene => put(favoritePath, first.cookie, { saved: savedScene })));
+  for (const response of duplicateSaves) assert.deepEqual(await response.json(), { saved: true });
   assert.equal((await get('/api/packs?view=manage', first.cookie)).status, 403);
   assert.equal((await write(first.cookie, point, { Origin: 'https://another.test' })).status, 403);
   assert.equal((await write(first.cookie, { ...point, recording: 'audio' })).status, 400);
@@ -74,11 +89,19 @@ test('verified accounts resume on another device, keep completion, and isolate p
   assert.equal((await write(first.cookie, latest)).status, 200);
   const resumed = await authenticate('learner@example.test');
   assert.equal(resumed.account.id, first.account.id);
+  assert.deepEqual(await (await get(profilePath, resumed.cookie)).json(), { nickname: '小明' });
+  assert.deepEqual(await (await get(savedScenesPath, resumed.cookie)).json(), { sceneIds: ['scene_sample'] });
   const { progress } = await (await get(progressPath, resumed.cookie)).json();
   assert.deepEqual(progress, { sceneId: 'scene_sample', ...latest, completed: true, updatedAt: progress.updatedAt });
   assert.deepEqual((await (await get('/api/me/progress', resumed.cookie)).json()).progress, [progress]);
 
   const second = await authenticate('publisher@example.test');
+  assert.deepEqual(await (await get(profilePath, second.cookie)).json(), { nickname: null });
+  assert.deepEqual(await (await get(savedScenesPath, second.cookie)).json(), { sceneIds: [] });
+  assert.equal((await put(favoritePath, second.cookie, { saved: false }, { 'X-Parrotbook-Account': first.account.id })).status, 409);
+  assert.deepEqual(await (await put(profilePath, resumed.cookie, { nickname: null })).json(), { nickname: null });
+  assert.deepEqual(await (await put(favoritePath, resumed.cookie, { saved: false })).json(), { saved: false });
+  assert.deepEqual(await (await get(savedScenesPath, first.cookie)).json(), { sceneIds: [] });
   assert.deepEqual(await (await get(progressPath, second.cookie)).json(), { progress: null });
   assert.equal((await write(second.cookie, latest, { 'X-Parrotbook-Account': first.account.id })).status, 409);
   assert.equal((await call('/api/account/sign-out', { method: 'POST', cookie: second.cookie,
@@ -101,4 +124,76 @@ test('verified accounts resume on another device, keep completion, and isolate p
   assert.equal(signedOut.status, 200);
   assert.equal((await get(progressPath, resumed.cookie)).status, 401);
   assert.equal((await get(progressPath, first.cookie)).status, 200);
+});
+
+test('verified mainland phone numbers own one durable practice profile and cannot replay a challenge', async t => {
+  const database = createDatabase();
+  t.after(() => database.db.destroy());
+  const sent = new Map();
+  const settings = {
+    origin, database, secret, sendCode() { throw new Error('Unexpected email'); },
+    sms: {
+      async send(phone, reference) { sent.set(phone, reference); },
+      async verify(phone, reference, code) { return sent.get(phone) === reference && code === '612345'; },
+    },
+  };
+  const firstService = createAccountsService(settings);
+  await firstService.migrate();
+  const freshService = createAccountsService(settings);
+  const phone = '+8613900000000';
+  const phonePath = '/api/account/code';
+  const signInPath = '/api/account/sign-in';
+  const request = (path, { service = firstService, method = 'GET', body, cookie, ip = '192.0.2.5' } = {}) => service.fetch(new Request(origin + path, {
+    method, headers: { Origin: origin, ...(body && { 'Content-Type': 'application/json' }), ...(cookie && { Cookie: cookie }) },
+    body: body && JSON.stringify(body),
+  }), ip);
+  const post = (path, body, options) => request(path, { method: 'POST', body, ...options });
+  async function issue(number, service) {
+    const response = await post(phonePath, { phone: number }, { service });
+    assert.equal(response.status, 200);
+    const { challengeId } = await response.json();
+    assert.match(challengeId, /^otp_[A-Za-z0-9_-]{24}$/);
+    return challengeId;
+  }
+
+  assert.deepEqual(await (await request('/api/account')).json(), { account: null, phoneSignIn: true });
+  assert.equal((await post(phonePath, { phone: '+85292345678' })).status, 400);
+  assert.equal((await post(phonePath, { email: 'fake@phone.parrotbook.invalid' })).status, 400);
+  assert.equal((await post(signInPath, { phone, challengeId: 'otp_' + 'a'.repeat(24), code: '612345' })).status, 400);
+  const challengeId = await issue(phone);
+  assert.equal((await post(phonePath, { phone }, { service: freshService })).status, 429);
+  assert.equal((await post(signInPath, { phone, challengeId, code: '111111' })).status, 400);
+  const parallel = await Promise.all([firstService, freshService].map(service =>
+    post(signInPath, { phone, challengeId, code: '612345' }, { service })));
+  assert.equal(parallel.filter(response => response.ok).length, 1);
+  const granted = parallel.find(response => response.ok);
+  assert.deepEqual(await granted.json(), { ok: true });
+  const [cookieHeader] = granted.headers.getSetCookie();
+  assert.match(cookieHeader, /HttpOnly/i);
+  assert.match(cookieHeader, /Secure/i);
+  const cookie = cookieHeader.split(';')[0];
+  const { account } = await (await request('/api/account', { cookie, service: freshService })).json();
+  assert.deepEqual(account, { id: account.id, phoneLastFour: '0000', canPublish: false });
+  assert.match(account.id, /^usr_[A-Za-z0-9_-]{24}$/);
+  assert.equal((await request('/api/me/profile', { cookie, method: 'PUT', body: { nickname: 'Mary' } })).status, 200);
+  assert.equal((await request(progressPath, { cookie, method: 'PUT', body: point })).status, 200);
+  assert.equal((await request('/api/me/saved-scenes/scene_sample', { cookie, method: 'PUT', body: { saved: true } })).status, 200);
+  assert.equal((await post('/api/account/sign-out', {}, { cookie })).status, 200);
+  assert.equal((await request(progressPath, { cookie })).status, 401);
+  await database.db.updateTable('phone_challenge').set({ sendAfter: 0 }).execute();
+  const returningChallenge = await issue(phone, freshService);
+  const again = await post(signInPath, { phone, challengeId: returningChallenge, code: '612345' }, { service: freshService });
+  assert.equal(again.status, 200);
+  const returning = again.headers.getSetCookie()[0].split(';')[0];
+  assert.equal((await (await request('/api/account', { cookie: returning })).json()).account.id, account.id);
+  assert.deepEqual(await (await request('/api/me/profile', { cookie: returning })).json(), { nickname: 'Mary' });
+  assert.deepEqual(await (await request('/api/me/saved-scenes', { cookie: returning })).json(), { sceneIds: ['scene_sample'] });
+  assert.equal((await (await request(progressPath, { cookie: returning })).json()).progress.lineId, point.lineId);
+  const another = '+8613800000000';
+  const anotherChallenge = await issue(another);
+  const second = await post(signInPath, { phone: another, challengeId: anotherChallenge, code: '612345' });
+  assert.equal(second.status, 200);
+  const secondCookie = second.headers.getSetCookie()[0].split(';')[0];
+  assert.notEqual((await (await request('/api/account', { cookie: secondCookie })).json()).account.id, account.id);
+  assert.deepEqual(await (await request('/api/me/saved-scenes', { cookie: secondCookie })).json(), { sceneIds: [] });
 });

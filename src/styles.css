@@ -185,7 +185,7 @@ button:disabled { cursor: not-allowed; }
 .practice-secondary > button > svg, .result-utility > svg { width: 18px; height: 18px; }
 .player-choose { padding: 12px 16px; border-radius: var(--radius); background: var(--card); }
 .choose-actions { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: 8px; max-width: 42rem; margin-inline: auto; }
-.choose-actions > button:last-child { min-height: 44px; font-size: 14px; }
+.choose-actions > button:nth-child(2) { min-height: 44px; font-size: 14px; }
 .player-result { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-content: start; gap: 8px; }
 .player-result .result-actions, .player-result .dub-download, .player-result .practice-secondary { display: contents; }
 .player-result .result-primary { grid-column: span 3; min-width: 0; min-height: 52px; padding: 10px 3px; flex-direction: row; font-size: 14px; line-height: 20px; gap: 6px; white-space: normal; }
@@ -350,6 +350,40 @@ button:disabled { cursor: not-allowed; }
 .scene-select:is(:hover, :focus-visible), .pack-card:is(:hover, :focus-visible) { background: var(--accent); outline-color: var(--primary); }
 .scene-select:focus-visible, .pack-card:focus-visible { outline: 3px solid var(--ring); outline-offset: 5px; }
 .scene-select > img { display: block; aspect-ratio: 16/9; width: 100%; object-fit: cover; background: var(--muted); border-radius: var(--radius) var(--radius) 0 0; }
+.scene-card { position: relative; height: 100%; }
+.scene-bookmark { position: relative; flex: none; }
+.scene-bookmark-card { position: absolute; inset-block-start: 6px; inset-inline-end: 6px; }
+.scene-bookmark button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+}
+.scene-bookmark button:is(:hover, [aria-pressed="true"]) { color: var(--primary); }
+.scene-bookmark button[aria-pressed="true"] svg { fill: currentColor; }
+.scene-bookmark button[aria-disabled="true"] { opacity: .65; cursor: progress; }
+.scene-bookmark button:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+.scene-bookmark-error {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  z-index: 1;
+  width: max-content;
+  max-width: min(12rem, 38vw);
+  margin-top: .25rem;
+  padding: .5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--destructive);
+  font-size: .8125rem;
+  font-weight: 600;
+}
+.choose-actions:has(.scene-bookmark) { grid-template-columns: minmax(0, 1fr) 44px 44px; }
 .scene-copy, .pack-card-copy { display: block; flex: 1; min-width: 0; padding: 12px 12px 8px; }
 .scene-title { display: block; font-size: 16px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
 .app-navigation { display: flex; flex: none; }
@@ -373,6 +407,61 @@ button:disabled { cursor: not-allowed; }
 .saved-dubs-empty { background: var(--accent); color: var(--accent-foreground); }
 .saved-dubs-empty p { color: inherit; }
 .saved-dub-row { padding: 12px; }
+.my-practice { max-width: 62rem; margin-inline: auto; padding-block: clamp(1rem, 3vw, 2.4rem) 3rem; }
+.my-practice-title { margin-block-end: 1.15rem; font-size: clamp(1.9rem, 4.5vw, 3rem); line-height: 1.08; font-weight: 750; letter-spacing: -.035em; }
+.my-practice-resume { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; border-radius: var(--radius); overflow: hidden; background: var(--accent); }
+.my-practice-resume > img { width: 100%; height: 100%; min-height: 0; aspect-ratio: 16/9; object-fit: cover; background: var(--muted); }
+.my-practice-resume > div { padding: clamp(.85rem, 3vw, 2rem); }
+.my-practice-resume h2 { font-size: .875rem; font-weight: 650; }
+.my-practice-resume p { margin-block: .25rem .8rem; font-size: clamp(1.35rem, 3.5vw, 2.25rem); line-height: 1.16; font-weight: 750; overflow-wrap: anywhere; }
+.my-practice-action { display: inline-flex; min-height: 44px; align-items: center; gap: .5rem; padding: .5rem .8rem; border-radius: var(--radius); background: var(--primary); color: var(--primary-foreground); font-weight: 700; }
+.my-practice-action:hover { text-decoration: underline; }
+.my-practice :is(a, summary):focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+.my-practice-sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; margin-top: 1.75rem; }
+.my-practice-heading { margin-block-end: .5rem; font-size: 1.3rem; font-weight: 700; }
+.my-practice-list { margin: 0; padding: 0; list-style: none; border-radius: var(--radius); background: var(--card); }
+.my-practice-row { display: flex; align-items: center; gap: .65rem; min-height: 4rem; padding: .5rem .65rem; font-weight: 650; }
+.my-practice-row + .my-practice-row { border-top: 1px solid var(--border); }
+.my-practice-row > :first-child { flex: 1; min-width: 0; }
+.my-practice-row.my-practice-history-row > .my-practice-thumb { flex: none; }
+.my-practice-row > div:not(.scene-bookmark) { flex: 1; min-width: 0; }
+.my-practice-row p, .my-practice-scene span { overflow-wrap: anywhere; }
+.my-practice-scene { display: flex; align-items: center; gap: .65rem; min-height: 44px; }
+.my-practice-scene:hover { text-decoration: underline; }
+.my-practice-scene img, .my-practice-thumb img { display: block; width: 3.5rem; aspect-ratio: 16/9; flex: none; object-fit: cover; border-radius: 4px; background: var(--muted); }
+.my-practice-history-action { display: inline-flex; align-items: center; min-height: 44px; max-width: 8rem; color: var(--primary); text-align: end; font-size: .875rem; font-weight: 700; text-decoration: underline; }
+.my-practice-empty, .my-practice-notice { padding: .85rem; border-radius: var(--radius); background: var(--card); }
+.my-practice-empty { color: var(--muted-foreground); }
+.my-practice-notice { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.my-practice-sync { margin-block: 1.1rem; }
+.my-practice-settings { padding-inline: .85rem; border-radius: var(--radius); background: var(--card); }
+.my-practice-settings summary { display: flex; align-items: center; gap: .5rem; min-height: 48px; cursor: pointer; font-weight: 700; }
+.my-practice-settings summary::-webkit-details-marker { display: none; }
+.my-practice-settings summary::after {
+  content: '';
+  width: .5rem;
+  height: .5rem;
+  margin-inline-start: auto;
+  margin-inline-end: .25rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.my-practice-settings[open] summary::after { transform: rotate(225deg); }
+.my-practice-nickname { min-width: 0; overflow-wrap: anywhere; color: var(--muted-foreground); font-weight: 500; }
+.my-practice-nickname-form { display: grid; gap: .4rem; max-width: 27rem; padding-block: .35rem; }
+.my-practice-nickname-form label { font-weight: 600; }
+.my-practice-nickname-form div { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.my-practice-nickname-form input { flex: 1; min-width: 9rem; height: 44px; font-size: 1rem; }
+.my-practice-nickname-form button, .my-practice-sign-out button { min-height: 44px; padding: .4rem .75rem; font-size: .875rem; }
+.my-practice-sign-out { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding-block: .25rem; overflow-wrap: anywhere; }
+@media (max-width: 670px) {
+  .my-practice-sections { grid-template-columns: minmax(0, 1fr); }
+  .my-practice-resume { grid-template-columns: minmax(0, 3fr) minmax(0, 4fr); }
+}
+@media (max-width: 359px) {
+  .my-practice-history-row > .my-practice-thumb { display: none; }
+}
 .library-empty { gap: 0; padding: 40px 24px; text-align: center; }
 .library-empty p:first-child { font-size: 18px; font-weight: 650; }
 .library-empty p + p { margin-top: 8px; color: var(--muted-foreground); font-size: 14px; }

@@ -20,7 +20,7 @@ export function AppHeader({ onHelp, onBack }: { onHelp?: () => void; onBack?: ()
   const destinations = [
     { page: 'packs', label: "navigation.packs", href: packsPath(language) },
     { page: 'dubs', label: "navigation.dubs", href: dubsPath(language) },
-    ...(account.status === 'ready' ? [{ page: 'account', label: account.account ? 'account.title' : 'account.signIn', href: accountPath(language) }] : []),
+    ...(account.status === 'ready' ? [{ page: 'account', label: account.account ? 'account.practiceTitle' : 'account.signIn', href: accountPath(language) }] : []),
     ...(!mobileApp ? [{ page: 'download', label: 'appDownloads.navigation', href: downloadPath(language) }] : []),
   ];
   const activePage = ['pack', 'library', 'speaking'].includes(navigation.page) ? 'packs' : navigation.page;

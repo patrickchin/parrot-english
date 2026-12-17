@@ -2,12 +2,16 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import type { Account, PracticeProgress, ProgressPoint } from '../../src/app/account-client';
 import type { Scene } from '../../src/scene';
+import { clips } from '../content-fixtures';
 import { expect, headerDestination, routeContent, test } from './fixtures';
 import { routeShortScene } from './short-scene';
 
-const learner: Account = { id: 'usr_fixtureMary', email: 'mary@example.test', canPublish: false };
-const otherLearner: Account = { id: 'usr_fixtureBob', email: 'bob@example.test', canPublish: false };
+const learner = { id: 'usr_fixtureMary', email: 'mary@example.test', canPublish: false } satisfies Account;
+const otherLearner = { id: 'usr_fixtureBob', email: 'bob@example.test', canPublish: false } satisfies Account;
 const emailCode = '374691';
+const phone = '+8613900000000';
+const phoneLearner = { id: 'usr_fixturePhone', phoneLastFour: '0000', canPublish: false } satisfies Account;
+const phoneChallenge = 'otp_' + '0'.repeat(24);
 
 test.use({ sampleScene: true });
 
@@ -21,27 +25,36 @@ async function practiceScene(page: Page) {
   return scene;
 }
 
-async function accountApi(context: BrowserContext, account: Account | null = null) {
+async function accountApi(context: BrowserContext, account: Account | null = null, phoneSignIn = false) {
   const state = {
     account, reads: 0, codes: [] as string[], signOuts: [] as string[],
     writes: [] as ({ accountId: string } & ProgressPoint)[],
     progress: new Map<string, PracticeProgress>(),
+    nicknames: new Map<string, string | null>(),
+    savedScenes: new Map<string, string[]>(),
+    refuseBookmark: false,
   };
   await context.route(url => url.pathname === '/api/account' || url.pathname.startsWith('/api/account/') ||
-    url.pathname === '/api/me/progress' || url.pathname.startsWith('/api/me/progress/'), async route => {
+    url.pathname.startsWith('/api/me/'), async route => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
     if (path === '/api/account') {
       state.reads++;
-      return route.fulfill({ json: { account: state.account } });
+      return route.fulfill({ json: { account: state.account, phoneSignIn } });
     }
     if (path === '/api/account/code') {
-      state.codes.push(request.postDataJSON().email);
+      const destination = request.postDataJSON();
+      if (destination.phone === phone && phoneSignIn) {
+        state.codes.push(phone);
+        return route.fulfill({ json: { challengeId: phoneChallenge } });
+      }
+      state.codes.push(destination.email);
       return route.fulfill({ json: { ok: true } });
     }
     if (path === '/api/account/sign-in') {
-      const { email, code } = request.postDataJSON();
-      const person = [learner, otherLearner].find(user => user.email === email);
+      const { email, phone: number, challengeId, code } = request.postDataJSON();
+      const person = number === phone && challengeId === phoneChallenge && phoneSignIn ? phoneLearner
+        : [learner, otherLearner].find(user => user.email === email);
       if (code !== emailCode || !person) return route.fulfill({ status: 400, json: { error: 'invalid_code' } });
       state.account = person;
       return route.fulfill({ json: { ok: true } });
@@ -55,8 +68,22 @@ async function accountApi(context: BrowserContext, account: Account | null = nul
       return route.fulfill({ json: { ok: true } });
     }
     if (path === '/api/me/progress') return route.fulfill({ json: { progress: [...state.progress]
-      .filter(([key]) => key.startsWith(accountId + '/')).map(([, value]) => value) } });
+      .filter(([key]) => key.startsWith(accountId + '/')).map(([, value]) => value)
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)) } });
+    if (path === '/api/me/profile') {
+      if (request.method() === 'PUT') state.nicknames.set(accountId, request.postDataJSON().nickname);
+      return route.fulfill({ json: { nickname: state.nicknames.get(accountId) ?? null } });
+    }
+    const savedScenes = state.savedScenes.get(accountId) ?? [];
+    if (path === '/api/me/saved-scenes') return route.fulfill({ json: { sceneIds: savedScenes } });
     const sceneId = path.split('/').at(-1)!;
+    if (path.startsWith('/api/me/saved-scenes/')) {
+      if (state.refuseBookmark) return route.fulfill({ status: 503, json: { error: 'unavailable' } });
+      const { saved } = request.postDataJSON();
+      const otherScenes = savedScenes.filter(id => id !== sceneId);
+      state.savedScenes.set(accountId, saved ? [sceneId, ...otherScenes] : otherScenes);
+      return route.fulfill({ json: { saved } });
+    }
     const key = accountId + '/' + sceneId;
     if (request.method() === 'PUT') {
       const point = request.postDataJSON();
@@ -105,7 +132,7 @@ test('email sign-in saves line progress and resumes it without loading or replac
   })));
 
   await page.goto('/en/account');
-  await page.getByRole('link', { name: /^Continue / }).click();
+  await page.getByRole('region', { name: 'Continue practicing' }).getByRole('link', { name: /^Continue / }).click();
   await expect(page.getByText(lines[1].text, { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'My recording (You)', exact: true })).toBeDisabled();
   await expect(page.getByRole('status').filter({ hasText: 'You’re continuing from your saved line.' })).toBeVisible();
@@ -124,7 +151,7 @@ test('switching accounts in a second tab never syncs the old attempt to the new 
   const state = await accountApi(context, learner);
   const scene = await practiceScene(page);
   await page.goto('/en/');
-  await expect(await headerDestination(page, 'Account')).toBeVisible();
+  await expect(await headerDestination(page, 'My practice')).toBeVisible();
   await page.goto('/en/scenes/patrick');
   await page.getByRole('button', { name: 'Start dubbing', exact: true }).click();
   await expect.poll(() => state.writes).toHaveLength(1);
@@ -132,11 +159,13 @@ test('switching accounts in a second tab never syncs the old attempt to the new 
   const second = await context.newPage();
   await routeContent(second, true);
   await second.goto('/en/account');
+  await second.getByText('Profile', { exact: true }).click();
   await expect(second.getByText(learner.email, { exact: true })).toBeVisible();
   await second.getByRole('button', { name: 'Sign out', exact: true }).click();
   const code = await enterCode(second, otherLearner.email);
   await code.fill(emailCode);
   await second.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await second.getByText('Profile', { exact: true }).click();
   await expect(second.getByText(otherLearner.email, { exact: true })).toBeVisible();
   await expect(second.getByText('Your practice will show up here.')).toBeVisible();
   expect(state.signOuts).toEqual([learner.id]);
@@ -150,4 +179,87 @@ test('switching accounts in a second tab never syncs the old attempt to the new 
   await expect(page.getByText(nextLine.text, { exact: true })).toBeVisible();
   await expect(page.getByText('Saved on this device', { exact: true })).toBeAttached();
   expect([...state.progress.keys()]).toEqual([learner.id + '/' + scene.id]);
+});
+
+test('My practice saves scenes and an optional nickname, and opens completed scenes for another practice', async ({ page, context }) => {
+  const state = await accountApi(context, learner);
+  const scene = await practiceScene(page);
+  const title = 'Who are you looking for?';
+  state.progress.set(learner.id + '/' + scene.id, {
+    sceneId: scene.id, roleId: scene.roles[0].id, lineId: scene.lines[0].id, completed: true, updatedAt: new Date().toISOString(),
+  });
+  const packId = clips.find(clip => clip.slug === 'patrick')!.packId;
+  await page.goto('/en/packs/' + packId);
+  const bookmark = page.getByRole('button', { name: 'Save ' + title, exact: true });
+  await expect(bookmark).toHaveAttribute('aria-pressed', 'false');
+  state.refuseBookmark = true;
+  await bookmark.click();
+  await expect(page.getByRole('alert')).toHaveText('Couldn’t update this bookmark. Try again.');
+  await expect(bookmark).toHaveAttribute('aria-pressed', 'false');
+  state.refuseBookmark = false;
+  await bookmark.click();
+  await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
+  await (await headerDestination(page, 'My practice')).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'My practice' })).toBeVisible();
+  const saved = page.getByRole('region', { name: 'Saved scenes' });
+  const history = page.getByRole('region', { name: 'Practice history' });
+  await expect(saved.getByRole('link', { name: title })).toBeVisible();
+  await expect(history.getByText('Complete', { exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Continue practicing' })).toHaveCount(0);
+
+  await page.getByText('Profile', { exact: true }).click();
+  const nickname = page.getByRole('textbox', { name: 'Nickname (optional)' });
+  await nickname.fill('  Mary  ');
+  await page.getByRole('button', { name: 'Save nickname' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Nickname saved.' })).toBeVisible();
+  await expect(nickname).toHaveValue('Mary');
+  await page.reload();
+  await expect(saved.getByRole('link', { name: title })).toBeVisible();
+  await page.getByText('Profile', { exact: true }).click();
+  await expect(nickname).toHaveValue('Mary');
+  await nickname.clear();
+  await page.getByRole('button', { name: 'Save nickname' }).click();
+  await expect.poll(() => state.nicknames.get(learner.id)).toBeNull();
+
+  await saved.getByRole('button', { name: 'Remove ' + title + ' from saved scenes', exact: true }).click();
+  await expect(saved.getByText('Save a scene to find it here later.')).toBeVisible();
+  await expect(saved.getByRole('heading')).toBeFocused();
+  await history.getByRole('link', { name: 'Practice ' + title + ' again' }).click();
+  await expect(page.getByRole('button', { name: 'Start dubbing', exact: true })).toBeVisible();
+  await expect(bookmark).toHaveAttribute('aria-pressed', 'false');
+  await bookmark.click();
+  await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
+  expect(state.savedScenes.get(learner.id)).toEqual([scene.id]);
+});
+
+test('a mainland SMS code opens My practice and keeps the learner signed in after reload', async ({ page, context }) => {
+  const state = await accountApi(context, null, true);
+  await page.goto('/en/account');
+  const phoneField = page.getByRole('textbox', { name: 'Mainland China mobile number' });
+  await expect(phoneField).toBeVisible();
+  await page.getByRole('button', { name: 'Use email instead' }).click();
+  await expect(page.getByRole('textbox', { name: 'Email address' })).toBeVisible();
+  await page.getByRole('button', { name: 'Use phone number instead' }).click();
+  await phoneField.fill('123');
+  await page.getByRole('button', { name: 'Send code', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Enter a valid mainland China mobile number.');
+  expect(state.codes).toEqual([]);
+  await phoneField.fill('+86 139-0000-0000');
+  await page.getByRole('button', { name: 'Send code', exact: true }).click();
+  const code = page.getByRole('textbox', { name: 'Verification code' });
+  await expect(code).toBeFocused();
+  await code.fill('000000');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('incorrect or has expired');
+  await code.fill(emailCode);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'My practice' })).toBeVisible();
+  expect(state.codes).toEqual([phone]);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'My practice' })).toBeVisible();
+  await page.getByText('Profile', { exact: true }).click();
+  await expect(page.getByText('+86 •••• 0000', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(phoneField).toBeVisible();
+  expect(state.signOuts).toEqual([phoneLearner.id]);
 });

@@ -1,9 +1,9 @@
 import type { ComponentProps } from 'react';
-import { ArrowLeft, ArrowRight, Check, CircleHelp, Download, FileVideo, Info, Link, Mic, Moon, Pause, Pencil, Phone, Play, RotateCcw, Search, Share2, Shapes, Square, Sun, Trash2, UserRound, Volume2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bookmark, Check, CircleHelp, Download, FileVideo, Info, Link, Mic, Moon, Pause, Pencil, Phone, Play, RotateCcw, Search, Share2, Shapes, Square, Sun, Trash2, UserRound, Volume2, X } from 'lucide-react';
 import { Button as ShadcnButton } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-const icons = { play: Play, pause: Pause, mic: Mic, stop: Square, arrow: ArrowRight, check: Check, sound: Volume2, back: ArrowLeft, repeat: RotateCcw, help: CircleHelp, search: Search, close: X, sun: Sun, moon: Moon, download: Download, trash: Trash2, person: UserRound, phone: Phone, collection: Shapes, info: Info, edit: Pencil, share: Share2, link: Link, video: FileVideo };
+const icons = { play: Play, pause: Pause, mic: Mic, stop: Square, arrow: ArrowRight, check: Check, sound: Volume2, back: ArrowLeft, repeat: RotateCcw, help: CircleHelp, search: Search, close: X, sun: Sun, moon: Moon, download: Download, trash: Trash2, person: UserRound, phone: Phone, collection: Shapes, info: Info, edit: Pencil, share: Share2, link: Link, video: FileVideo, bookmark: Bookmark };
 export function Icon({ name, className }: { name: keyof typeof icons; className?: string }) {
   const Component = icons[name];
   return <Component className={cn('size-5 shrink-0', className)} strokeWidth={1.8} aria-hidden="true" />;

@@ -1,18 +1,34 @@
 # Accounts and practice progress
 
-Learners sign in to the website with a six-digit email code. Account shows each
-practiced scene, the saved position, and whether the learner has completed it.
-Continue opens the saved role and line. My dubs still opens complete local drafts
-and their recordings. A recording stays on the device that made it unless the
-learner explicitly shares an exported video.
+My practice opens after sign-in. It puts the latest unfinished published scene
+first, lists practice history and bookmarked scenes, and lets the learner set or
+clear a nickname. Continue opens the saved role and line. My dubs still opens
+complete local drafts and their recordings. A recording stays on the device
+that made it unless the learner explicitly shares an exported video.
+
+A mainland China number can create one persistent learner account through a
+six-digit Aliyun PNVS code. Returning with the same number opens the same
+My practice profile. The account service issues the existing Better Auth
+session for both phone and email sign-in. Existing email accounts continue
+to sign in by email, and the publisher allowlist requires verified email.
+Phone and email credentials identify separate accounts.
+
+The browser flow supports desktop and mobile browsers. The iOS and Android
+wrappers both still need the account session transport. This requires a
+system-browser sign-in with a verified Universal Link or Android App Link,
+a short-lived single-use exchange bound to the initiating app, and session
+storage in each platform's secure storage. Until that work is complete,
+learners on both platforms can use My practice in their browser.
 
 ## API
 
 | Route | Access and behavior |
 | --- | --- |
-| `GET /api/account` | Returns the current account or a signed-out state |
-| `POST /api/account/code` and `/api/account/sign-in` | Request and verify an email code |
+| `GET /api/account` | Returns the current account or a signed-out state, plus `phoneSignIn` when configured |
+| `POST /api/account/code` and `/api/account/sign-in` | Request and verify a code by email or mainland phone |
 | `POST /api/account/sign-out` | Ends the current session |
+| `GET /api/me/profile` and `PUT /api/me/profile` | Read or set a private nickname, or clear it with `{"nickname":null}` |
+| `GET /api/me/saved-scenes` and `PUT /api/me/saved-scenes/:sceneId` | List the learner’s bookmarks and set them with `{"saved":true}` or `{"saved":false}` |
 | `GET /api/me/progress` | Lists progress for the signed-in learner |
 | `GET /api/me/progress/:sceneId` and `PUT /api/me/progress/:sceneId` | Read or save a role, line and completion for the signed-in learner |
 | `GET /api/packs` | Public catalog from OSS |
@@ -20,7 +36,7 @@ learner explicitly shares an exported video.
 | `/api/shares` | Optional guest sharing with the existing creator capability for publication and removal |
 
 ESA serves the website and public API routes. The Node accounts service uses
-Better Auth for email verification and sessions, with SQLite for local
+Better Auth for account identity and sessions and Aliyun PNVS for SMS verification, with SQLite for local
 development and MySQL for hosted accounts and progress. Alibaba OSS still holds
 the public catalog, pack manifests, scene metadata and media. The existing owner
 function is the only service that activates the pack catalog. The accounts
@@ -65,6 +81,33 @@ Use an HTTPS service origin in ESA's `ACCOUNTS_ORIGIN` and set the same
 verifying ESA overwrites incoming values. Set `ACCOUNTS_TRUST_ESA_CLIENT_IP=true`
 then verify throttling with two distinct client IPs. Until that header is
 configured, the service applies a shared throttle to incoming requests.
+
+### PNVS staging
+
+Set `ACCOUNTS_PNVS_SIGN_NAME` and `ACCOUNTS_PNVS_TEMPLATE_CODE` on the Node
+service to enable phone sign-in. The configuration must use an eligible
+provider signature and compatible template. The Aliyun console test used
+`恒创联众` and `100001` and returned `VerifyResult: PASS` on December 17, 2026.
+The live test through the app is pending. The workload identity needs
+`dypns:SendSmsVerifyCode` and `dypns:CheckSmsVerifyCode`. Use the Alibaba
+credentials chain with a dedicated runtime identity.
+
+Set `ACCOUNTS_PNVS_DAILY_LIMIT` to the approved staging daily request cap.
+The default is 50 provider send attempts per UTC day. Each number has a
+60-second cooldown and a five-send daily cap. Each client IP has a ten-request
+hourly send budget. The database enforces these limits across service
+instances. A code lasts five minutes, allows up to five attempts, and can
+issue one session. Reserve requests that time out against the send budget
+because delivery can still complete. Keep the accounts secret identical
+across instances.
+
+PNVS sends only to normalized mainland China mobile numbers. The service
+stores the verified number in the private account database and returns only
+its last four digits to the signed-in browser. Challenge rows hold a keyed
+digest and a reference. Codes stay in the handset and with PNVS except while
+submitted for verification. The service returns no OTP or session token in
+sign-in JSON. Verify data-at-rest protection, guardian consent, and privacy
+copy before public registration. [Aliyun PNVS SMS guide](https://help.aliyun.com/zh/pnvs/user-guide/sms-authentication-service)
 
 For the publisher, add the verified account's `usr_…` ID to
 `ACCOUNTS_PUBLISHER_IDS` and the native FC host to

@@ -133,6 +133,13 @@ supported, but clearing site data removes the drafts, and downloaded videos are
 the user's backup. This adult-test behavior supersedes session-only storage for
 the POC; the later child release still needs its planned guardian save controls.
 
+Web learner accounts add +86 SMS sign-in and My practice for published
+scenes. A verified number opens one persistent profile with an optional
+nickname, bookmarks, history, and the saved role and line for Continue.
+Practice as a guest and device-local recording remain available. Follow
+[Accounts and practice progress](accounts-and-progress.md) for staging,
+guardian guidance, and installed-app integration.
+
 Preserve the existing Parrot English prototype as research and build an English
 dubbing player inspired by The Choicer Voicer. The initial route to market is
 through the founder's contacts who work with children. Keep the player usable

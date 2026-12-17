@@ -1,15 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { mobileApp } from '../mobile/platform';
 import { AccountRequestError, putSceneProgress, readAccount, type Account, type ProgressPoint } from './account-client';
+import { useAccountSavedScenes } from './useAccountSavedScenes';
 
 type AccountState =
   | { status: 'loading' | 'disabled' | 'unavailable' | 'error'; account: null }
-  | { status: 'ready'; account: Account | null };
+  | { status: 'ready'; account: Account | null; phoneSignIn?: boolean };
 
 const AccountContext = createContext<{
   state: AccountState;
   refresh: (signal?: AbortSignal) => Promise<AccountState>;
   saveProgress: (accountId: string, sceneId: string, point: ProgressPoint) => Promise<void>;
+  savedScenes: ReturnType<typeof useAccountSavedScenes>;
 } | null>(null);
 
 export function AccountProvider({ children }: { children: ReactNode }) {
@@ -21,7 +23,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     if (mobileApp) return current.current;
     const request = ++revision.current;
     let next: AccountState;
-    try { next = { status: 'ready', account: await readAccount(signal) }; }
+    try { next = { status: 'ready', ...await readAccount(signal) }; }
     catch (cause) {
       next = { status: cause instanceof AccountRequestError && cause.status === 503 ? 'unavailable' : 'error', account: null };
     }
@@ -31,6 +33,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     }
     return next;
   }, []);
+  const onSessionChanged = useCallback(() => { void refresh(); }, [refresh]);
+  const savedScenes = useAccountSavedScenes(state.account?.id, onSessionChanged);
   useEffect(() => {
     if (mobileApp) return;
     const abort = new AbortController();
@@ -51,7 +55,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     writes.current = write.catch(() => {});
     return write;
   }, [refresh]);
-  return <AccountContext value={{ state, refresh, saveProgress }}>{children}</AccountContext>;
+  return <AccountContext value={{ state, refresh, saveProgress, savedScenes }}>{children}</AccountContext>;
 }
 
 export function useAccount() {

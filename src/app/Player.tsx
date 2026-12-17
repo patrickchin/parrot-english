@@ -16,6 +16,7 @@ import { createLesson, lessonTakes, transitionLesson, type LessonEvent, type Les
 import type { RestoredDub } from '../dub-store';
 import { useDubAutosave } from './useDubAutosave';
 import { usePracticeProgress } from './usePracticeProgress';
+import { SceneBookmark } from './SceneBookmark';
 import type { PracticeProgress } from './account-client';
 import { Button as ControlButton } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -210,6 +211,7 @@ export function Player({ scene, slug, notice, initial, resume, resumeUnavailable
           <div className="choose-actions mt-5">
             <Button disabled={!videoReady} onClick={startPractice}>{t("player.startDubbing")}<Icon name="arrow" /></Button>
             <IconButton tone="plain" label={t("player.sceneCredits")} onClick={() => { media.stop(); setModal('details'); }}><Icon name="info" /></IconButton>
+            <SceneBookmark sceneId={scene.id} title={title} placement="player" />
           </div>
         </div>}
         {step !== 'choose' && <>
