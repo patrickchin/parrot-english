@@ -161,4 +161,11 @@ test('one packs API serves the public catalog without credentials and forwards p
   assert.equal(result.headers.get('access-control-allow-origin'), null);
   assert.equal(result.headers.get('cache-control'), 'private, no-store');
   assert.equal(result.headers.getSetCookie().length, 2);
+  for (const path of ['/api/me/profile', '/api/me/saved-scenes', '/api/me/saved-scenes/scene_sample']) {
+    const privateResponse = await call(path, { headers: { Cookie: 'session=client', 'X-Parrotbook-Account': 'usr_learner' } });
+    const [privateTarget, privateOptions] = requests.mock.calls.at(-1).arguments;
+    assert.equal(privateTarget.href, upstream + path);
+    assert.equal(privateOptions.headers.get('x-parrotbook-account'), 'usr_learner');
+    assert.equal(privateResponse.headers.get('cache-control'), 'private, no-store');
+  }
 });

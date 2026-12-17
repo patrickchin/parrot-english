@@ -30,7 +30,7 @@ function authoringPreview(): Plugin {
   } };
 }
 
-const accountsRoute = /^\/api\/(?:account|me\/progress|packs)(?:\/|$)/;
+const accountsRoute = /^\/api\/(?:account|me\/(?:profile|progress|saved-scenes)|packs)(?:\/|$)/;
 function localAccountsOrigin() {
   const configured = process.env.ACCOUNTS_DEV_ORIGIN;
   if (!configured) return;

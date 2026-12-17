@@ -64,6 +64,21 @@ test('verified accounts resume on another device, keep completion, and isolate p
   assert.equal(inbox.size, 0);
   assert.equal((await get('/api/account/internal/get-session')).status, 404);
   const first = await authenticate('learner@example.test', true);
+  const profilePath = '/api/me/profile';
+  const savedScenesPath = '/api/me/saved-scenes';
+  const favoritePath = savedScenesPath + '/scene_sample';
+  const put = (path, cookie, body, headers) => call(path, { method: 'PUT', cookie, body, headers });
+  assert.equal((await get(profilePath)).status, 401);
+  assert.equal((await get(savedScenesPath)).status, 401);
+  assert.equal((await put(favoritePath, undefined, { saved: true })).status, 401);
+  assert.deepEqual(await (await get(profilePath, first.cookie)).json(), { nickname: null });
+  assert.equal((await put(profilePath, first.cookie, { nickname: 'a'.repeat(41) })).status, 400);
+  assert.equal((await put(profilePath, first.cookie, { nickname: 'Mary', userId: first.account.id })).status, 400);
+  assert.deepEqual(await (await put(profilePath, first.cookie, { nickname: '  小明  ' })).json(), { nickname: '小明' });
+  assert.equal((await put(favoritePath, first.cookie, { saved: true }, { Origin: 'https://another.test' })).status, 403);
+  assert.equal((await put(favoritePath, first.cookie, { saved: 'true' })).status, 400);
+  const duplicateSaves = await Promise.all([true, true].map(savedScene => put(favoritePath, first.cookie, { saved: savedScene })));
+  for (const response of duplicateSaves) assert.deepEqual(await response.json(), { saved: true });
   assert.equal((await get('/api/packs?view=manage', first.cookie)).status, 403);
   assert.equal((await write(first.cookie, point, { Origin: 'https://another.test' })).status, 403);
   assert.equal((await write(first.cookie, { ...point, recording: 'audio' })).status, 400);
@@ -74,11 +89,19 @@ test('verified accounts resume on another device, keep completion, and isolate p
   assert.equal((await write(first.cookie, latest)).status, 200);
   const resumed = await authenticate('learner@example.test');
   assert.equal(resumed.account.id, first.account.id);
+  assert.deepEqual(await (await get(profilePath, resumed.cookie)).json(), { nickname: '小明' });
+  assert.deepEqual(await (await get(savedScenesPath, resumed.cookie)).json(), { sceneIds: ['scene_sample'] });
   const { progress } = await (await get(progressPath, resumed.cookie)).json();
   assert.deepEqual(progress, { sceneId: 'scene_sample', ...latest, completed: true, updatedAt: progress.updatedAt });
   assert.deepEqual((await (await get('/api/me/progress', resumed.cookie)).json()).progress, [progress]);
 
   const second = await authenticate('publisher@example.test');
+  assert.deepEqual(await (await get(profilePath, second.cookie)).json(), { nickname: null });
+  assert.deepEqual(await (await get(savedScenesPath, second.cookie)).json(), { sceneIds: [] });
+  assert.equal((await put(favoritePath, second.cookie, { saved: false }, { 'X-Parrotbook-Account': first.account.id })).status, 409);
+  assert.deepEqual(await (await put(profilePath, resumed.cookie, { nickname: null })).json(), { nickname: null });
+  assert.deepEqual(await (await put(favoritePath, resumed.cookie, { saved: false })).json(), { saved: false });
+  assert.deepEqual(await (await get(savedScenesPath, first.cookie)).json(), { sceneIds: [] });
   assert.deepEqual(await (await get(progressPath, second.cookie)).json(), { progress: null });
   assert.equal((await write(second.cookie, latest, { 'X-Parrotbook-Account': first.account.id })).status, 409);
   assert.equal((await call('/api/account/sign-out', { method: 'POST', cookie: second.cookie,

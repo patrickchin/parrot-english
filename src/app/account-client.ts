@@ -1,4 +1,4 @@
-export type Account = { id: string; email: string; canPublish: boolean };
+export type Account = { id: string; email?: string; canPublish: boolean };
 export type ProgressPoint = { roleId: string; lineId: string; completed: boolean };
 export type PracticeProgress = ProgressPoint & { sceneId: string; updatedAt: string };
 
@@ -36,6 +36,18 @@ export function signIn(email: string, code: string) {
 }
 export function signOut(accountId: string) {
   return request('/api/account/sign-out', { method: 'POST', body: {}, accountId });
+}
+export function readNickname(accountId: string, signal: AbortSignal) {
+  return request<{ nickname: string | null }>('/api/me/profile', { accountId, signal }).then(result => result.nickname);
+}
+export function putNickname(accountId: string, nickname: string | null) {
+  return request<{ nickname: string | null }>('/api/me/profile', { method: 'PUT', accountId, body: { nickname } }).then(result => result.nickname);
+}
+export function readSavedScenes(accountId: string, signal: AbortSignal) {
+  return request<{ sceneIds: string[] }>('/api/me/saved-scenes', { accountId, signal }).then(result => result.sceneIds);
+}
+export function putSavedScene(accountId: string, sceneId: string, saved: boolean) {
+  return request<{ saved: boolean }>(`/api/me/saved-scenes/${encodeURIComponent(sceneId)}`, { method: 'PUT', accountId, body: { saved } });
 }
 export function readPracticeProgress(accountId: string, signal: AbortSignal) {
   return request<{ progress: PracticeProgress[] }>('/api/me/progress', { accountId, signal }).then(result => result.progress);

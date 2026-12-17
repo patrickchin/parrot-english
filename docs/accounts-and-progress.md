@@ -1,10 +1,16 @@
 # Accounts and practice progress
 
-Learners sign in to the website with a six-digit email code. Account shows each
-practiced scene, the saved position, and whether the learner has completed it.
-Continue opens the saved role and line. My dubs still opens complete local drafts
-and their recordings. A recording stays on the device that made it unless the
-learner explicitly shares an exported video.
+My practice opens after sign-in. It puts the latest unfinished published scene
+first, lists practice history and bookmarked scenes, and lets the learner set or
+clear a nickname. Continue opens the saved role and line. My dubs still opens
+complete local drafts and their recordings. A recording stays on the device
+that made it unless the learner explicitly shares an exported video.
+
+There is one learner profile per persistent account ID. The phone sign-in
+integration should resolve a verified phone number to that account ID and
+expose the existing authenticated session to My practice. The current local
+accounts service still uses a six-digit email code. Native apps need the
+account session integration on both iOS and Android to enable My practice.
 
 ## API
 
@@ -13,6 +19,8 @@ learner explicitly shares an exported video.
 | `GET /api/account` | Returns the current account or a signed-out state |
 | `POST /api/account/code` and `/api/account/sign-in` | Request and verify an email code |
 | `POST /api/account/sign-out` | Ends the current session |
+| `GET /api/me/profile` and `PUT /api/me/profile` | Read or set a private nickname, or clear it with `{"nickname":null}` |
+| `GET /api/me/saved-scenes` and `PUT /api/me/saved-scenes/:sceneId` | List the learner’s bookmarks and set them with `{"saved":true}` or `{"saved":false}` |
 | `GET /api/me/progress` | Lists progress for the signed-in learner |
 | `GET /api/me/progress/:sceneId` and `PUT /api/me/progress/:sceneId` | Read or save a role, line and completion for the signed-in learner |
 | `GET /api/packs` | Public catalog from OSS |

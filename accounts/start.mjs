@@ -48,7 +48,7 @@ const service = createAccountsService({
 if (process.argv.includes('--migrate')) {
   await service.migrate();
   await database.db.destroy();
-  console.log('Account and practice progress tables are ready.');
+  console.log('Account and practice tables are ready.');
 } else {
   const port = Number(env.ACCOUNTS_PORT || 8788);
   const maxBody = 128 * 1024;

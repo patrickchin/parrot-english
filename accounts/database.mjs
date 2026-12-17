@@ -34,6 +34,47 @@ export async function migrateProgress(db) {
     .execute();
 }
 
+export async function migratePracticeProfile(db) {
+  await db.schema.createTable('learner_profile').ifNotExists()
+    .addColumn('userId', 'varchar(36)', column => column.primaryKey().references('user.id').onDelete('cascade'))
+    .addColumn('nickname', 'varchar(80)')
+    .execute();
+  await db.schema.createTable('saved_scene').ifNotExists()
+    .addColumn('userId', 'varchar(36)', column => column.notNull().references('user.id').onDelete('cascade'))
+    .addColumn('sceneId', 'varchar(96)', column => column.notNull())
+    .addColumn('savedAt', 'bigint', column => column.notNull())
+    .addPrimaryKeyConstraint('saved_scene_pk', ['userId', 'sceneId'])
+    .execute();
+}
+
+export function createPracticeProfileStore({ db, type }) {
+  return {
+    async readNickname(userId) {
+      const row = await db.selectFrom('learner_profile').select('nickname').where('userId', '=', userId).executeTakeFirst();
+      return row?.nickname ?? null;
+    },
+    async writeNickname(userId, nickname) {
+      const insert = db.insertInto('learner_profile').values({ userId, nickname });
+      await (type === 'mysql' ? insert.onDuplicateKeyUpdate({ nickname })
+        : insert.onConflict(conflict => conflict.column('userId').doUpdateSet({ nickname }))).execute();
+    },
+    async listSavedScenes(userId) {
+      const rows = await db.selectFrom('saved_scene').select('sceneId').where('userId', '=', userId)
+        .orderBy('savedAt', 'desc').orderBy('sceneId').execute();
+      return rows.map(row => row.sceneId);
+    },
+    async setSavedScene(userId, sceneId, saved) {
+      if (!saved) {
+        await db.deleteFrom('saved_scene').where('userId', '=', userId).where('sceneId', '=', sceneId).execute();
+        return;
+      }
+      const insert = db.insertInto('saved_scene').values({ userId, sceneId, savedAt: Date.now() });
+      await (type === 'mysql' ? insert.onDuplicateKeyUpdate({ savedAt: sql.ref('savedAt') })
+        : insert.onConflict(conflict => conflict.columns(['userId', 'sceneId']).doNothing())).execute();
+    },
+  };
+}
+
 const publicColumns = ['sceneId', 'roleId', 'lineId', 'completed', 'updatedAt'];
 const fromRow = row => ({ ...row, completed: row.completed === 1, updatedAt: new Date(Number(row.updatedAt)).toISOString() });
 

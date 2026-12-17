@@ -6,6 +6,7 @@ import { Icon } from '../shared/ui';
 import { ContentPoster } from './ContentPoster';
 import { packPath } from './routes';
 import { sceneLevel } from '../browse';
+import { SceneBookmark } from './SceneBookmark';
 
 export function ShowCard({ pack, eager = false, priority = false }: { pack: PublishedPack; eager?: boolean; priority?: boolean }) {
   const { t } = useTranslation();
@@ -23,8 +24,11 @@ export function SceneCard({ clip, onChoose, source = false, eager = false, prior
   const { t } = useTranslation();
   const title = t(`content:scenes.${clip.id}.title`, { defaultValue: clip.title });
   const level = t(`browse.levels.${sceneLevel(clip)}`);
-  return <button onClick={onChoose} aria-label={t('library.chooseScene', { title })} className="scene-select">
-    <ContentPoster src={clip.poster} eager={eager} priority={priority} />
-    <span className="scene-copy"><span className="scene-title font-display">{title}</span><span className="scene-source">{source ? `${clip.note} · ${level}` : level}</span></span>
-  </button>;
+  return <div className="scene-card">
+    <button onClick={onChoose} aria-label={t('library.chooseScene', { title })} className="scene-select">
+      <ContentPoster src={clip.poster} eager={eager} priority={priority} />
+      <span className="scene-copy"><span className="scene-title font-display">{title}</span><span className="scene-source">{source ? `${clip.note} · ${level}` : level}</span></span>
+    </button>
+    <SceneBookmark sceneId={clip.id} title={title} placement="card" />
+  </div>;
 }
