@@ -5,7 +5,7 @@ import { useAccountSavedScenes } from './useAccountSavedScenes';
 
 type AccountState =
   | { status: 'loading' | 'disabled' | 'unavailable' | 'error'; account: null }
-  | { status: 'ready'; account: Account | null };
+  | { status: 'ready'; account: Account | null; phoneSignIn?: boolean };
 
 const AccountContext = createContext<{
   state: AccountState;
@@ -23,7 +23,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     if (mobileApp) return current.current;
     const request = ++revision.current;
     let next: AccountState;
-    try { next = { status: 'ready', account: await readAccount(signal) }; }
+    try { next = { status: 'ready', ...await readAccount(signal) }; }
     catch (cause) {
       next = { status: cause instanceof AccountRequestError && cause.status === 503 ? 'unavailable' : 'error', account: null };
     }

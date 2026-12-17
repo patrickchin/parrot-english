@@ -33,6 +33,7 @@
   },
   "dependencies": {
     "@alicloud/credentials": "2.4.7",
+    "@alicloud/dypnsapi20170525": "3.0.0",
     "@alicloud/fc20230330": "4.8.5",
     "@alicloud/openapi-client": "0.4.15",
     "@base-ui/react": "1.9.0",

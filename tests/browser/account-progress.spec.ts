@@ -9,6 +9,9 @@ import { routeShortScene } from './short-scene';
 const learner = { id: 'usr_fixtureMary', email: 'mary@example.test', canPublish: false } satisfies Account;
 const otherLearner = { id: 'usr_fixtureBob', email: 'bob@example.test', canPublish: false } satisfies Account;
 const emailCode = '374691';
+const phone = '+8613900000000';
+const phoneLearner = { id: 'usr_fixturePhone', phoneLastFour: '0000', canPublish: false } satisfies Account;
+const phoneChallenge = 'otp_' + '0'.repeat(24);
 
 test.use({ sampleScene: true });
 
@@ -22,7 +25,7 @@ async function practiceScene(page: Page) {
   return scene;
 }
 
-async function accountApi(context: BrowserContext, account: Account | null = null) {
+async function accountApi(context: BrowserContext, account: Account | null = null, phoneSignIn = false) {
   const state = {
     account, reads: 0, codes: [] as string[], signOuts: [] as string[],
     writes: [] as ({ accountId: string } & ProgressPoint)[],
@@ -37,15 +40,21 @@ async function accountApi(context: BrowserContext, account: Account | null = nul
     const path = new URL(request.url()).pathname;
     if (path === '/api/account') {
       state.reads++;
-      return route.fulfill({ json: { account: state.account } });
+      return route.fulfill({ json: { account: state.account, phoneSignIn } });
     }
     if (path === '/api/account/code') {
-      state.codes.push(request.postDataJSON().email);
+      const destination = request.postDataJSON();
+      if (destination.phone === phone && phoneSignIn) {
+        state.codes.push(phone);
+        return route.fulfill({ json: { challengeId: phoneChallenge } });
+      }
+      state.codes.push(destination.email);
       return route.fulfill({ json: { ok: true } });
     }
     if (path === '/api/account/sign-in') {
-      const { email, code } = request.postDataJSON();
-      const person = [learner, otherLearner].find(user => user.email === email);
+      const { email, phone: number, challengeId, code } = request.postDataJSON();
+      const person = number === phone && challengeId === phoneChallenge && phoneSignIn ? phoneLearner
+        : [learner, otherLearner].find(user => user.email === email);
       if (code !== emailCode || !person) return route.fulfill({ status: 400, json: { error: 'invalid_code' } });
       state.account = person;
       return route.fulfill({ json: { ok: true } });
@@ -221,4 +230,36 @@ test('My practice saves scenes and an optional nickname, and opens completed sce
   await bookmark.click();
   await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
   expect(state.savedScenes.get(learner.id)).toEqual([scene.id]);
+});
+
+test('a mainland SMS code opens My practice and keeps the learner signed in after reload', async ({ page, context }) => {
+  const state = await accountApi(context, null, true);
+  await page.goto('/en/account');
+  const phoneField = page.getByRole('textbox', { name: 'Mainland China mobile number' });
+  await expect(phoneField).toBeVisible();
+  await page.getByRole('button', { name: 'Use email instead' }).click();
+  await expect(page.getByRole('textbox', { name: 'Email address' })).toBeVisible();
+  await page.getByRole('button', { name: 'Use phone number instead' }).click();
+  await phoneField.fill('123');
+  await page.getByRole('button', { name: 'Send code', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Enter a valid mainland China mobile number.');
+  expect(state.codes).toEqual([]);
+  await phoneField.fill('+86 139-0000-0000');
+  await page.getByRole('button', { name: 'Send code', exact: true }).click();
+  const code = page.getByRole('textbox', { name: 'Verification code' });
+  await expect(code).toBeFocused();
+  await code.fill('000000');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('incorrect or has expired');
+  await code.fill(emailCode);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'My practice' })).toBeVisible();
+  expect(state.codes).toEqual([phone]);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'My practice' })).toBeVisible();
+  await page.getByText('Profile', { exact: true }).click();
+  await expect(page.getByText('+86 •••• 0000', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(phoneField).toBeVisible();
+  expect(state.signOuts).toEqual([phoneLearner.id]);
 });

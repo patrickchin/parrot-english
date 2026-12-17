@@ -2,6 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { isIP } from 'node:net';
 import { betterAuth } from 'better-auth';
 import { getMigrations } from 'better-auth/db/migration';
+import { phoneNumber } from 'better-auth/plugins/phone-number';
+import { challengePattern, createPhoneCodes, migratePhoneCodes, phonePattern } from './phone-codes.mjs';
 import { emailOTP } from 'better-auth/plugins/email-otp';
 import { createPracticeProfileStore, createProgressStore, migratePracticeProfile, migrateProgress } from './database.mjs';
 
@@ -25,7 +27,8 @@ const validPoint = value => value && typeof value === 'object' &&
   typeof value.roleId === 'string' && /^role_[A-Za-z0-9_-]{1,80}$/.test(value.roleId) &&
   typeof value.lineId === 'string' && /^line_[A-Za-z0-9_-]{1,80}$/.test(value.lineId) &&
   typeof value.completed === 'boolean';
-const readEmail = value => typeof value === 'string' && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+const internalEmailDomain = '@phone.parrotbook.invalid';
+const readEmail = value => typeof value === 'string' && !value.toLowerCase().endsWith(internalEmailDomain) && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
   ? value.toLowerCase() : undefined;
 
 function betterAuthResponse(response) {
@@ -52,7 +55,7 @@ function ownerRoute(pathname, search, method) {
 }
 
 export function createAccountsService({
-  database, origin, secret, sendCode, publisherIds = [], invokeOwner,
+  database, origin, secret, sendCode, sms, smsDailyLimit = 50, publisherIds = [], invokeOwner,
 }) {
   const appUrl = new URL(origin);
   const loopback = appUrl.protocol === 'http:' && appUrl.hostname === '127.0.0.1';
@@ -64,7 +67,9 @@ export function createAccountsService({
       !publisherIds.every(id => userIdPattern.test(id))) {
     throw new Error('Account secret, mail delivery, and valid publisher IDs are required.');
   }
+  if (!Number.isSafeInteger(smsDailyLimit) || smsDailyLimit < 1) throw new Error('An SMS daily send limit is required.');
   const publishers = new Set(publisherIds);
+  const phoneCodes = sms && createPhoneCodes(database, secret, sms, smsDailyLimit);
   const config = {
     appName: 'Parrotbook',
     baseURL: appUrl.origin,
@@ -86,6 +91,7 @@ export function createAccountsService({
       customRules: {
         '/email-otp/send-verification-otp': { window: 60, max: 4 },
         '/sign-in/email-otp': { window: 60, max: 10 },
+        '/phone-number/verify': { window: 60, max: 10 },
       },
     },
     logger: { disabled: true },
@@ -93,15 +99,24 @@ export function createAccountsService({
     plugins: [emailOTP({
       otpLength: 6, expiresIn: 600, allowedAttempts: 5, storeOTP: 'encrypted', resendStrategy: 'reuse',
       async sendVerificationOTP({ email, otp }) { await sendCode({ email, code: otp }); },
+    }), phoneNumber({
+      async verifyOTP({ phoneNumber: number, code }, ctx) {
+        return !!phoneCodes && phoneCodes.verify(number, ctx.headers?.get('x-parrotbook-phone-challenge'), code);
+      },
+      signUpOnVerification: {
+        getTempEmail: () => randomBytes(24).toString('hex') + internalEmailDomain,
+        getTempName: () => 'Learner',
+      },
     })],
   };
   const auth = betterAuth(config);
   const progress = createProgressStore(database);
   const practiceProfile = createPracticeProfileStore(database);
 
-  async function authCall(request, path, fields, clientIp) {
+  async function authCall(request, path, fields, clientIp, challenge) {
     const target = new URL(config.basePath + path, appUrl.origin);
     const outgoing = new Headers(request.headers);
+    if (challenge) outgoing.set('x-parrotbook-phone-challenge', challenge);
     outgoing.set('Content-Type', 'application/json');
     outgoing.set('x-parrotbook-ip', isIP(clientIp) ? clientIp : '127.0.0.1');
     const response = await auth.handler(new Request(target, { method: 'POST', headers: outgoing, body: JSON.stringify(fields) }));
@@ -132,6 +147,18 @@ export function createAccountsService({
       }
     }
     if (route === 'code' || route === 'sign-in') {
+      if (body && Object.hasOwn(body, 'phone')) {
+        if (typeof body.phone !== 'string' || !phonePattern.test(body.phone)) return rejected(400);
+        if (!phoneCodes) return unusable();
+        if (route === 'code') {
+          if (Object.keys(body).length !== 1) return rejected(400);
+          const challengeId = await phoneCodes.send(body.phone, isIP(clientIp) ? clientIp : 'shared');
+          return challengeId ? json({ challengeId }) : json({ error: 'try_later' }, 429);
+        }
+        if (Object.keys(body).length !== 3 || typeof body.code !== 'string' || !/^\d{6}$/.test(body.code) ||
+            typeof body.challengeId !== 'string' || !challengePattern.test(body.challengeId)) return rejected(400);
+        return authCall(request, '/phone-number/verify', { phoneNumber: body.phone, code: body.code }, clientIp, body.challengeId);
+      }
       const email = readEmail(body?.email);
       if (!email) return rejected(400);
       if (route === 'code') return authCall(request, '/email-otp/send-verification-otp', { email, type: 'sign-in' }, clientIp);
@@ -139,10 +166,13 @@ export function createAccountsService({
       return authCall(request, '/sign-in/email-otp', { email, otp: body.code }, clientIp);
     }
     const session = await auth.api.getSession({ headers: new Headers({ Cookie: request.headers.get('Cookie') ?? '' }) });
-    const account = session?.user.emailVerified ? {
-      id: session.user.id, email: session.user.email, canPublish: publishers.has(session.user.id),
+    const user = session?.user;
+    const account = user && (user.emailVerified || user.phoneNumberVerified) ? {
+      id: user.id,
+      ...(user.emailVerified ? { email: user.email } : { phoneLastFour: user.phoneNumber.slice(-4) }),
+      canPublish: user.emailVerified && publishers.has(user.id),
     } : null;
-    if (route === 'account') return json({ account });
+    if (route === 'account') return json({ account, ...(phoneCodes ? { phoneSignIn: true } : {}) });
     if (!account) return rejected(401);
     const expectedAccount = request.headers.get('X-Parrotbook-Account');
     if (expectedAccount && expectedAccount !== account.id) return json({ error: 'account_changed' }, 409);
@@ -180,6 +210,7 @@ export function createAccountsService({
       await migration.runMigrations();
       await migrateProgress(database.db);
       await migratePracticeProfile(database.db);
+      await migratePhoneCodes(database.db);
     },
     async fetch(request, clientIp) {
       try { return await handle(request, clientIp); }

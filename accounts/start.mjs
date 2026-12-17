@@ -36,6 +36,10 @@ const service = createAccountsService({
   database, origin: origin.href, secret: env.ACCOUNTS_AUTH_SECRET,
   publisherIds: (env.ACCOUNTS_PUBLISHER_IDS || '').split(',').map(id => id.trim()).filter(Boolean),
   invokeOwner,
+  sms: env.ACCOUNTS_PNVS_SIGN_NAME
+    ? (await import('./pnvs.mjs')).createPnvs({ signName: env.ACCOUNTS_PNVS_SIGN_NAME, templateCode: env.ACCOUNTS_PNVS_TEMPLATE_CODE })
+    : undefined,
+  smsDailyLimit: Number(env.ACCOUNTS_PNVS_DAILY_LIMIT || 50),
   async sendCode({ email, code }) {
     const result = await transport.sendMail({
       from, to: email, subject: 'Your Parrotbook sign-in code',
