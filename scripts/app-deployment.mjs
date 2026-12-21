@@ -152,7 +152,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   if (command === 'changes') {
     const changed = process.env.GITHUB_EVENT_NAME === 'workflow_dispatch' || appChanged(process.env.BEFORE_COMMIT, process.env.GITHUB_SHA);
     if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `app_changed=${changed}\n`);
-    console.log(changed ? 'Player changes require an ESA build.' : 'Only content or documentation changed; player deployment skipped.');
+    console.log(changed ? 'Player changes require a build.' : 'Only content or documentation changed; player deployment skipped.');
   } else if (command === 'deploy') await deployApp({ expectedCommit: process.env.EXPECTED_COMMIT });
   else throw new Error('Usage: node scripts/app-deployment.mjs changes|deploy');
 }

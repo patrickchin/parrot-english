@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   changes:
-    if: github.ref == 'refs/heads/main' && github.event.deleted != true
+    if: github.ref == 'refs/heads/main' && github.event.deleted != true && (github.event_name == 'workflow_dispatch' || vars.CLOUDFLARE_COM_HEALTH_ORIGIN != 'https://parrotbook.com')
     runs-on: ubuntu-latest
     outputs:
       app_changed: ${{ steps.changes.outputs.app_changed }}

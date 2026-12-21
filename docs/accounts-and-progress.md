@@ -74,7 +74,7 @@ location hint. Apply the checked-in D1 migrations before starting the service.
 The previous Parrot English database remains parked.
 
 Build and deploy from the exact merged Git commit. Configure
-`ACCOUNTS_AUTH_SECRET`, `ACCOUNTS_GATEWAY_SECRET`, `PNVS_ACCESS_KEY_ID`, and
+`ACCOUNTS_AUTH_SECRET`, `PNVS_ACCESS_KEY_ID`, and
 `PNVS_ACCESS_KEY_SECRET` as Worker secrets. The PNVS credentials must have
 only the SMS send and verify permissions. Configure the PNVS sign name,
 template, and daily request cap as Worker variables. This Worker offers SMS
@@ -88,13 +88,18 @@ npx --yes wrangler@4.151.1 d1 migrations apply parrotbook-accounts --local --con
 npx --yes wrangler@4.151.1 deploy --dry-run --config accounts/wrangler.jsonc
 ```
 
-During the player transition, set ESA's `ACCOUNTS_ORIGIN` to the Cloudflare
-Worker's HTTPS origin and configure the matching gateway secret. Verify the
+The Cloudflare website uses a named service binding. During the player
+transition, set ESA's `ACCOUNTS_ORIGIN` to the accounts Worker's HTTPS origin
+and set the same private `ACCOUNTS_GATEWAY_SECRET` on both services. Verify the
 origin rejects direct requests, the website forwards cookies on HTTPS, and
 anonymous clients cannot read practice data. Once configured, a real SMS
 test must cover nickname, bookmarks, saved-line progress, sign-out, and
 returning sign-in. Removing ESA's accounts origin disables the route without
 discarding account data.
+
+For admin uploads on the Cloudflare site, use the confirmed verified account's
+`usr_…` ID in `ACCOUNTS_PUBLISHER_IDS` and the scoped owner function identity.
+See the [Cloudflare release checks](release/cloudflare-com.md).
 
 ## Hosted Node configuration
 

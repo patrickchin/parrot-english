@@ -1,0 +1,80 @@
+name: Deploy parrotbook.com
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: parrotbook-cloudflare
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.CLOUDFLARE_COM_AUTO_DEPLOY == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SITE_URL: ${{ vars.CLOUDFLARE_COM_HEALTH_ORIGIN }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Check all changed paths
+        id: changes
+        env:
+          BEFORE_COMMIT: ${{ github.event.before }}
+        run: node scripts/app-deployment.mjs changes
+      - name: Select the main revision
+        if: steps.changes.outputs.app_changed == 'true'
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" HEAD
+          if [[ "$SITE_URL" != 'https://parrotbook.com' && ! "$SITE_URL" =~ ^https://parrotbook-site\.[a-z0-9-]+\.workers\.dev$ ]]; then
+            echo 'Set CLOUDFLARE_COM_HEALTH_ORIGIN to the site Worker preview origin or the live .com origin.'
+            exit 1
+          fi
+      - name: Install dependencies
+        if: steps.changes.outputs.app_changed == 'true'
+        run: npm ci
+      - name: Verify and build the website
+        if: steps.changes.outputs.app_changed == 'true'
+        run: |
+          npm run test:app
+          npm run test:accounts
+          npm run build
+      - name: Deploy accounts and the website
+        if: steps.changes.outputs.app_changed == 'true'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          npx --yes wrangler@4.151.1 d1 migrations apply parrotbook-accounts --remote --config accounts/wrangler.jsonc
+          npx --yes wrangler@4.151.1 deploy --config accounts/wrangler.jsonc
+          if [[ "$SITE_URL" == 'https://parrotbook.com' ]]; then
+            jq '.workers_dev = false' wrangler.jsonc > wrangler.release.json
+            npx --yes wrangler@4.151.1 deploy --config wrangler.release.json
+          else
+            npx --yes wrangler@4.151.1 deploy --config wrangler.jsonc
+          fi
+      - name: Check the deployed revision
+        if: steps.changes.outputs.app_changed == 'true'
+        run: |
+          for attempt in {1..12}; do
+            if curl --fail --silent --max-time 10 "$SITE_URL/api/health" | jq -e --arg revision "$(git rev-parse HEAD)" '.ok and .platform == "Cloudflare Workers" and .revision == $revision' >/dev/null &&
+              curl --fail --silent --max-time 10 "$SITE_URL/api/account/health" | jq -e '.ok == true' >/dev/null; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+      - name: Check the public catalog
+        if: steps.changes.outputs.app_changed == 'true'
+        run: curl --fail --silent --show-error --max-time 15 "$SITE_URL/api/packs" | jq -e '.packs | type == "array"' >/dev/null
