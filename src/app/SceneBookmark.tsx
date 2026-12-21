@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Icon } from '../shared/ui';
 import { useAccount } from './AccountProvider';
 
-export function SceneBookmark({ sceneId, title, placement, onRemove }: {
-  sceneId: string; title: string; placement: 'card' | 'player' | 'list'; onRemove?: () => void;
+export function SceneBookmark({ sceneId, title, placement, disabled = false, onRemove }: {
+  sceneId: string; title: string; placement: 'card' | 'player' | 'list'; disabled?: boolean; onRemove?: () => void;
 }) {
   const { t } = useTranslation();
   const { state, savedScenes } = useAccount();
@@ -15,7 +15,7 @@ export function SceneBookmark({ sceneId, title, placement, onRemove }: {
   const saved = savedScenes.data.value.includes(sceneId);
   const status = feedback?.accountId === accountId ? feedback?.status : undefined;
   async function toggle() {
-    if (!accountId || pending.current) return;
+    if (!accountId || disabled || pending.current) return;
     pending.current = true;
     setFeedback({ accountId, status: 'pending' });
     try {
@@ -31,7 +31,7 @@ export function SceneBookmark({ sceneId, title, placement, onRemove }: {
   return <div className={`scene-bookmark scene-bookmark-${placement}`}>
     <button type="button" aria-label={t(placement === 'list' ? 'account.removeSavedSceneWithTitle' : 'account.saveSceneWithTitle', { title })}
       aria-pressed={placement === 'list' ? undefined : saved}
-      aria-disabled={status === 'pending'} title={t(saved ? 'account.removeSavedScene' : 'account.saveScene')} onClick={() => void toggle()}>
+      aria-disabled={disabled || status === 'pending'} title={t(saved ? 'account.removeSavedScene' : 'account.saveScene')} onClick={() => void toggle()}>
       <Icon name="bookmark" />
     </button>
     {status === 'error' && <p className="scene-bookmark-error" role="alert">{t('account.bookmarkFailed')}</p>}

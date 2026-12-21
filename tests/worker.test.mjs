@@ -31,7 +31,7 @@ test('permanently redirects www to the root hostname with the path and query int
 test('serves the app on page paths while missing assets and API routes stay 404', async () => {
   const worker = createWorker({ '/index.html': { type: 'text/html; charset=utf-8', body: 'app', encoding: 'utf8' } });
   const get = (path, method = 'GET') => worker.fetch(new Request('https://parrotbook.test' + path, { method }));
-  for (const path of ['/dubs', '/dubs/', '/en/dubs', '/zh/dubs/', '/owner/packs', '/en/owner/packs', '/en/s/shr_ABCDEFGHIJKLMNOPQRSTUVWX', '/packs', '/en/packs', '/zh/packs/pack_test-AB_9', '/library/teens', '/scenes/patrick', '/scenes/patrick/dubs/dub_abc123', '/scenes/patrick/', '/en', '/zh/', '/en/library/teens', '/zh/scenes/toy-story-infinity', '/en/scenes/patrick/dubs/dub_abc123', '/es/', '/ja/library/teens', '/ko/dubs', '/es/scenes/patrick', '/ja/scenes/patrick/dubs/dub_abc123']) {
+  for (const path of ['/dubs', '/dubs/', '/en/dubs', '/zh/dubs/', '/owner/packs', '/en/owner/packs', '/owner/studio', '/en/owner/studio', '/en/s/shr_ABCDEFGHIJKLMNOPQRSTUVWX', '/packs', '/en/packs', '/zh/packs/pack_test-AB_9', '/library/teens', '/scenes/patrick', '/scenes/patrick/dubs/dub_abc123', '/scenes/patrick/', '/en', '/zh/', '/en/library/teens', '/zh/scenes/toy-story-infinity', '/en/scenes/patrick/dubs/dub_abc123', '/es/', '/ja/library/teens', '/ko/dubs', '/es/scenes/patrick', '/ja/scenes/patrick/dubs/dub_abc123']) {
     const response = await get(path);
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type'), /^text\/html/);
@@ -94,7 +94,7 @@ test('share configuration uses the site API when the provider endpoint is valid 
     assert.deepEqual(await response.json(), { apiBase: 'https://parrotbook.test/api' });
     assert.equal(response.headers.get('cache-control'), 'no-store');
   }
-  for (const path of ['/en/owner/packs', '/en/account', '/en/s/shr_ABCDEFGHIJKLMNOPQRSTUVWX']) {
+  for (const path of ['/en/owner/packs', '/en/owner/studio', '/en/account', '/en/s/shr_ABCDEFGHIJKLMNOPQRSTUVWX']) {
     const response = await worker.fetch(new Request('https://parrotbook.test' + path));
     assert.equal(response.headers.get('x-robots-tag'), 'noindex');
     assert.equal(response.headers.get('referrer-policy'), 'no-referrer');

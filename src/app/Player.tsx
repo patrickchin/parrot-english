@@ -21,7 +21,8 @@ import type { PracticeProgress } from './account-client';
 import { Button as ControlButton } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
-export function Player({ scene, slug, notice, initial, resume, resumeUnavailable, rememberDraft, onBack, leaving, onConfirmLeave, onCancelLeave, onDirtyChange }: {
+export function Player({ previewMedia, scene, slug, notice, initial, resume, resumeUnavailable, rememberDraft, onBack, leaving, onConfirmLeave, onCancelLeave, onDirtyChange }: {
+  previewMedia?: { video: string; poster: string };
   scene: PracticeScene; slug: string; notice?: string; initial?: RestoredDub; resume?: PracticeProgress; resumeUnavailable: boolean; rememberDraft: (id?: string) => void; onBack: () => void; leaving: boolean; onConfirmLeave: () => void; onCancelLeave: () => void; onDirtyChange: (dirty: boolean) => void;
 }) {
   const { language } = useLanguage();
@@ -51,15 +52,15 @@ export function Player({ scene, slug, notice, initial, resume, resumeUnavailable
   const [videoAspect, setVideoAspect] = useState(16 / 9);
   const [localVideo, setLocalVideo] = useState<string>();
   const [localSource, setLocalSource] = useState<Blob | undefined>(initial?.source);
-  const [saveLocalDraft, setSaveLocalDraft] = useState(!resume);
+  const [saveLocalDraft, setSaveLocalDraft] = useState(!resume && !previewMedia);
   useEffect(() => {
     if (!localSource) return;
     const url = URL.createObjectURL(localSource); setLocalVideo(url);
     return () => URL.revokeObjectURL(url);
   }, [localSource]);
-  const autosave = useDubAutosave(scene, slug, lesson, initial, localSource, saveLocalDraft);
+  const autosave = useDubAutosave(scene, slug, lesson, initial, localSource, saveLocalDraft && !previewMedia);
   const accountProgress = usePracticeProgress(scene.id);
-  const source = audioOnly ? asset(scene, scene.audio) : scene.mode === 'local' ? localVideo : asset(scene, scene.video);
+  const source = audioOnly ? asset(scene, scene.audio) : previewMedia?.video ?? (scene.mode === 'local' ? localVideo : asset(scene, scene.video));
   const videoReady = !!source && videoStatus !== 'error' && (audioOnly || scene.mode !== 'local' || videoStatus === 'ready');
   const video = useRef<HTMLMediaElement>(null);
   const attachMedia = useCallback((element: HTMLMediaElement | null) => { video.current = element; }, []);
@@ -104,9 +105,9 @@ export function Player({ scene, slug, notice, initial, resume, resumeUnavailable
     practice({ type: 'SAVE_TAKE', id, take }); onDirtyChange(true);
   }
   function practice(event: LessonEvent) {
-    if (!saveLocalDraft) setSaveLocalDraft(true);
+    if (!saveLocalDraft && !previewMedia) setSaveLocalDraft(true);
     send(event);
-    if (!accountProgress.enabled) return;
+    if (previewMedia || !accountProgress.enabled) return;
     const next = transitionLesson(lesson, event, scene);
     if (next === lesson || next.step === 'choose') return;
     const line = scene.lines.filter(line => line.roleId === next.roleId)[next.lineIndex];
@@ -177,7 +178,7 @@ export function Player({ scene, slug, notice, initial, resume, resumeUnavailable
             {(media.phase === 'recording' || media.phase === 'loading' || media.buffering) && <p className="recitation-status" role="status">{t(media.phase === 'recording' ? 'player.recording' : 'player.gettingReady')}</p>}
           </div>}
           </> : <div className="player-screen relative">
-            <video key={media.videoKey} ref={attachMedia} src={source} poster={scene.poster ? asset(scene, scene.poster) : undefined} crossOrigin="anonymous" playsInline preload="auto" aria-label={t("player.dialogueScene", { title: scene.credit.title })}
+            <video key={media.videoKey} ref={attachMedia} src={source} poster={previewMedia?.poster ?? (scene.poster ? asset(scene, scene.poster) : undefined)} crossOrigin="anonymous" playsInline preload="auto" aria-label={t("player.dialogueScene", { title: scene.credit.title })}
               className="player-picture"
               onLoadedMetadata={e => {
                 const el = e.currentTarget;
@@ -211,7 +212,7 @@ export function Player({ scene, slug, notice, initial, resume, resumeUnavailable
           <div className="choose-actions mt-5">
             <Button disabled={!videoReady} onClick={startPractice}>{t("player.startDubbing")}<Icon name="arrow" /></Button>
             <IconButton tone="plain" label={t("player.sceneCredits")} onClick={() => { media.stop(); setModal('details'); }}><Icon name="info" /></IconButton>
-            <SceneBookmark sceneId={scene.id} title={title} placement="player" />
+            <SceneBookmark sceneId={scene.id} title={title} placement="player" disabled={!!previewMedia} />
           </div>
         </div>}
         {step !== 'choose' && <>
@@ -246,7 +247,7 @@ export function Player({ scene, slug, notice, initial, resume, resumeUnavailable
                 <IconButton className="result-primary" tone="primary" label={controlLabel(busy ? t("player.stopPlayback") : playResult, busy ? t("controls.stop") : t("controls.play"))} disabled={!videoReady || exporting} onClick={() => busy ? media.stop() : void media.replay(takes)}><Icon name={busy ? 'stop' : 'play'} /><span className="control-caption">{busy ? t("controls.stop") : audioOnly ? playResult : t("controls.play")}</span></IconButton>
                 <IconButton className="result-primary" tone="quiet" label={controlLabel(t("player.editALine"), t("controls.edit"))} disabled={busy || exporting} onClick={() => chooseLine(0)}><Icon name="edit" /><span className="control-caption">{t("controls.edit")}</span></IconButton>
               </div>
-              {!audioOnly && <DubDownload scene={scene} takes={takes} source={source} active={step === 'result' && !leaving} disabled={busy || !videoReady || !recorded || autosave.status === 'saving'} onExportingChange={setExporting} />}
+              {!audioOnly && <DubDownload scene={scene} takes={takes} source={source} active={step === 'result' && !leaving} disabled={!!previewMedia || busy || !videoReady || !recorded || autosave.status === 'saving'} onExportingChange={setExporting} />}
               <div className="practice-secondary">
                 <IconButton tone="plain" label={t("player.startOver")} onClick={() => { media.stop(); setModal('reset'); }}><Icon name="repeat" /></IconButton>
                 <IconButton tone="plain" label={t("player.sceneCredits")} onClick={() => { media.stop(); setModal('details'); }}><Icon name="info" /></IconButton>

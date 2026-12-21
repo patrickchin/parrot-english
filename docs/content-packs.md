@@ -27,6 +27,19 @@ scene manifests, timed English subtitles, Chinese hints, roles, portraits,
 credits, and localized scene/role text. Existing media references continue to
 use the current OSS `clips/` objects; packaging does not duplicate those files.
 
+## Website studio
+
+Publishers can open **Create a scene** from the website navigation or collection
+management page. Add a local video, trim it to 20 seconds or less, and time dialogue in the
+same editor. **Save draft** saves a single draft and its source on the current
+device for that account.
+
+**Preview & upload** opens the normal Parrotbook player with the prepared clip.
+**Upload collection** publishes the previewed video, poster, and scene manifest
+as a single-scene collection through the existing owner API. Review the scene
+and enter the source, creator, and permissions before confirming publication.
+The Patrick sample is available for private preview.
+
 ## Folder format
 
 ```text
