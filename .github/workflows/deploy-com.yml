@@ -37,7 +37,7 @@ jobs:
         if: steps.changes.outputs.app_changed == 'true'
         run: |
           git merge-base --is-ancestor "$GITHUB_SHA" HEAD
-          if [[ "$SITE_URL" != 'https://parrotbook.com' && ! "$SITE_URL" =~ ^https://parrotbook-site\.[a-z0-9-]+\.workers\.dev$ ]]; then
+          if [[ "$SITE_URL" != 'https://parrotbook.com' && "$SITE_URL" != 'https://preview.parrotbook.com' ]]; then
             echo 'Set CLOUDFLARE_COM_HEALTH_ORIGIN to the site Worker preview origin or the live .com origin.'
             exit 1
           fi
@@ -58,18 +58,12 @@ jobs:
         run: |
           npx --yes wrangler@4.151.1 d1 migrations apply parrotbook-accounts --remote --config accounts/wrangler.jsonc
           npx --yes wrangler@4.151.1 deploy --config accounts/wrangler.jsonc
-          if [[ "$SITE_URL" == 'https://parrotbook.com' ]]; then
-            jq '.workers_dev = false' wrangler.jsonc > wrangler.release.json
-            npx --yes wrangler@4.151.1 deploy --config wrangler.release.json
-          else
-            npx --yes wrangler@4.151.1 deploy --config wrangler.jsonc
-          fi
+          npx --yes wrangler@4.151.1 deploy --config wrangler.jsonc
       - name: Check the deployed revision
         if: steps.changes.outputs.app_changed == 'true'
         run: |
           for attempt in {1..12}; do
-            if curl --fail --silent --max-time 10 "$SITE_URL/api/health" | jq -e --arg revision "$(git rev-parse HEAD)" '.ok and .platform == "Cloudflare Workers" and .revision == $revision' >/dev/null &&
-              curl --fail --silent --max-time 10 "$SITE_URL/api/account/health" | jq -e '.ok == true' >/dev/null; then
+            if curl --fail --silent --show-error --max-time 10 "$SITE_URL/api/health" | jq -e --arg revision "$(git rev-parse HEAD)" '.ok and .platform == "Cloudflare Workers" and .revision == $revision' >/dev/null; then
               exit 0
             fi
             sleep 5
@@ -78,3 +72,6 @@ jobs:
       - name: Check the public catalog
         if: steps.changes.outputs.app_changed == 'true'
         run: curl --fail --silent --show-error --max-time 15 "$SITE_URL/api/packs" | jq -e '.packs | type == "array"' >/dev/null
+      - name: Check accounts readiness
+        if: steps.changes.outputs.app_changed == 'true'
+        run: curl --fail --silent --show-error --max-time 15 "$SITE_URL/api/account/health" | jq -e '.ok == true' >/dev/null

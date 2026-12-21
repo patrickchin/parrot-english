@@ -40,9 +40,10 @@ this account. Domain attachment is managed separately in the Cloudflare dashboar
 2. Configure `ACCOUNTS_OWNER_FC_ENDPOINT` and the separate Worker secrets
    `ACCOUNTS_OWNER_ACCESS_KEY_ID` and `ACCOUNTS_OWNER_ACCESS_KEY_SECRET`. The
    latter identity needs only invocation rights on `parrotbook-owner-packs`.
-3. Set the GitHub variable `CLOUDFLARE_COM_HEALTH_ORIGIN` to
-   `https://parrotbook-site.<account-subdomain>.workers.dev`. Dispatch
-   `Deploy parrotbook.com` on `main`. It applies D1 migrations and deploys both
+3. Attach `preview.parrotbook.com` as a custom domain on the site Worker
+   and use `https://preview.parrotbook.com` for the GitHub variable
+   `CLOUDFLARE_COM_HEALTH_ORIGIN`. Dispatch `Deploy parrotbook.com` on
+   `main`. It applies D1 migrations and deploys both
    Workers before checking the built revision, account readiness, and catalog.
    The existing accounts Worker also has native builds from GitHub `main`.
    Disable those builds after the GitHub deployment can update both Workers, so
