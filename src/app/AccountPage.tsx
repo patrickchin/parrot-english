@@ -18,13 +18,14 @@ export function AccountPage() {
         {state.status === 'loading' && <p role="status" className="mt-4">{t('account.loading')}</p>}
         {(state.status === 'disabled' || state.status === 'unavailable') && <p role="status" className="mt-4">{t(state.status === 'disabled' ? 'account.webOnly' : 'account.unavailable')}</p>}
         {state.status === 'error' && <div className="mt-4 space-y-3"><p role="alert">{t('account.requestFailed')}</p><Button tone="quiet" onClick={() => void refresh()}>{t('account.retry')}</Button></div>}
-        {state.status === 'ready' && (state.account ? <MyPractice key={state.account.id} account={state.account} /> : <SignIn phoneSignIn={state.phoneSignIn === true} />)}
+        {state.status === 'ready' && (state.account ? <MyPractice key={state.account.id} account={state.account} />
+          : <SignIn phoneSignIn={state.phoneSignIn === true} emailSignIn={state.emailSignIn !== false} />)}
       </div>
     </main>
   </div>;
 }
 
-function SignIn({ phoneSignIn }: { phoneSignIn: boolean }) {
+function SignIn({ phoneSignIn, emailSignIn }: { phoneSignIn: boolean; emailSignIn: boolean }) {
   const { t } = useTranslation();
   const { refresh } = useAccount();
   const [method, setMethod] = useState<'phone' | 'email'>(phoneSignIn ? 'phone' : 'email');
@@ -36,7 +37,7 @@ function SignIn({ phoneSignIn }: { phoneSignIn: boolean }) {
   const [error, setError] = useState('');
   const codeInput = useRef<HTMLInputElement>(null);
   const addressInput = useRef<HTMLInputElement>(null);
-  const byPhone = method === 'phone';
+  const byPhone = phoneSignIn && (method === 'phone' || !emailSignIn);
   const phone = '+86' + address.replace(/[\s-]/g, '').replace(/^\+86/, '');
   const destination = byPhone ? { phone } : { email: address.trim() };
   useEffect(() => { if (codeSent) codeInput.current?.focus(); }, [codeSent]);
@@ -86,7 +87,7 @@ function SignIn({ phoneSignIn }: { phoneSignIn: boolean }) {
       </div>
       {error && <p id="account-sign-in-error" role="alert" className="text-sm text-destructive">{t(error)}</p>}
       <Button type="submit" disabled={pending}>{t(pending ? 'account.sendingCode' : 'account.sendCode')}</Button>
-      {phoneSignIn && <Button tone="quiet" type="button" disabled={pending} onClick={() => {
+      {phoneSignIn && emailSignIn && <Button tone="quiet" type="button" disabled={pending} onClick={() => {
         setMethod(byPhone ? 'email' : 'phone'); setAddress(''); setError(''); addressInput.current?.focus();
       }}>{t(byPhone ? 'account.useEmail' : 'account.usePhone')}</Button>}
     </form>}

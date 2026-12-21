@@ -13,18 +13,31 @@ const gateway = Buffer.from(env.ACCOUNTS_GATEWAY_SECRET || '');
 if (!local && (!env.ACCOUNTS_MYSQL_URL || gateway.length < 32)) {
   throw new Error('Production accounts require MySQL and a private gateway secret.');
 }
-const mail = new URL(env.ACCOUNTS_SMTP_URL || (local ? 'smtp://127.0.0.1:1025' : ''));
-if (!['smtp:', 'smtps:'].includes(mail.protocol) || !mail.hostname || mail.search || mail.hash || mail.pathname && mail.pathname !== '/') {
-  throw new Error('Use an SMTP or SMTPS mail server URL.');
+const localMail = local && !env.ACCOUNTS_PNVS_SIGN_NAME;
+const mailUrl = env.ACCOUNTS_SMTP_URL || (localMail ? 'smtp://127.0.0.1:1025' : '');
+const mailFrom = env.ACCOUNTS_MAIL_FROM || (localMail ? 'Parrotbook <practice@example.test>' : '');
+
+function createMailSender() {
+  if (!mailUrl && !mailFrom) return undefined;
+  if (!mailUrl || !mailFrom || /[\r\n]/.test(mailFrom)) throw new Error('Set the SMTP URL and mail sender together.');
+  const mail = new URL(mailUrl);
+  if (!['smtp:', 'smtps:'].includes(mail.protocol) || !mail.hostname || mail.search || mail.hash || mail.pathname && mail.pathname !== '/') {
+    throw new Error('Use an SMTP or SMTPS mail server URL.');
+  }
+  const transport = mailer.createTransport({
+    host: mail.hostname, port: Number(mail.port || (mail.protocol === 'smtps:' ? 465 : 587)),
+    secure: mail.protocol === 'smtps:', requireTLS: !local || mail.hostname !== '127.0.0.1',
+    auth: mail.username ? { user: decodeURIComponent(mail.username), pass: decodeURIComponent(mail.password) } : undefined,
+    tls: { rejectUnauthorized: true }, connectionTimeout: 12000, socketTimeout: 20000,
+  });
+  return async ({ email, code }) => {
+    const result = await transport.sendMail({
+      from: mailFrom, to: email, subject: 'Your Parrotbook sign-in code',
+      text: `Your Parrotbook code is ${code}. It expires in 10 minutes.\n\nIf you did not request this code, you can ignore this email.`,
+    });
+    if (result.rejected.length || !result.accepted.length) throw new Error('Sign-in email delivery failed.');
+  };
 }
-const from = env.ACCOUNTS_MAIL_FROM || (local ? 'Parrotbook <practice@example.test>' : '');
-if (!from || /[\r\n]/.test(from)) throw new Error('Configure the Parrotbook mail sender.');
-const transport = mailer.createTransport({
-  host: mail.hostname, port: Number(mail.port || (mail.protocol === 'smtps:' ? 465 : 587)),
-  secure: mail.protocol === 'smtps:', requireTLS: !local || mail.hostname !== '127.0.0.1',
-  auth: mail.username ? { user: decodeURIComponent(mail.username), pass: decodeURIComponent(mail.password) } : undefined,
-  tls: { rejectUnauthorized: true }, connectionTimeout: 12000, socketTimeout: 20000,
-});
 
 const sqlitePath = env.ACCOUNTS_SQLITE_PATH || '.cache/parrotbook/accounts.sqlite';
 if (!env.ACCOUNTS_MYSQL_URL && sqlitePath !== ':memory:') await mkdir(dirname(sqlitePath), { recursive: true, mode: 0o700 });
@@ -40,13 +53,7 @@ const service = createAccountsService({
     ? (await import('./pnvs.mjs')).createPnvs({ signName: env.ACCOUNTS_PNVS_SIGN_NAME, templateCode: env.ACCOUNTS_PNVS_TEMPLATE_CODE })
     : undefined,
   smsDailyLimit: Number(env.ACCOUNTS_PNVS_DAILY_LIMIT || 50),
-  async sendCode({ email, code }) {
-    const result = await transport.sendMail({
-      from, to: email, subject: 'Your Parrotbook sign-in code',
-      text: `Your Parrotbook code is ${code}. It expires in 10 minutes.\n\nIf you did not request this code, you can ignore this email.`,
-    });
-    if (result.rejected.length || !result.accepted.length) throw new Error('Sign-in email delivery failed.');
-  },
+  sendCode: createMailSender(),
 });
 
 if (process.argv.includes('--migrate')) {

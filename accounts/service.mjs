@@ -63,9 +63,10 @@ export function createAccountsService({
       (appUrl.protocol !== 'https:' && !loopback)) {
     throw new Error('An HTTPS app origin (or IPv4 loopback in development) is required.');
   }
-  if (typeof secret !== 'string' || secret.length < 32 || typeof sendCode !== 'function' ||
+  if (typeof secret !== 'string' || secret.length < 32 || (!sms && !sendCode) ||
+      (sendCode !== undefined && typeof sendCode !== 'function') ||
       !publisherIds.every(id => userIdPattern.test(id))) {
-    throw new Error('Account secret, mail delivery, and valid publisher IDs are required.');
+    throw new Error('Account secret, at least one verification provider, and valid publisher IDs are required.');
   }
   if (!Number.isSafeInteger(smsDailyLimit) || smsDailyLimit < 1) throw new Error('An SMS daily send limit is required.');
   const publishers = new Set(publisherIds);
@@ -96,10 +97,10 @@ export function createAccountsService({
     },
     logger: { disabled: true },
     onAPIError: { onError() { /* Do not log email addresses, codes, or SQL parameters. */ } },
-    plugins: [emailOTP({
+    plugins: [...(sendCode ? [emailOTP({
       otpLength: 6, expiresIn: 600, allowedAttempts: 5, storeOTP: 'encrypted', resendStrategy: 'reuse',
       async sendVerificationOTP({ email, otp }) { await sendCode({ email, code: otp }); },
-    }), phoneNumber({
+    })] : []), phoneNumber({
       async verifyOTP({ phoneNumber: number, code }, ctx) {
         return !!phoneCodes && phoneCodes.verify(number, ctx.headers?.get('x-parrotbook-phone-challenge'), code);
       },
@@ -161,6 +162,7 @@ export function createAccountsService({
       }
       const email = readEmail(body?.email);
       if (!email) return rejected(400);
+      if (!sendCode) return unusable();
       if (route === 'code') return authCall(request, '/email-otp/send-verification-otp', { email, type: 'sign-in' }, clientIp);
       if (typeof body.code !== 'string' || !/^\d{6}$/.test(body.code)) return rejected(400);
       return authCall(request, '/sign-in/email-otp', { email, otp: body.code }, clientIp);
@@ -172,7 +174,7 @@ export function createAccountsService({
       ...(user.emailVerified ? { email: user.email } : { phoneLastFour: user.phoneNumber.slice(-4) }),
       canPublish: user.emailVerified && publishers.has(user.id),
     } : null;
-    if (route === 'account') return json({ account, ...(phoneCodes ? { phoneSignIn: true } : {}) });
+    if (route === 'account') return json({ account, ...(phoneCodes ? { phoneSignIn: true } : {}), ...(!sendCode ? { emailSignIn: false } : {}) });
     if (!account) return rejected(401);
     const expectedAccount = request.headers.get('X-Parrotbook-Account');
     if (expectedAccount && expectedAccount !== account.id) return json({ error: 'account_changed' }, 409);

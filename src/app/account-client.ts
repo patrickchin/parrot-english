@@ -26,7 +26,7 @@ async function request<T>(path: string, options: {
 }
 
 export function readAccount(signal?: AbortSignal) {
-  return request<{ account: Account | null; phoneSignIn?: boolean }>('/api/account', { signal });
+  return request<{ account: Account | null; phoneSignIn?: boolean; emailSignIn?: boolean }>('/api/account', { signal });
 }
 type SignInAddress = { email: string } | { phone: string };
 export function sendSignInCode(address: SignInAddress) {

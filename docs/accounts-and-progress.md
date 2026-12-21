@@ -24,7 +24,7 @@ learners on both platforms can use My practice in their browser.
 
 | Route | Access and behavior |
 | --- | --- |
-| `GET /api/account` | Returns the current account or a signed-out state, plus `phoneSignIn` when configured |
+| `GET /api/account` | Returns the current account or a signed-out state and advertises available sign-in methods |
 | `POST /api/account/code` and `/api/account/sign-in` | Request and verify a code by email or mainland phone |
 | `POST /api/account/sign-out` | Ends the current session |
 | `GET /api/me/profile` and `PUT /api/me/profile` | Read or set a private nickname, or clear it with `{"nickname":null}` |
@@ -69,10 +69,12 @@ The SQLite file defaults to `.cache/parrotbook/accounts.sqlite`.
 ## Hosted configuration
 
 Run the Node service with `ACCOUNTS_APP_ORIGIN=https://parrotbook.com`, a fresh
-MySQL database with `utf8mb4_bin` default collation, and a verified SMTP sender.
-Set `ACCOUNTS_MYSQL_URL`, `ACCOUNTS_SMTP_URL`, `ACCOUNTS_MAIL_FROM`,
-`ACCOUNTS_AUTH_SECRET` and `ACCOUNTS_GATEWAY_SECRET` as private environment
-variables. For a private database CA, set `ACCOUNTS_MYSQL_CA` to its PEM
+MySQL database with `utf8mb4_bin` default collation, and at least one configured
+verification provider. Set `ACCOUNTS_MYSQL_URL`, `ACCOUNTS_AUTH_SECRET`, and
+`ACCOUNTS_GATEWAY_SECRET` as private environment variables. Configure PNVS
+for SMS as described below. To also offer email sign-in, configure the
+verified SMTP sender with `ACCOUNTS_SMTP_URL` and `ACCOUNTS_MAIL_FROM`.
+For a private database CA, set `ACCOUNTS_MYSQL_CA` to its PEM
 certificate. Run `npm run accounts:migrate` with a migration role before starting
 the service with its runtime role.
 

@@ -5,7 +5,7 @@ import { useAccountSavedScenes } from './useAccountSavedScenes';
 
 type AccountState =
   | { status: 'loading' | 'disabled' | 'unavailable' | 'error'; account: null }
-  | { status: 'ready'; account: Account | null; phoneSignIn?: boolean };
+  | { status: 'ready'; account: Account | null; phoneSignIn?: boolean; emailSignIn?: boolean };
 
 const AccountContext = createContext<{
   state: AccountState;

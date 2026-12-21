@@ -131,7 +131,7 @@ test('verified mainland phone numbers own one durable practice profile and canno
   t.after(() => database.db.destroy());
   const sent = new Map();
   const settings = {
-    origin, database, secret, sendCode() { throw new Error('Unexpected email'); },
+    origin, database, secret,
     sms: {
       async send(phone, reference) { sent.set(phone, reference); },
       async verify(phone, reference, code) { return sent.get(phone) === reference && code === '612345'; },
@@ -156,7 +156,8 @@ test('verified mainland phone numbers own one durable practice profile and canno
     return challengeId;
   }
 
-  assert.deepEqual(await (await request('/api/account')).json(), { account: null, phoneSignIn: true });
+  assert.deepEqual(await (await request('/api/account')).json(), { account: null, phoneSignIn: true, emailSignIn: false });
+  assert.equal((await post(phonePath, { email: 'learner@example.test' })).status, 503);
   assert.equal((await post(phonePath, { phone: '+85292345678' })).status, 400);
   assert.equal((await post(phonePath, { email: 'fake@phone.parrotbook.invalid' })).status, 400);
   assert.equal((await post(signInPath, { phone, challengeId: 'otp_' + 'a'.repeat(24), code: '612345' })).status, 400);
