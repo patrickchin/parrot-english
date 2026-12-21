@@ -44,6 +44,9 @@ this account. Domain attachment is managed separately in the Cloudflare dashboar
    `https://parrotbook-site.<account-subdomain>.workers.dev`. Dispatch
    `Deploy parrotbook.com` on `main`. It applies D1 migrations and deploys both
    Workers before checking the built revision, account readiness, and catalog.
+   The existing accounts Worker also has native builds from GitHub `main`.
+   Disable those builds after the GitHub deployment can update both Workers, so
+   the deployment order stays under one workflow.
    The preview can read account readiness. Account sessions, sign-in and
    publication require the canonical HTTPS site.
 4. While ESA serves the apex, use the private ESA accounts gateway to verify
