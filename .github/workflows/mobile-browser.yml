@@ -15,23 +15,66 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  firefox:
+  browser:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 2
+      - name: Select browser checks from the full PR diff
+        id: scope
+        shell: bash
+        run: |
+          scope=full
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            # GitHub checks out the test merge commit; its first parent is the base.
+            # Treat renames as deletion + addition so both paths are considered.
+            paths=$(mktemp)
+            if git diff --name-only --no-renames -z HEAD^1 HEAD -- > "$paths"; then
+              scope=docs
+              while IFS= read -r -d '' path; do
+                case "$path" in
+                  README.md|docs/*.md) ;;
+                  src/styles.css) scope=style ;;
+                  *) scope=full; break ;;
+                esac
+              done < "$paths"
+            fi
+            rm -f "$paths"
+          fi
+          echo "Browser check scope: $scope"
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: steps.scope.outputs.scope != 'docs'
         with:
           node-version: '24'
           cache: npm
-      - run: npm ci
+      - if: steps.scope.outputs.scope != 'docs'
+        run: npm ci
+      - name: Install the Chromium headless shell
+        if: steps.scope.outputs.scope == 'style'
+        run: npx playwright install --only-shell chromium
+      - name: Check responsive branding, language controls, and speaking navigation
+        if: steps.scope.outputs.scope == 'style'
+        shell: bash
+        env:
+          PLAYWRIGHT_PORT: '21337'
+        run: >-
+          npm run test:browser -- --project=mobile --max-failures=1
+          --grep 'appearance\.spec\.ts|the geometric bird stays visible|the styled language popup|UI language persists across navigation|speeches and poems open|speech and poetry preview loads'
+          2>&1 | tee mobile-browser.log
       - name: Use the primary Ubuntu package mirror
+        if: steps.scope.outputs.scope == 'full'
         run: sudo sed -i 's|http://[^ ]*archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g; s|http://security.ubuntu.com/ubuntu|https://security.ubuntu.com/ubuntu|g' /etc/apt/sources.list.d/ubuntu.sources
       - name: Install Firefox and native browser dependencies
+        if: steps.scope.outputs.scope == 'full'
         run: npx playwright install --with-deps firefox
       - name: Install the media fixture tools
+        if: steps.scope.outputs.scope == 'full'
         run: sudo apt-get install --no-install-recommends --yes ffmpeg pulseaudio
       - name: Start a native audio output for the headless runner
+        if: steps.scope.outputs.scope == 'full'
         shell: bash
         run: |
           pulseaudio --start --exit-idle-time=-1
@@ -39,6 +82,7 @@ jobs:
           pactl set-default-sink parrotbook_ci
           pactl info
       - name: Verify Firefox's native audio clock after a real click
+        if: steps.scope.outputs.scope == 'full'
         shell: bash
         run: |
           node --input-type=module <<'JS' 2>&1 | tee mobile-audio-preflight.log
@@ -67,15 +111,16 @@ jobs:
           }
           JS
       - name: Check Firefox touch viewports, capture, drafts, sharing, and owner controls
+        if: steps.scope.outputs.scope == 'full'
         shell: bash
         env:
           PLAYWRIGHT_PORT: '21337'
         run: npm run test:browser -- --config=playwright.mobile.config.ts --project=mobile-qa-firefox --max-failures=1 2>&1 | tee mobile-browser.log
       - name: Retain browser evidence
-        if: always()
+        if: always() && steps.scope.outputs.scope != 'docs'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: mobile-firefox-${{ github.run_id }}-${{ github.run_attempt }}
+          name: mobile-browser-${{ github.run_id }}-${{ github.run_attempt }}
           retention-days: 14
           if-no-files-found: warn
           path: |

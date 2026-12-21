@@ -147,7 +147,18 @@ Keyboard focus follows that control through preparation, capture, and saving.
 ## Remaining limits
 
 Browser tests run separately from the existing ESA deployment gate, which runs
-app tests and a build. Use `npm run test:all` before merging player changes.
+app tests and a build.
+
+On pull requests, Mobile browser QA checks the complete diff. PRs limited to
+`src/styles.css` and Markdown docs run a Chromium smoke check for responsive
+branding, language controls, and speaking navigation. Markdown-only PRs finish
+without setting up a browser. Other PRs, pushes to `main`, and manual runs use the
+full Firefox suite, including native audio, recording, and sharing.
+
+For shared stylesheet changes, use the focused browser check and exercise any
+affected UI it does not cover. Use `npm run test:all` before merging player code
+changes.
+
 Emulation does not prove physical iPhone/Android, Bluetooth output, microphone
 permissions, audio routing, backgrounding, WeChat, or mainland network behavior.
 Those still need checks on the intended devices. Randomized sequences increase
