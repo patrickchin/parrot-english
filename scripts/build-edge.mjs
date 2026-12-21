@@ -31,4 +31,5 @@ const output = `const assets = ${JSON.stringify(assets)};\n${code}\nexport defau
 const bytes = Buffer.byteLength(output), budget = 4 * 1024 * 1024;
 if (bytes > budget) throw new Error('ESA application exceeds the 4 MiB code budget; review the application assets.');
 await writeFile('build/edge-worker.mjs', output);
+await writeFile('build/cloudflare-worker.mjs', `import { createWebsiteWorker } from '../server/cloudflare.mjs';\nexport default createWebsiteWorker(${JSON.stringify(revision)});\n`);
 console.log(`Built ESA application: ${Object.keys(assets).length} assets, ${(bytes / 1024 / 1024).toFixed(2)} / 4.00 MiB (${((budget - bytes) / 1024 / 1024).toFixed(2)} MiB free). Content packs and media load separately from OSS.`);

@@ -55,7 +55,7 @@ function ownerRoute(pathname, search, method) {
 }
 
 export function createAccountsService({
-  database, origin, secret, sendCode, sms, smsDailyLimit = 50, publisherIds = [], invokeOwner,
+  database, origin, secret, sendCode, sms, smsDailyLimit = 50, publisherIds = [], allowPhonePublishers = false, invokeOwner,
 }) {
   const appUrl = new URL(origin);
   const loopback = appUrl.protocol === 'http:' && appUrl.hostname === '127.0.0.1';
@@ -172,7 +172,7 @@ export function createAccountsService({
     const account = user && (user.emailVerified || user.phoneNumberVerified) ? {
       id: user.id,
       ...(user.emailVerified ? { email: user.email } : { phoneLastFour: user.phoneNumber.slice(-4) }),
-      canPublish: user.emailVerified && publishers.has(user.id),
+      canPublish: publishers.has(user.id) && !!(user.emailVerified || allowPhonePublishers && user.phoneNumberVerified),
     } : null;
     if (route === 'account') return json({ account, ...(phoneCodes ? { phoneSignIn: true } : {}), ...(!sendCode ? { emailSignIn: false } : {}) });
     if (!account) return rejected(401);

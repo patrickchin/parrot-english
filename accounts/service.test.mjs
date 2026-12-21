@@ -190,6 +190,18 @@ test('verified mainland phone numbers own one durable practice profile and canno
   assert.deepEqual(await (await request('/api/me/profile', { cookie: returning })).json(), { nickname: 'Mary' });
   assert.deepEqual(await (await request('/api/me/saved-scenes', { cookie: returning })).json(), { sceneIds: ['scene_sample'] });
   assert.equal((await (await request(progressPath, { cookie: returning })).json()).progress.lineId, point.lineId);
+  const ownerCalls = [];
+  const publishing = createAccountsService({
+    ...settings, allowPhonePublishers: true, publisherIds: [account.id],
+    async invokeOwner(method, path, body) {
+      ownerCalls.push({ method, path, body });
+      return { status: 200, data: { ok: true } };
+    },
+  });
+  assert.equal((await request('/api/packs/session', { service: publishing })).status, 401);
+  assert.equal((await (await request('/api/account', { cookie: returning, service: publishing })).json()).account.canPublish, true);
+  const upload = { name: 'Patrick' };
+  assert.equal((await post('/api/packs/uploads', upload, { cookie: returning, service: publishing })).status, 200);
   const another = '+8613800000000';
   const anotherChallenge = await issue(another);
   const second = await post(signInPath, { phone: another, challengeId: anotherChallenge, code: '612345' });
@@ -197,4 +209,6 @@ test('verified mainland phone numbers own one durable practice profile and canno
   const secondCookie = second.headers.getSetCookie()[0].split(';')[0];
   assert.notEqual((await (await request('/api/account', { cookie: secondCookie })).json()).account.id, account.id);
   assert.deepEqual(await (await request('/api/me/saved-scenes', { cookie: secondCookie })).json(), { sceneIds: [] });
+  assert.equal((await post('/api/packs/uploads', upload, { cookie: secondCookie, service: publishing })).status, 403);
+  assert.deepEqual(ownerCalls, [{ method: 'POST', path: '/uploads', body: upload }]);
 });

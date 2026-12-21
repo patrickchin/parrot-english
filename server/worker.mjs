@@ -40,7 +40,7 @@ async function catalogRequest(request) {
     for (const name of ['If-None-Match', 'If-Modified-Since']) {
       if (request.headers.has(name)) headers.set(name, request.headers.get(name));
     }
-    const upstream = await fetch(publicCatalog, { method: request.method, headers, redirect: 'error' });
+    const upstream = await fetch(publicCatalog, { method: request.method, headers, redirect: 'manual' });
     if (upstream.status === 200 || upstream.status === 304) {
       const responseHeaders = new Headers({
         'Cache-Control': 'no-cache, must-revalidate', 'Content-Type': 'application/json; charset=utf-8',
@@ -55,33 +55,44 @@ async function catalogRequest(request) {
   return privateJson({ error: 'unavailable' }, 503);
 }
 
-async function accountRequest(request, url, env) {
+async function accountRequest(request, url, env, boundOrigin) {
   const unavailable = () => privateJson({ error: 'unavailable' }, 503);
-  const endpoint = httpsEndpoint(env.ACCOUNTS_ORIGIN);
-  if (!endpoint || endpoint.href !== endpoint.origin + '/' ||
-      typeof env.ACCOUNTS_GATEWAY_SECRET !== 'string' || env.ACCOUNTS_GATEWAY_SECRET.length < 32) return unavailable();
+  const binding = boundOrigin && env.ACCOUNTS;
+  const endpoint = httpsEndpoint(boundOrigin || env.ACCOUNTS_ORIGIN);
+  if (!endpoint || endpoint.href !== endpoint.origin + '/') return unavailable();
+  if (boundOrigin) {
+    if (!binding) return unavailable();
+    // The preview can check readiness without access to production sessions or mutations.
+    if (url.origin !== boundOrigin && !(request.method === 'GET' && url.pathname === '/api/account/health' && !url.search)) return unavailable();
+  } else if (typeof env.ACCOUNTS_GATEWAY_SECRET !== 'string' || env.ACCOUNTS_GATEWAY_SECRET.length < 32) return unavailable();
   if (!['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method)) return privateJson({ error: 'method_not_allowed' }, 405);
   if (request.method !== 'GET' && request.headers.get('Origin') !== url.origin) return privateJson({ error: 'request_rejected' }, 403);
   try {
     const { body, tooLarge } = await boundedBody(request, accountBodyLimit);
     if (tooLarge) return privateJson({ error: 'request_too_large' }, 413);
-    const upstreamHeaders = new Headers({ 'x-parrotbook-gateway': env.ACCOUNTS_GATEWAY_SECRET });
-    for (const name of ['cookie', 'origin', 'content-type', 'x-parrotbook-account']) {
-      if (request.headers.has(name)) upstreamHeaders.set(name, request.headers.get(name));
+    const upstreamHeaders = new Headers();
+    if (!binding) upstreamHeaders.set('x-parrotbook-gateway', env.ACCOUNTS_GATEWAY_SECRET);
+    if (!boundOrigin || url.origin === boundOrigin) {
+      for (const name of ['cookie', 'origin', 'content-type', 'x-parrotbook-account']) {
+        if (request.headers.has(name)) upstreamHeaders.set(name, request.headers.get(name));
+      }
+      // Cloudflare sets this header for external requests. ESA must opt in after configuring its equivalent.
+      const ipHeader = binding ? 'cf-connecting-ip' : env.ACCOUNTS_TRUST_ESA_CLIENT_IP === 'true' && 'ali-real-client-ip';
+      if (ipHeader && request.headers.has(ipHeader)) upstreamHeaders.set('x-parrotbook-ip', request.headers.get(ipHeader));
     }
-    // Only use this ingress header once ESA is configured to overwrite client values.
-    if (env.ACCOUNTS_TRUST_ESA_CLIENT_IP === 'true' && request.headers.has('ali-real-client-ip')) {
-      upstreamHeaders.set('x-parrotbook-ip', request.headers.get('ali-real-client-ip'));
-    }
-    const response = await fetch(new URL(url.pathname + url.search, endpoint), {
-      method: request.method, headers: upstreamHeaders, body, redirect: 'error',
-    });
+    const upstream = new URL(endpoint);
+    upstream.pathname = url.pathname;
+    upstream.search = url.search;
+    const options = {
+      method: request.method, headers: upstreamHeaders, body, redirect: binding ? 'manual' : 'error',
+    };
+    const response = binding ? await binding.fetch(new Request(upstream, options)) : await fetch(upstream, options);
     const responseHeaders = new Headers({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
     for (const header of ['Set-Cookie', 'Retry-After']) if (response.headers.has(header)) {
       const values = header === 'Set-Cookie' && response.headers.getSetCookie ? response.headers.getSetCookie() : [response.headers.get(header)];
       for (const value of values) responseHeaders.append(header, value);
     }
-    if (!response.headers.get('content-type')?.startsWith('application/json')) return unavailable();
+    if ((response.status >= 300 && response.status < 400) || !response.headers.get('content-type')?.startsWith('application/json')) return unavailable();
     return new Response(response.body, { status: response.status, headers: responseHeaders });
   } catch { return unavailable(); }
 }
@@ -101,16 +112,17 @@ async function shareRequest(request, url, env) {
       if (request.headers.has(name)) headers.set(name, request.headers.get(name));
     }
     const response = await fetch(endpoint.href.replace(/\/$/, '') + path.slice(4), {
-      method: request.method, headers, body, redirect: 'error',
+      method: request.method, headers, body, redirect: 'manual',
     });
-    if (response.status !== 204 && !response.headers.get('Content-Type')?.startsWith('application/json')) return unavailable();
+    if ((response.status >= 300 && response.status < 400) ||
+        (response.status !== 204 && !response.headers.get('Content-Type')?.startsWith('application/json'))) return unavailable();
     const resultHeaders = new Headers({ 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex', 'X-Content-Type-Options': 'nosniff' });
     for (const name of ['Content-Type', 'Retry-After']) if (response.headers.has(name)) resultHeaders.set(name, response.headers.get(name));
     return new Response(response.body, { status: response.status, headers: resultHeaders });
   } catch { return unavailable(); }
 }
 
-export function createWorker(assets, revision = null) {
+export function createWorker(assets, revision = null, { platform = 'Alibaba ESA', boundAccountOrigin, fetchAsset } = {}) {
   return {
     async fetch(request, context, env = {}) {
       const url = new URL(request.url);
@@ -119,10 +131,13 @@ export function createWorker(assets, revision = null) {
       const isRead = ['GET', 'HEAD'].includes(request.method);
       if (url.hostname === 'www.parrotbook.com' && isRead) return Response.redirect(`https://parrotbook.com${path}${url.search}`, 301);
       if (path === '/api/packs' && isRead && !url.search) return catalogRequest(request);
-      if (accountApiPath.test(path)) return accountRequest(request, url, env);
-      if (shareApiPath.test(path) && !url.search) return shareRequest(request, url, env);
+      if (accountApiPath.test(path)) return accountRequest(request, url, env, boundAccountOrigin);
+      if (shareApiPath.test(path) && !url.search) {
+        if (boundAccountOrigin && url.origin !== boundAccountOrigin && !isRead) return privateJson({ error: 'request_rejected' }, 403);
+        return shareRequest(request, url, env);
+      }
       if (!isRead) return new Response('Method not allowed', { status: 405, headers: { ...headers, Allow: 'GET, HEAD' } });
-      if (path === '/api/health') return new Response(request.method === 'HEAD' ? null : JSON.stringify({ ok: true, platform: 'Alibaba ESA', revision, serverTime: new Date().toISOString() }), { headers: { ...headers, 'Content-Type': 'application/json' } });
+      if (path === '/api/health') return new Response(request.method === 'HEAD' ? null : JSON.stringify({ ok: true, platform, revision, serverTime: new Date().toISOString() }), { headers: { ...headers, 'Content-Type': 'application/json' } });
       if (path === '/api/share-config') {
         const apiBase = httpsEndpoint(env.SHARE_API_URL) ? url.origin + '/api' : undefined;
         return new Response(request.method === 'HEAD' ? null : JSON.stringify(apiBase ? { apiBase } : { error: 'not_configured' }), {
@@ -137,12 +152,22 @@ export function createWorker(assets, revision = null) {
       if (path === '/favicon.ico') return new Response(null, { status: 204, headers });
       const pagePath = path.replace(/^\/(?:en|zh|es|ja|ko)(?=\/|$)/, '') || '/';
       const appRoute = pagePath === '/' || /^\/s\/shr_[A-Za-z0-9_-]{24}\/?$/.test(pagePath) || /^\/(?:account|dubs|download|speaking)\/?$/.test(pagePath) || /^\/owner\/(?:packs|studio)\/?$/.test(pagePath) || /^\/packs(?:\/pack_[A-Za-z0-9_-]{1,80})?\/?$/.test(pagePath) || /^\/library\/[a-z0-9-]+\/?$/.test(pagePath) || /^\/scenes\/[a-z0-9-]+(?:\/dubs\/[A-Za-z0-9_-]+)?\/?$/.test(pagePath);
-      const file = assets[appRoute ? '/index.html' : path];
+      const assetPath = appRoute ? '/index.html' : path;
+      const assetHeaders = { ...headers, ...(/^\/(?:s\/|owner\/|account(?:\/|$))/.test(pagePath) ? { 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' } : {}), 'Cache-Control': path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache' };
+      if (fetchAsset) {
+        const response = await fetchAsset(request, assetPath, env);
+        if (response.status === 404) return new Response('Not found', { status: 404, headers });
+        const resultHeaders = new Headers(response.headers);
+        for (const [name, value] of Object.entries(assetHeaders)) resultHeaders.set(name, value);
+        if (url.origin !== boundAccountOrigin) resultHeaders.set('X-Robots-Tag', 'noindex');
+        return new Response(response.body, { status: response.status, headers: resultHeaders });
+      }
+      const file = assets[assetPath];
       if (!file) return new Response('Not found', { status: 404, headers });
       const bytes = file.encoding === 'utf8'
         ? new TextEncoder().encode(file.body)
         : Uint8Array.from(atob(file.body), char => char.charCodeAt(0));
-      const responseHeaders = { ...headers, ...(/^\/(?:s\/|owner\/|account(?:\/|$))/.test(pagePath) ? { 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' } : {}), 'Content-Type': file.type, 'Content-Length': String(bytes.length), 'Accept-Ranges': 'none', ...(file.contentEncoding ? { 'Content-Encoding': file.contentEncoding } : {}), 'Cache-Control': path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache' };
+      const responseHeaders = { ...assetHeaders, 'Content-Type': file.type, 'Content-Length': String(bytes.length), 'Accept-Ranges': 'none', ...(file.contentEncoding ? { 'Content-Encoding': file.contentEncoding } : {}) };
       return new Response(request.method === 'HEAD' ? null : bytes, { headers: responseHeaders });
     },
   };

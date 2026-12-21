@@ -3,12 +3,12 @@ import FC from '@alicloud/fc20230330';
 import OpenApi from '@alicloud/openapi-client';
 import Credentials from '@alicloud/credentials';
 
-export function createOwnerInvoker(endpoint) {
+export function createOwnerInvoker(endpoint, credential = new Credentials.default()) {
   if (!/^\d{12,20}\.cn-hongkong\.fc\.aliyuncs\.com$/.test(endpoint)) {
     throw new Error('Use the native Hong Kong FC API endpoint for this account.');
   }
   const client = new FC.default(new OpenApi.Config({
-    endpoint, protocol: 'HTTPS', credential: new Credentials.default(),
+    endpoint, protocol: 'HTTPS', credential,
     connectTimeout: 10000, readTimeout: 85000,
   }));
   return async (method, rawPath, body) => {
