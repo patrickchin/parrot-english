@@ -16,6 +16,7 @@ import type { LoadState } from './load-state';
 
 const loadPlayer = () => import('./app/Player');
 const Player = lazy(() => loadPlayer().then(module => ({ default: module.Player })));
+const OwnerStudio = lazy(() => import('./studio/OwnerStudio').then(module => ({ default: module.OwnerStudio })));
 const OwnerPacks = lazy(() => import('./OwnerPacks').then(module => ({ default: module.OwnerPacks })));
 const SavedDubs = lazy(() => import('./app/SavedDubs').then(module => ({ default: module.SavedDubs })));
 const AppDownloads = lazy(() => import('./app/AppDownloads').then(module => ({ default: module.AppDownloads })));
@@ -80,6 +81,7 @@ function AppContent() {
   if (navigation.page === 'account') return <AccountPage />;
   if (navigation.page === 'dubs') return <SavedDubs onChoose={choose} />;
   if (navigation.page === 'share') return <SharedDub key={navigation.shareId} id={navigation.shareId!} />;
+  if (navigation.page === 'owner-studio') return <OwnerStudio />;
   if (navigation.page === 'owner') return <OwnerPacks />;
   if (content.state.status !== 'ready') return <div className="min-h-dvh bg-paper text-ink"><AppHeader /><main aria-busy={content.state.status === 'loading'} className="site-frame route-status py-16 text-center"><h1 className="mb-6 font-display text-3xl font-bold">{t('navigation.library')}</h1><p role={content.state.status === 'error' ? 'alert' : 'status'} className="my-6 text-muted-foreground">{t(content.state.status === 'error' ? 'errors.contentLoad' : 'library.loading')}</p>{content.state.status === 'error' && <Button onClick={content.reload}>{t('player.reload')}</Button>}</main></div>;
   if (navigation.page === 'speaking') return <PackBrowser speakingOnly />;

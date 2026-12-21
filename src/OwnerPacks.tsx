@@ -5,9 +5,9 @@ import { AppHeader } from './app/AppHeader';
 import { useContent } from './app/ContentProvider';
 import { useAccount } from './app/AccountProvider';
 import { useSceneNavigation } from './app/useSceneNavigation';
-import { accountPath, packPath, packsPath } from './app/routes';
+import { accountPath, ownerStudioPath, packPath, packsPath } from './app/routes';
 import { useLanguage } from './i18n';
-import { Button } from '@/components/ui/button';
+import { buttonVariants, Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { SceneStudio } from './SceneStudio';
@@ -148,6 +148,7 @@ function PackManagement({ accountId }: { accountId: string }) {
   const earlierBytes = prepared?.files.slice(0, Math.max(0, currentIndex)).reduce((total, item) => total + item.file.size, 0) ?? 0;
   const filePercentage = currentFile?.file.size ? Math.min(100, Math.max(0, Math.floor((progress.bytes - earlierBytes) / currentFile.file.size * 100))) : 0;
   return <>
+    <Link className={buttonVariants()} to={ownerStudioPath(language)}>{t('creator.title')}</Link>
     <SceneStudio />
     <section className="owner-panel" aria-labelledby="owner-package-heading">
       <h2 id="owner-package-heading">{t('owner.packageTitle')}</h2>
