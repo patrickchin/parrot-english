@@ -5,6 +5,21 @@ applications. Do not delete databases, media, recordings, code versions, or
 provider projects as part of this change. This is a reversible parking operation,
 not a completed deletion or a promise of zero ongoing cost.
 
+## Hosting direction — 2026-12-22
+
+- `parrotbook.com` targets Cloudflare. Evaluate Workers for the accounts
+  runtime and D1 for learner accounts and practice data. The current public
+  player is still served by Alibaba ESA during the transition.
+- `parrotbook.cn` targets Alibaba Cloud. Its hosting and mainland filing
+  are separate from the `.com` rollout.
+- Alibaba OSS continues to hold the existing published catalog and media
+  during accounts work. SMS delivery and verification use Alibaba PNVS.
+- Budget for a small `.com` accounts pilot on Workers Free and D1 Free
+  when its measured usage fits their limits. Workers Paid starts at
+  US$5 per month, with usage charges above allowances. PNVS SMS is billed
+  separately. [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/)
+  and [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/).
+
 ## Current prototype
 
 - Alibaba ESA routine: `parrotbook-prototype`.
