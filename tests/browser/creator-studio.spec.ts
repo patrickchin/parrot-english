@@ -133,11 +133,14 @@ test('an admin can save, preview and upload the same trimmed scene', async ({ pa
     const hash = await crypto.subtle.digest('SHA-256', data);
     return [...new Uint8Array(hash)].map(byte => byte.toString(16).padStart(2, '0')).join('');
   });
+  const upload = page.getByRole('button', { name: 'Upload collection', exact: true });
+  await expect(upload).toBeEnabled();
   if (info.project.name === 'chromium') {
+    await page.mouse.move(0, 0);
     await page.screenshot({ path: join(homedir(), 'Pictures', 'Screenshots', 'Codex', 'parrot-english', 'admin-scene-upload-preview.png') });
   }
   expect(starts).toBe(0);
-  await page.getByRole('button', { name: 'Upload collection', exact: true }).click();
+  await upload.click();
   await page.getByRole('dialog').getByRole('button', { name: 'Upload and publish', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Open published collection' })).toBeVisible({ timeout: 15_000 });
   expect(didPublish).toBe(true);

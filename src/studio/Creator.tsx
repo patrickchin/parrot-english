@@ -268,7 +268,7 @@ export default function Creator({ account }: { account: Account }) {
     if (!draft || !file || task.current || busy) return;
     const invalid = studioError(draft);
     if (invalid) { setStep('edit'); setError(invalid); return; }
-    if (prepared) { setStep('preview'); return; }
+    if (prepared) { setSavedMessage(''); setStep('preview'); return; }
     const abort = new AbortController(); task.current = abort;
     video.current?.pause();
     setError(''); setProgress(0); setStatus('preparing');
@@ -277,7 +277,7 @@ export default function Creator({ account }: { account: Account }) {
       const result = await cutClip(file, draft.start, draft.end, abort.signal, ratio => setProgress(Math.round(ratio * 100)));
       const snapshot = await makeStudioPack(draft, result.video, result.poster, result.duration);
       if (abort.signal.aborted) return;
-      setPrepared(snapshot); setStep('preview');
+      setPrepared(snapshot); setSavedMessage(''); setStep('preview');
     } catch (cause) {
       if (!abort.signal.aborted) report(cause, 'creator.prepareError');
     } finally { finish(abort); }
@@ -332,18 +332,19 @@ export default function Creator({ account }: { account: Account }) {
         }}><span aria-hidden="true" className="creator-step-number">{index + 1}</span>{t(`creator.${name}`)}</Button>)}
     </nav>
     {draft && step !== 'preview' && <Button className="creator-small" variant="outline" disabled={busy || !!published} onClick={() => void persist()}>{t('creator.saveDraft')}</Button>}
+    {step === 'preview' && prepared && (published
+      ? <Link className={buttonVariants({ className: 'creator-small' })} to={packPath(published.id, language)}>{t('owner.openPublished')}</Link>
+      : <Button className="creator-small" disabled={busy || !prepared.canUpload || !monitor} onClick={() => setConfirmUpload(true)}><Upload />{t('creator.upload')}</Button>)}
   </header>;
 
   return <div className="creator" onKeyDown={keyboard}>
     {rail}
     {step === 'preview' && prepared ? <>
-      <div className="creator-publish-bar">
+      {(status || error || savedMessage || !prepared.canUpload) && <div className="creator-publish-bar">
         {feedback}
-        {published ? <Link className={buttonVariants()} to={packPath(published.id, language)}>{t('owner.openPublished')}</Link> :
-          <Button disabled={busy || !prepared.canUpload || !monitor} onClick={() => setConfirmUpload(true)}><Upload />{t('creator.upload')}</Button>}
         {!prepared.canUpload && <p>{t(draft?.sample ? 'creator.exampleOnly' : 'creator.creditsRequired')}</p>}
         {status === 'uploading' && <Button variant="outline" onClick={() => task.current?.abort()}>{t('owner.cancel')}</Button>}
-      </div>
+      </div>}
       {monitor && <Player scene={prepared.scene} slug={prepared.slug} previewMedia={{ video: previewVideo, poster: previewPoster }}
         resumeUnavailable={false} rememberDraft={noop} onBack={back} leaving={false} onConfirmLeave={noop} onCancelLeave={noop} onDirtyChange={noop} />}
     </> : <main className="creator-main">
