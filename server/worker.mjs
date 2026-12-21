@@ -13,7 +13,7 @@ function httpsEndpoint(configured) {
   } catch { /* The service is disabled until an endpoint is configured. */ }
 }
 
-async function boundedBody(request, limit) {
+export async function boundedBody(request, limit) {
   if (!request.body) return { body: undefined };
   if (Number(request.headers.get('content-length')) > limit) return { tooLarge: true };
   const reader = request.body.getReader();

@@ -77,7 +77,7 @@ export function createAccountsService({
     basePath: '/api/account/internal',
     secret,
     trustedOrigins: [appUrl.origin],
-    database: { db: database.db, type: database.type, transaction: true },
+    database: { db: database.db, type: database.type === 'd1' ? 'sqlite' : database.type, transaction: database.type !== 'd1' },
     user: { modelName: 'user' },
     session: { disableSessionRefresh: true, expiresIn: 14 * 24 * 3600 },
     advanced: {

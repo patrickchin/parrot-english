@@ -7,8 +7,10 @@ not a completed deletion or a promise of zero ongoing cost.
 
 ## Hosting direction — 2026-12-22
 
-- `parrotbook.com` targets Cloudflare. Evaluate Workers for the accounts
-  runtime and D1 for learner accounts and practice data. The current public
+- `parrotbook.com` targets Cloudflare. Use Workers for the accounts runtime
+  and the dedicated `parrotbook-accounts` D1 database for learner data.
+  The database was provisioned on Workers Free with an Asia Pacific location
+  hint. The current public
   player is still served by Alibaba ESA during the transition.
 - `parrotbook.cn` targets Alibaba Cloud. Its hosting and mainland filing
   are separate from the `.com` rollout.

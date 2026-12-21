@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import mailer from 'nodemailer';
-import { createDatabase } from './database.mjs';
+import { createDatabase } from './node-database.mjs';
 import { createAccountsService } from './service.mjs';
 
 const env = process.env;

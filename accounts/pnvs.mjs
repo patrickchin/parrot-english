@@ -2,10 +2,10 @@ import PNVS from '@alicloud/dypnsapi20170525';
 import OpenApi from '@alicloud/openapi-client';
 import Credentials from '@alicloud/credentials';
 
-export function createPnvs({ signName, templateCode }) {
+export function createPnvs({ signName, templateCode, credentials = new Credentials.default() }) {
   if (!signName?.trim() || !/^\d+$/.test(templateCode ?? '')) throw new Error('Configure the approved PNVS signature and numeric template.');
   const client = new PNVS.default(new OpenApi.Config({
-    endpoint: 'dypnsapi.aliyuncs.com', protocol: 'HTTPS', credential: new Credentials.default(),
+    endpoint: 'dypnsapi.aliyuncs.com', protocol: 'HTTPS', credential: credentials,
     connectTimeout: 4000, readTimeout: 6000,
   }));
   return {

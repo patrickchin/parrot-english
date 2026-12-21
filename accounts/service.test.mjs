@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import test from 'node:test';
-import { createDatabase } from './database.mjs';
+import { createDatabase } from './node-database.mjs';
 import { createAccountsService } from './service.mjs';
 
 const origin = 'https://parrotbook.test';

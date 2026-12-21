@@ -66,7 +66,37 @@ Open `http://127.0.0.1:5173/en/account` and use an inbox in the local mail sink.
 Use `ACCOUNTS_APP_ORIGIN` on the service if running Vite on a different port.
 The SQLite file defaults to `.cache/parrotbook/accounts.sqlite`.
 
-## Hosted configuration
+## Cloudflare accounts for parrotbook.com
+
+The Cloudflare Worker configuration is `accounts/wrangler.jsonc`. It uses
+the dedicated `parrotbook-accounts` D1 database created with an Asia Pacific
+location hint. Apply the checked-in D1 migrations before starting the service.
+The previous Parrot English database remains parked.
+
+Build and deploy from the exact merged Git commit. Configure
+`ACCOUNTS_AUTH_SECRET`, `ACCOUNTS_GATEWAY_SECRET`, `PNVS_ACCESS_KEY_ID`, and
+`PNVS_ACCESS_KEY_SECRET` as Worker secrets. The PNVS credentials must have
+only the SMS send and verify permissions. Configure the PNVS sign name,
+template, and daily request cap as Worker variables. This Worker offers SMS
+sign-in.
+
+Use Wrangler 4.151.1 for the initial rollout. A local migration smoke test
+can run before deploying any code or changing public DNS.
+
+```sh
+npx --yes wrangler@4.151.1 d1 migrations apply parrotbook-accounts --local --config accounts/wrangler.jsonc
+npx --yes wrangler@4.151.1 deploy --dry-run --config accounts/wrangler.jsonc
+```
+
+During the player transition, set ESA's `ACCOUNTS_ORIGIN` to the Cloudflare
+Worker's HTTPS origin and configure the matching gateway secret. Verify the
+origin rejects direct requests, the website forwards cookies on HTTPS, and
+anonymous clients cannot read practice data. Once configured, a real SMS
+test must cover nickname, bookmarks, saved-line progress, sign-out, and
+returning sign-in. Removing ESA's accounts origin disables the route without
+discarding account data.
+
+## Hosted Node configuration
 
 Run the Node service with `ACCOUNTS_APP_ORIGIN=https://parrotbook.com`, a fresh
 MySQL database with `utf8mb4_bin` default collation, and at least one configured
