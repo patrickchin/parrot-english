@@ -21,8 +21,8 @@ controls keep their legible dark foregrounds in either appearance. Start in ligh
 mode and retain the existing explicit appearance preference across navigation.
 The browser theme color follows the actual page background.
 
-Use Avenir Next where installed, with the existing CJK/system fallbacks. Display
-and body type share this family; avoid the former rounded preschool typography.
+Use `Arial, sans-serif` for headings and body text, with the device's sans-serif
+fallback for missing glyphs. Speaking passages use `Georgia, serif`.
 Panels use 16px corners, scene artwork uses 10px corners, and controls use the
 shared button geometry. Separate panels with flat fills; only menus and dialogs
 carry a shadow. Dialogs use a plain dim backdrop. Keep touch targets at least

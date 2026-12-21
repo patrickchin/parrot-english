@@ -16,7 +16,7 @@
   --color-record: var(--record);
   --color-record-foreground: var(--record-foreground);
   --color-danger: var(--destructive);
-  --font-sans: "Avenir Next", Avenir, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-sans: Arial, sans-serif;
   --font-display: var(--font-sans);
 }
 :root {
