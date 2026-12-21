@@ -51,6 +51,7 @@
     "fuse.js": "7.5.0",
     "i18next": "27.1.1",
     "kysely": "0.29.9",
+    "kysely-d1": "0.4.0",
     "lucide-react": "1.64.0",
     "mediabunny": "1.65.2",
     "mysql2": "3.26.6",

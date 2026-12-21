@@ -2,6 +2,12 @@
 
 Date: 2026-10-28
 
+Hosting direction updated 2026-12-22. Use Cloudflare for `parrotbook.com` and
+Alibaba Cloud for `parrotbook.cn`. Price the `.com` accounts service on
+Cloudflare first. The existing `.com` player runs on Alibaba ESA pending a
+verified Cloudflare cutover. Track the two domains separately in the
+[infrastructure record](infrastructure.md).
+
 Account direction updated 2026-12-13. Learners can use an account to save practice
 progress and resume on another device. Published packs and guest practice are
 open to visitors. Recordings and complete drafts stay on the device that made

@@ -25,7 +25,7 @@ async function practiceScene(page: Page) {
   return scene;
 }
 
-async function accountApi(context: BrowserContext, account: Account | null = null, phoneSignIn = false) {
+async function accountApi(context: BrowserContext, account: Account | null = null, phoneSignIn = false, emailSignIn = true) {
   const state = {
     account, reads: 0, codes: [] as string[], signOuts: [] as string[],
     writes: [] as ({ accountId: string } & ProgressPoint)[],
@@ -40,7 +40,7 @@ async function accountApi(context: BrowserContext, account: Account | null = nul
     const path = new URL(request.url()).pathname;
     if (path === '/api/account') {
       state.reads++;
-      return route.fulfill({ json: { account: state.account, phoneSignIn } });
+      return route.fulfill({ json: { account: state.account, phoneSignIn, emailSignIn } });
     }
     if (path === '/api/account/code') {
       const destination = request.postDataJSON();
@@ -262,4 +262,11 @@ test('a mainland SMS code opens My practice and keeps the learner signed in afte
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(phoneField).toBeVisible();
   expect(state.signOuts).toEqual([phoneLearner.id]);
+});
+
+test('an SMS-only site offers phone sign-in without an email action', async ({ page, context }) => {
+  await accountApi(context, null, true, false);
+  await page.goto('/en/account');
+  await expect(page.getByRole('textbox', { name: 'Mainland China mobile number' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Use email instead' })).toHaveCount(0);
 });
