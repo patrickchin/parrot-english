@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { AppHeader } from './AppHeader';
 import { useAccount } from './AccountProvider';
 import { MyPractice } from './MyPractice';
-import { AccountRequestError, sendSignInCode, signIn } from './account-client';
+import { AccountRequestError, registerWithPassword, sendSignInCode, signIn, signInWithPassword } from './account-client';
 
 export function AccountPage() {
   const { t } = useTranslation();
@@ -19,9 +19,71 @@ export function AccountPage() {
         {(state.status === 'disabled' || state.status === 'unavailable') && <p role="status" className="mt-4">{t(state.status === 'disabled' ? 'account.webOnly' : 'account.unavailable')}</p>}
         {state.status === 'error' && <div className="mt-4 space-y-3"><p role="alert">{t('account.requestFailed')}</p><Button tone="quiet" onClick={() => void refresh()}>{t('account.retry')}</Button></div>}
         {state.status === 'ready' && (state.account ? <MyPractice key={state.account.id} account={state.account} />
-          : <SignIn phoneSignIn={state.phoneSignIn === true} emailSignIn={state.emailSignIn !== false} />)}
+          : state.passwordSignIn ? <PasswordSignIn /> : <SignIn phoneSignIn={state.phoneSignIn === true} emailSignIn={state.emailSignIn !== false} />)}
       </div>
     </main>
+  </div>;
+}
+
+function PasswordSignIn() {
+  const { t } = useTranslation();
+  const { refresh } = useAccount();
+  const [registering, setRegistering] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const usernameInput = useRef<HTMLInputElement>(null);
+  const passwordInput = useRef<HTMLInputElement>(null);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending || !usernameInput.current || !passwordInput.current) return;
+    const username = usernameInput.current.value;
+    const password = passwordInput.current.value;
+    let creating = registering;
+    setPending(true);
+    setError('');
+    try {
+      if (creating) {
+        await registerWithPassword(username, password);
+        creating = false;
+        setRegistering(false);
+      }
+      await signInWithPassword(username, password);
+      if (!(await refresh()).account) setError('account.requestFailed');
+    } catch (cause) {
+      const status = cause instanceof AccountRequestError ? cause.status : undefined;
+      if (status === 429) setError('account.tryLater');
+      else if (status === 409 && creating) setError('account.usernameUnavailable');
+      else if (!creating && (status === 400 || status === 401)) setError('account.invalidPasswordLogin');
+      else setError('account.requestFailed');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const passwordHint = [registering && 'account-password-rules', error && 'account-password-error'].filter(Boolean).join(' ') || undefined;
+  return <div className="mt-5 max-w-md space-y-4">
+    <p>{t('account.signInNotice')}</p>
+    <form onSubmit={submit} className="grid gap-3">
+      {registering && <p className="text-sm text-muted-foreground">{t('account.guardianNotice')}</p>}
+      <label className="font-semibold" htmlFor="account-username">{t('account.username')}</label>
+      <Input id="account-username" ref={usernameInput} autoComplete="username" autoCapitalize="none" spellCheck={false}
+        pattern="[A-Za-z0-9_]{3,32}" maxLength={32} required aria-describedby={registering ? 'account-username-rules' : undefined}
+        className="h-12 bg-card text-base" />
+      {registering && <p id="account-username-rules" className="text-sm text-muted-foreground">{t('account.usernameRules')}</p>}
+      <label className="font-semibold" htmlFor="account-password">{t('account.password')}</label>
+      <Input id="account-password" ref={passwordInput} type="password" autoComplete={registering ? 'new-password' : 'current-password'}
+        minLength={15} maxLength={128} required aria-describedby={passwordHint} className="h-12 bg-card text-base" />
+      {registering && <p id="account-password-rules" className="text-sm text-muted-foreground">{t('account.passwordRules')}</p>}
+      {error && <p id="account-password-error" role="alert" className="text-sm text-destructive">{t(error)}</p>}
+      <Button type="submit" disabled={pending}>{t(registering ? pending ? 'account.creatingAccount' : 'account.createAccount' : pending ? 'account.signingIn' : 'account.signIn')}</Button>
+      <Button type="button" tone="quiet" disabled={pending} onClick={() => {
+        setRegistering(!registering);
+        setError('');
+        if (passwordInput.current) passwordInput.current.value = '';
+        usernameInput.current?.focus();
+      }}>{t(registering ? 'account.backToSignIn' : 'account.createAccount')}</Button>
+    </form>
   </div>;
 }
 

@@ -15,6 +15,45 @@ const phoneChallenge = 'otp_' + '0'.repeat(24);
 
 test.use({ sampleScene: true });
 
+test('learners can create a password account and open My practice', async ({ page }) => {
+  const username = 'practice_learner';
+  const password = 'correct practice example password';
+  let registered = false;
+  let signedIn = false;
+  await page.route('**/api/account', route => route.fulfill({ json: {
+    account: signedIn ? { id: learner.id, username, canPublish: false } : null,
+    passwordSignIn: true, emailSignIn: false,
+  } }));
+  await page.route('**/api/account/register', async route => {
+    registered = true;
+    expect(route.request().postDataJSON()).toEqual({ username, password });
+    await route.fulfill({ json: { ok: true } });
+  });
+  await page.route('**/api/account/password', route => {
+    const credentials = route.request().postDataJSON();
+    signedIn = registered && credentials.username === username && credentials.password === password;
+    return route.fulfill({ status: signedIn ? 200 : 401, json: { ok: signedIn } });
+  });
+  await page.route('**/api/me/profile', route => route.fulfill({ json: { nickname: null } }));
+  await page.route('**/api/me/progress', route => route.fulfill({ json: { progress: [] } }));
+  await page.route('**/api/me/saved-scenes', route => route.fulfill({ json: { sceneIds: [] } }));
+
+  await page.goto('/en/account');
+  await expect(page.getByRole('button', { name: 'Send code' })).toHaveCount(0);
+  await page.getByLabel('Username', { exact: true }).fill(username);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveText('The username or password is incorrect.');
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await expect(page.getByText(/There’s no reset option yet/)).toBeVisible();
+  await expect(page.getByLabel('Password', { exact: true })).toHaveValue('');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'My practice', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Saved scenes' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Practice history' })).toBeVisible();
+});
+
 async function practiceScene(page: Page) {
   const scene: Scene = JSON.parse(await readFile('tests/fixtures/sintel/scene.json', 'utf8'));
   delete scene.backing;

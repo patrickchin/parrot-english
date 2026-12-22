@@ -1,5 +1,14 @@
 {
   "account": {
+    "username": "用户名",
+    "password": "密码",
+    "createAccount": "创建账号",
+    "creatingAccount": "正在创建账号…",
+    "backToSignIn": "返回登录",
+    "usernameRules": "请输入 3–32 个英文字母、数字或下划线。",
+    "passwordRules": "密码至少需要 15 个字符。请妥善保管，目前无法重置密码。",
+    "usernameUnavailable": "该用户名已被使用。请选择其他用户名或登录。",
+    "invalidPasswordLogin": "用户名或密码不正确。",
     "title": "账号",
     "signIn": "登录",
     "signingIn": "正在登录…",

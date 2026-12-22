@@ -1,5 +1,14 @@
 {
   "account": {
+    "username": "Username",
+    "password": "Password",
+    "createAccount": "Create account",
+    "creatingAccount": "Creating account…",
+    "backToSignIn": "Back to sign in",
+    "usernameRules": "Use 3–32 letters, numbers, or underscores.",
+    "passwordRules": "Use at least 15 characters. Save your password somewhere safe. There’s no reset option yet.",
+    "usernameUnavailable": "That username is taken. Choose another one or sign in.",
+    "invalidPasswordLogin": "The username or password is incorrect.",
     "title": "Account",
     "signIn": "Sign in",
     "signingIn": "Signing in…",

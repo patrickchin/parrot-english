@@ -1,11 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { mobileApp } from '../mobile/platform';
-import { AccountRequestError, putSceneProgress, readAccount, type Account, type ProgressPoint } from './account-client';
+import { AccountRequestError, putSceneProgress, readAccount, type AccountStatus, type ProgressPoint } from './account-client';
 import { useAccountSavedScenes } from './useAccountSavedScenes';
 
 type AccountState =
   | { status: 'loading' | 'disabled' | 'unavailable' | 'error'; account: null }
-  | { status: 'ready'; account: Account | null; phoneSignIn?: boolean; emailSignIn?: boolean };
+  | ({ status: 'ready' } & AccountStatus);
 
 const AccountContext = createContext<{
   state: AccountState;

@@ -1,5 +1,14 @@
 {
   "account": {
+    "username": "Nombre de usuario",
+    "password": "Contraseña",
+    "createAccount": "Crear cuenta",
+    "creatingAccount": "Creando la cuenta…",
+    "backToSignIn": "Volver al inicio de sesión",
+    "usernameRules": "Usa de 3 a 32 letras de la A a la Z, números o guiones bajos.",
+    "passwordRules": "Usa al menos 15 caracteres. Guarda tu contraseña en un lugar seguro. Todavía no se puede restablecer.",
+    "usernameUnavailable": "Ese nombre de usuario ya está en uso. Elige otro o inicia sesión.",
+    "invalidPasswordLogin": "El nombre de usuario o la contraseña no son correctos.",
     "title": "Cuenta",
     "signIn": "Iniciar sesión",
     "signingIn": "Iniciando sesión…",
