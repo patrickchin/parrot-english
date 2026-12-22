@@ -1,5 +1,14 @@
 {
   "account": {
+    "username": "ユーザー名",
+    "password": "パスワード",
+    "createAccount": "アカウントを作成",
+    "creatingAccount": "アカウントを作成中…",
+    "backToSignIn": "ログインに戻る",
+    "usernameRules": "半角英数字またはアンダースコアを3〜32文字で入力してください。",
+    "passwordRules": "15文字以上で入力してください。パスワードは安全な場所に保管してください。現在、再設定はできません。",
+    "usernameUnavailable": "このユーザー名は使用されています。別の名前を選ぶか、ログインしてください。",
+    "invalidPasswordLogin": "ユーザー名またはパスワードが正しくありません。",
     "title": "アカウント",
     "signIn": "ログイン",
     "signingIn": "ログイン中…",

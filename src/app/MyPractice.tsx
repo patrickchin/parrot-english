@@ -188,6 +188,7 @@ function ProfileSettings({ account }: { account: Account }) {
       </form>}
     <div className="my-practice-sign-out">
       {account.email && <span>{account.email}</span>}
+      {account.username && <span>{account.username}</span>}
       {account.phoneLastFour && <span>+86 •••• {account.phoneLastFour}</span>}
       <Button tone="plain" disabled={signingOut} onClick={() => void disconnect()}>{t(signingOut ? 'account.signingOut' : 'account.signOut')}</Button>
     </div>

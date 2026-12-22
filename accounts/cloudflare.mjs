@@ -5,23 +5,15 @@ import { D1Dialect } from 'kysely-d1';
 import { boundedBody } from '../server/worker.mjs';
 import { createAccountsService } from './service.mjs';
 import { createOwnerInvoker } from './owner-invoker.mjs';
-import { createPnvs } from './pnvs.mjs';
 
 const site = 'https://parrotbook.com';
 const json = (error, status) => Response.json({ error }, { status, headers: {
   'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
 } });
 
-export function createCloudflareAccounts(env, sms) {
+export function createCloudflareAccounts(env) {
   if (!env.ACCOUNTS_DB) throw new Error('Configure the accounts database.');
-  if (!sms) {
-    const { PNVS_ACCESS_KEY_ID: accessKeyId, PNVS_ACCESS_KEY_SECRET: accessKeySecret } = env;
-    if (!accessKeyId || !accessKeySecret) throw new Error('Configure the scoped PNVS service identity.');
-    sms = createPnvs({
-      signName: env.ACCOUNTS_PNVS_SIGN_NAME, templateCode: env.ACCOUNTS_PNVS_TEMPLATE_CODE,
-      credentials: new Credentials.default({ type: 'access_key', accessKeyId, accessKeySecret }),
-    });
-  }
+  const d1 = env.ACCOUNTS_DB;
   const publisherIds = (env.ACCOUNTS_PUBLISHER_IDS ?? '').split(',').map(id => id.trim()).filter(Boolean);
   const { ACCOUNTS_OWNER_FC_ENDPOINT: endpoint, ACCOUNTS_OWNER_ACCESS_KEY_ID: accessKeyId,
     ACCOUNTS_OWNER_ACCESS_KEY_SECRET: accessKeySecret } = env;
@@ -29,9 +21,16 @@ export function createCloudflareAccounts(env, sms) {
     ? createOwnerInvoker(endpoint, new Credentials.default({ type: 'access_key', accessKeyId, accessKeySecret }))
     : undefined;
   const service = createAccountsService({
-    database: { db: new Kysely({ dialect: new D1Dialect({ database: env.ACCOUNTS_DB }) }), type: 'd1' },
-    origin: site, secret: env.ACCOUNTS_AUTH_SECRET, sms, smsDailyLimit: Number(env.ACCOUNTS_PNVS_DAILY_LIMIT || 50),
-    publisherIds: invokeOwner ? publisherIds : [], allowPhonePublishers: true, invokeOwner,
+    database: {
+      db: new Kysely({ dialect: new D1Dialect({ database: d1 }) }),
+      type: 'd1',
+      async batch(...queries) {
+        const [user] = await d1.batch(queries.map(({ sql, parameters }) => d1.prepare(sql).bind(...parameters)));
+        return user.meta.changes === 1;
+      },
+    },
+    origin: site, secret: env.ACCOUNTS_AUTH_SECRET, passwordSignIn: true,
+    publisherIds: invokeOwner ? publisherIds : [], invokeOwner,
   });
   return async request => {
     const target = new URL(site);

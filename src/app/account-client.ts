@@ -1,4 +1,5 @@
-export type Account = { id: string; email?: string; phoneLastFour?: string; canPublish: boolean };
+export type Account = { id: string; email?: string; username?: string; phoneLastFour?: string; canPublish: boolean };
+export type AccountStatus = { account: Account | null; phoneSignIn?: boolean; emailSignIn?: boolean; passwordSignIn?: boolean };
 export type ProgressPoint = { roleId: string; lineId: string; completed: boolean };
 export type PracticeProgress = ProgressPoint & { sceneId: string; updatedAt: string };
 
@@ -26,7 +27,13 @@ async function request<T>(path: string, options: {
 }
 
 export function readAccount(signal?: AbortSignal) {
-  return request<{ account: Account | null; phoneSignIn?: boolean; emailSignIn?: boolean }>('/api/account', { signal });
+  return request<AccountStatus>('/api/account', { signal });
+}
+export function signInWithPassword(username: string, password: string) {
+  return request('/api/account/password', { method: 'POST', body: { username, password } });
+}
+export function registerWithPassword(username: string, password: string) {
+  return request('/api/account/register', { method: 'POST', body: { username, password } });
 }
 type SignInAddress = { email: string } | { phone: string };
 export function sendSignInCode(address: SignInAddress) {

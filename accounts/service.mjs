@@ -1,11 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import { isIP } from 'node:net';
 import { betterAuth } from 'better-auth';
+import { APIError, createAuthEndpoint } from 'better-auth/api';
 import { getMigrations } from 'better-auth/db/migration';
 import { phoneNumber } from 'better-auth/plugins/phone-number';
 import { challengePattern, createPhoneCodes, migratePhoneCodes, phonePattern } from './phone-codes.mjs';
 import { emailOTP } from 'better-auth/plugins/email-otp';
-import { createPracticeProfileStore, createProgressStore, migratePracticeProfile, migrateProgress } from './database.mjs';
+import { createPasswordRegistration, createPracticeProfileStore, createProgressStore, migratePracticeProfile, migrateProgress } from './database.mjs';
 
 const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
 const json = (value, status = 200, extra) => Response.json(value, { status, headers: { ...headers, ...extra } });
@@ -28,7 +29,11 @@ const validPoint = value => value && typeof value === 'object' &&
   typeof value.lineId === 'string' && /^line_[A-Za-z0-9_-]{1,80}$/.test(value.lineId) &&
   typeof value.completed === 'boolean';
 const internalEmailDomain = '@phone.parrotbook.invalid';
-const readEmail = value => typeof value === 'string' && !value.toLowerCase().endsWith(internalEmailDomain) && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+const usernameDomain = '@login.parrotbook.invalid';
+const usernamePattern = /^[a-z0-9_]{3,32}$/;
+const authId = prefix => prefix + randomBytes(18).toString('base64url');
+const readEmail = value => typeof value === 'string' && value.length <= 254 &&
+  ![internalEmailDomain, usernameDomain].some(domain => value.toLowerCase().endsWith(domain)) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
   ? value.toLowerCase() : undefined;
 
 function betterAuthResponse(response) {
@@ -55,7 +60,7 @@ function ownerRoute(pathname, search, method) {
 }
 
 export function createAccountsService({
-  database, origin, secret, sendCode, sms, smsDailyLimit = 50, publisherIds = [], allowPhonePublishers = false, invokeOwner,
+  database, origin, secret, sendCode, sms, passwordSignIn = false, smsDailyLimit = 50, publisherIds = [], allowPhonePublishers = false, invokeOwner,
 }) {
   const appUrl = new URL(origin);
   const loopback = appUrl.protocol === 'http:' && appUrl.hostname === '127.0.0.1';
@@ -63,7 +68,7 @@ export function createAccountsService({
       (appUrl.protocol !== 'https:' && !loopback)) {
     throw new Error('An HTTPS app origin (or IPv4 loopback in development) is required.');
   }
-  if (typeof secret !== 'string' || secret.length < 32 || (!sms && !sendCode) ||
+  if (typeof secret !== 'string' || secret.length < 32 || (!sms && !sendCode && !passwordSignIn) ||
       (sendCode !== undefined && typeof sendCode !== 'function') ||
       !publisherIds.every(id => userIdPattern.test(id))) {
     throw new Error('Account secret, at least one verification provider, and valid publisher IDs are required.');
@@ -71,6 +76,7 @@ export function createAccountsService({
   if (!Number.isSafeInteger(smsDailyLimit) || smsDailyLimit < 1) throw new Error('An SMS daily send limit is required.');
   const publishers = new Set(publisherIds);
   const phoneCodes = sms && createPhoneCodes(database, secret, sms, smsDailyLimit);
+  const registerPassword = passwordSignIn && createPasswordRegistration(database);
   const config = {
     appName: 'Parrotbook',
     baseURL: appUrl.origin,
@@ -78,6 +84,7 @@ export function createAccountsService({
     secret,
     trustedOrigins: [appUrl.origin],
     database: { db: database.db, type: database.type === 'd1' ? 'sqlite' : database.type, transaction: database.type !== 'd1' },
+    emailAndPassword: { enabled: passwordSignIn, disableSignUp: true, minPasswordLength: 15, maxPasswordLength: 128 },
     user: { modelName: 'user' },
     session: { disableSessionRefresh: true, expiresIn: 14 * 24 * 3600 },
     advanced: {
@@ -85,7 +92,7 @@ export function createAccountsService({
       useSecureCookies: appUrl.protocol === 'https:',
       defaultCookieAttributes: { sameSite: 'lax' },
       ipAddress: { ipAddressHeaders: ['x-parrotbook-ip'] },
-      database: { generateId: ({ model }) => (model === 'user' ? 'usr_' : 'auth_') + randomBytes(18).toString('base64url') },
+      database: { generateId: ({ model }) => authId(model === 'user' ? 'usr_' : 'auth_') },
     },
     rateLimit: {
       enabled: true, storage: 'database', window: 60, max: 40,
@@ -93,11 +100,25 @@ export function createAccountsService({
         '/email-otp/send-verification-otp': { window: 60, max: 4 },
         '/sign-in/email-otp': { window: 60, max: 10 },
         '/phone-number/verify': { window: 60, max: 10 },
+        '/sign-up/learner': { window: 60, max: 5 },
+        '/sign-in/email': { window: 60, max: 10 },
       },
     },
     logger: { disabled: true },
     onAPIError: { onError() { /* Do not log email addresses, codes, or SQL parameters. */ } },
-    plugins: [...(sendCode ? [emailOTP({
+    plugins: [...(registerPassword ? [{
+      id: 'learner-registration',
+      endpoints: {
+        registerLearner: createAuthEndpoint('/sign-up/learner', { method: 'POST' }, async ctx => {
+          const { email, password } = ctx.body;
+          const created = await registerPassword({
+            email, password: await ctx.context.password.hash(password), id: authId('usr_'), credentialId: authId('auth_'),
+          });
+          if (!created) throw new APIError('CONFLICT', { message: 'Username unavailable.' });
+          return ctx.json({ ok: true });
+        }),
+      },
+    }] : []), ...(sendCode ? [emailOTP({
       otpLength: 6, expiresIn: 600, allowedAttempts: 5, storeOTP: 'encrypted', resendStrategy: 'reuse',
       async sendVerificationOTP({ email, otp }) { await sendCode({ email, code: otp }); },
     })] : []), phoneNumber({
@@ -135,7 +156,7 @@ export function createAccountsService({
       : pathname === '/api/me/saved-scenes' && method === 'GET' || savedSceneMatch && method === 'PUT' ? 'saved-scenes'
         : pathname === '/api/me/progress' && method === 'GET' || progressMatch && ['GET', 'PUT'].includes(method) ? 'progress' : undefined;
     const route = pathname === '/api/account' && method === 'GET' ? 'account'
-      : method === 'POST' && ['/api/account/code', '/api/account/sign-in', '/api/account/sign-out'].includes(pathname) ? pathname.split('/').at(-1)
+      : method === 'POST' && ['/api/account/register', '/api/account/password', '/api/account/code', '/api/account/sign-in', '/api/account/sign-out'].includes(pathname) ? pathname.split('/').at(-1)
         : learnerRoute ?? (packPath ? 'pack' : undefined);
     if (!route || (search && route !== 'pack')) return notFound();
     let body;
@@ -146,6 +167,15 @@ export function createAccountsService({
         try { body = await request.json(); } catch { return rejected(400); }
         if (!body || typeof body !== 'object' || Array.isArray(body)) return rejected(400);
       }
+    }
+    if (route === 'register' || route === 'password') {
+      if (!passwordSignIn) return notFound();
+      const username = typeof body?.username === 'string' ? body.username.trim().toLowerCase() : '';
+      const password = body?.password;
+      if (!usernamePattern.test(username) || typeof password !== 'string' || password.length < 15 ||
+          password.length > 128 || Object.keys(body).length !== 2) return rejected(400);
+      const fields = { email: username + usernameDomain, password };
+      return authCall(request, route === 'register' ? '/sign-up/learner' : '/sign-in/email', fields, clientIp);
     }
     if (route === 'code' || route === 'sign-in') {
       if (body && Object.hasOwn(body, 'phone')) {
@@ -169,12 +199,15 @@ export function createAccountsService({
     }
     const session = await auth.api.getSession({ headers: new Headers({ Cookie: request.headers.get('Cookie') ?? '' }) });
     const user = session?.user;
-    const account = user && (user.emailVerified || user.phoneNumberVerified) ? {
+    const username = passwordSignIn && user?.email.endsWith(usernameDomain) ? user.email.slice(0, -usernameDomain.length) : undefined;
+    const account = user && (username || user.emailVerified || user.phoneNumberVerified) ? {
       id: user.id,
-      ...(user.emailVerified ? { email: user.email } : { phoneLastFour: user.phoneNumber.slice(-4) }),
-      canPublish: publishers.has(user.id) && !!(user.emailVerified || allowPhonePublishers && user.phoneNumberVerified),
+      ...(username ? { username } : user.emailVerified ? { email: user.email } : { phoneLastFour: user.phoneNumber.slice(-4) }),
+      canPublish: publishers.has(user.id) && !!(username || user.emailVerified || allowPhonePublishers && user.phoneNumberVerified),
     } : null;
-    if (route === 'account') return json({ account, ...(phoneCodes ? { phoneSignIn: true } : {}), ...(!sendCode ? { emailSignIn: false } : {}) });
+    if (route === 'account') return json({
+      account, ...(passwordSignIn ? { passwordSignIn: true } : {}), ...(phoneCodes ? { phoneSignIn: true } : {}), ...(!sendCode ? { emailSignIn: false } : {}),
+    });
     if (!account) return rejected(401);
     const expectedAccount = request.headers.get('X-Parrotbook-Account');
     if (expectedAccount && expectedAccount !== account.id) return json({ error: 'account_changed' }, 409);

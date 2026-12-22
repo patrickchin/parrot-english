@@ -6,12 +6,12 @@ clear a nickname. Continue opens the saved role and line. My dubs still opens
 complete local drafts and their recordings. A recording stays on the device
 that made it unless the learner explicitly shares an exported video.
 
-A mainland China number can create one persistent learner account through a
-six-digit Aliyun PNVS code. Returning with the same number opens the same
-My practice profile. The account service issues the existing Better Auth
-session for both phone and email sign-in. Existing email accounts continue
-to sign in by email, and the publisher allowlist requires verified email.
-Phone and email credentials identify separate accounts.
+On `parrotbook.com`, learners use a username and password. Usernames are
+private login identifiers and are separate from optional nicknames. Password
+recovery is unavailable in this release. The Node service supports email and
+mainland China phone verification for separate rollout. A verified phone
+number can own one account when SMS is enabled. All methods use Better Auth
+sessions.
 
 The browser flow supports desktop and mobile browsers. The iOS and Android
 wrappers both still need the account session transport. This requires a
@@ -25,6 +25,7 @@ learners on both platforms can use My practice in their browser.
 | Route | Access and behavior |
 | --- | --- |
 | `GET /api/account` | Returns the current account or a signed-out state and advertises available sign-in methods |
+| `POST /api/account/register` and `/api/account/password` | Create a username and password account and start a session, respectively, when enabled |
 | `POST /api/account/code` and `/api/account/sign-in` | Request and verify a code by email or mainland phone |
 | `POST /api/account/sign-out` | Ends the current session |
 | `GET /api/me/profile` and `PUT /api/me/profile` | Read or set a private nickname, or clear it with `{"nickname":null}` |
@@ -73,12 +74,10 @@ the dedicated `parrotbook-accounts` D1 database created with an Asia Pacific
 location hint. Apply the checked-in D1 migrations before starting the service.
 The previous Parrot English database remains parked.
 
-Build and deploy from the exact merged Git commit. Configure
-`ACCOUNTS_AUTH_SECRET`, `PNVS_ACCESS_KEY_ID`, and
-`PNVS_ACCESS_KEY_SECRET` as Worker secrets. The PNVS credentials must have
-only the SMS send and verify permissions. Configure the PNVS sign name,
-template, and daily request cap as Worker variables. This Worker offers SMS
-sign-in.
+Build and deploy from the exact merged Git commit. Set `ACCOUNTS_AUTH_SECRET`
+as a Worker secret. D1 creates the user and hashed credential in one atomic
+batch. Better Auth hashes passwords, rate-limits login and registration, and
+issues HTTPS session cookies.
 
 Use Wrangler 4.151.1 for the initial rollout. A local migration smoke test
 can run before deploying any code or changing public DNS.
@@ -92,10 +91,9 @@ The Cloudflare website uses a named service binding. During the player
 transition, set ESA's `ACCOUNTS_ORIGIN` to the accounts Worker's HTTPS origin
 and set the same private `ACCOUNTS_GATEWAY_SECRET` on both services. Verify the
 origin rejects direct requests, the website forwards cookies on HTTPS, and
-anonymous clients cannot read practice data. Once configured, a real SMS
-test must cover nickname, bookmarks, saved-line progress, sign-out, and
-returning sign-in. Removing ESA's accounts origin disables the route without
-discarding account data.
+anonymous clients cannot read practice data. Test registration, password login,
+nickname, bookmarks, saved-line progress, sign-out, and returning sign-in.
+Removing ESA's accounts origin disables the route without discarding data.
 
 For admin uploads on the Cloudflare site, use the confirmed verified account's
 `usr_…` ID in `ACCOUNTS_PUBLISHER_IDS` and the scoped owner function identity.

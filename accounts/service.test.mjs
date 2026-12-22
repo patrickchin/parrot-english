@@ -9,6 +9,49 @@ const progressPath = '/api/me/progress/scene_sample';
 const secret = randomBytes(32).toString('base64url');
 const point = { roleId: 'role_sample', lineId: 'line_first', completed: false };
 
+test('password registration admits one credential and isolates learner sessions and progress', async t => {
+  const database = createDatabase();
+  t.after(() => database.db.destroy());
+  const service = createAccountsService({ database, origin, secret, passwordSignIn: true });
+  await service.migrate();
+  const password = randomBytes(24).toString('base64url');
+  const register = '/api/account/register';
+  const signIn = '/api/account/password';
+  const credentials = { username: 'Practice_Friend', password };
+  function call(path, { method = 'GET', body, cookie, from = origin } = {}) {
+    return service.fetch(new Request(origin + path, {
+      method, body: body && JSON.stringify(body),
+      headers: { Origin: from, ...(body && { 'Content-Type': 'application/json' }), ...(cookie && { Cookie: cookie }) },
+    }), '192.0.2.42');
+  }
+  const post = (path, body) => call(path, { method: 'POST', body });
+  assert.deepEqual(await (await call('/api/account')).json(), { account: null, passwordSignIn: true, emailSignIn: false });
+  assert.equal((await call(register, { method: 'POST', body: credentials, from: 'https://other.test' })).status, 403);
+  assert.equal((await post(register, { ...credentials, password: 'short' })).status, 400);
+  const attempts = await Promise.all([post(register, credentials), post(register, credentials)]);
+  assert.deepEqual(attempts.map(response => response.status).sort(), [200, 409]);
+  const [stored] = await database.db.selectFrom('account').select(['password']).execute();
+  assert.ok(stored.password && stored.password !== password);
+  assert.equal((await call(progressPath)).status, 401);
+  assert.equal((await post(signIn, { ...credentials, password: password + 'wrong' })).status, 401);
+  const login = await post(signIn, credentials);
+  assert.deepEqual(await login.json(), { ok: true });
+  const token = login.headers.getSetCookie()[0];
+  assert.match(token, /; HttpOnly/);
+  assert.match(token, /; Secure/);
+  const cookie = token.split(';')[0];
+  const { account } = await (await call('/api/account', { cookie })).json();
+  assert.deepEqual(account, { id: account.id, username: 'practice_friend', canPublish: false });
+  assert.match(account.id, /^usr_[A-Za-z0-9_-]{24}$/);
+  assert.equal((await call('/api/packs?view=manage', { cookie })).status, 403);
+  assert.equal((await call(progressPath, { method: 'PUT', body: point, cookie })).status, 200);
+  assert.equal((await call('/api/account/sign-out', { method: 'POST', cookie })).status, 200);
+  assert.equal((await call(progressPath, { cookie })).status, 401);
+  const secondLogin = await post(signIn, { ...credentials, username: 'practice_friend' });
+  const restored = await call(progressPath, { cookie: secondLogin.headers.getSetCookie()[0].split(';')[0] });
+  assert.equal((await restored.json()).progress.lineId, point.lineId);
+});
+
 test('verified accounts resume on another device, keep completion, and isolate progress and publishing', async t => {
   const database = createDatabase();
   t.after(() => database.db.destroy());
