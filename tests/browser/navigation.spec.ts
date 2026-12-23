@@ -162,6 +162,9 @@ test('My dubs is a separate page with direct links, history, language and an emp
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
   await page.getByRole('button', { name: 'Browse scenes', exact: true }).click();
+  await expect(page).toHaveURL(/\/en\/$/);
+  await expect(page.getByRole('heading', { name: 'Pick a scene to dub', exact: true })).toBeVisible();
+  await (await headerDestination(page, 'Browse')).click();
   await expect(page.getByRole('searchbox')).toBeVisible();
   await expect(await headerDestination(page, 'Browse')).toHaveAttribute('aria-current', 'page');
   await page.keyboard.press('Escape');
