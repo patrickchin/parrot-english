@@ -14,7 +14,7 @@ test('guests and regular learners cannot open the creator', async ({ page }) => 
   let account: typeof owner | null = null;
   await page.route('**/api/account', route => route.fulfill({ json: { account } }));
   await page.goto(studioPath);
-  await expect(page.getByText('Sign in to manage packs.')).toBeVisible();
+  await expect(page.getByText('Log in to manage packs.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Choose video' })).toHaveCount(0);
   account = { ...owner, canPublish: false };
   await page.reload();

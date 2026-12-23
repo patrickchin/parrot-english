@@ -38,7 +38,7 @@ async function verify(fixture) {
 
   try {
     const signup = await openAccount();
-    await button(signup, 'Create account').click();
+    await signup.getByRole('link', { name: 'Create account', exact: true }).or(button(signup, 'Create account')).click();
     await enterCredentials(signup);
     // Record the random username before submission so cleanup can recover from
     // a dropped response or a failure before the session can report its ID.
@@ -58,7 +58,7 @@ async function verify(fixture) {
 
     stage = 'sign out and close the first session';
     await signup.getByText('Profile', { exact: true }).click();
-    await button(signup, 'Sign out').click();
+    await button(signup, /^(Log out|Sign out)$/).click();
     await signup.getByLabel('Username', { exact: true }).waitFor();
     const signedOut = await signup.request.get(origin + '/api/me/profile', { maxRedirects: 0, timeout: 15000 });
     if (signedOut.status() !== 401) throw new Error();
@@ -67,7 +67,7 @@ async function verify(fixture) {
     stage = 'sign in again and open the same My practice account';
     const signin = await openAccount();
     await enterCredentials(signin);
-    await button(signin, 'Sign in').click();
+    await button(signin, /^(Log in|Sign in)$/).click();
     if (await authenticatedAccount(signin) !== id) throw new Error();
     console.log('Live .com signup, sign-out, and returning sign-in passed.');
   } catch {

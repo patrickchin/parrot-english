@@ -162,7 +162,7 @@ test('pack management requires an account with publishing permission', async ({ 
   const state = await ownerService(page, { startingAccount: null });
   await page.goto('/en/owner/packs');
   await expect(page.getByRole('heading', { level: 1, name: 'Manage collections', exact: true })).toBeVisible();
-  await expect(page.getByText('Sign in to manage packs.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Log in to manage packs.', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Choose collection folder', { exact: true })).toHaveCount(0);
   state.account = { id: 'usr_fixtureReader', email: 'reader@example.test', canPublish: false };
   await page.reload();

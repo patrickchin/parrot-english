@@ -387,6 +387,7 @@ button:disabled { cursor: not-allowed; }
 .scene-copy, .pack-card-copy { display: block; flex: 1; min-width: 0; padding: 12px 12px 8px; }
 .scene-title { display: block; font-size: 16px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
 .app-navigation { display: flex; flex: none; }
+.app-account-actions { display: flex; flex: none; align-items: center; gap: 4px; }
 .app-wordmark { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .app-brand-mark { width: 36px; height: 36px; flex: none; border-radius: 6px; object-fit: contain; }
 .app-navigation-links { display: none; gap: 4px; }
@@ -687,6 +688,10 @@ button:disabled { cursor: not-allowed; }
   @container app-wordmark (max-width: 116px) {
     .app-wordmark > span { display: none; }
   }
+}
+@media (max-width: 479px) {
+  .app-header:has(.app-account-actions[data-offers-registration]) { flex-wrap: wrap; row-gap: 6px; }
+  .app-account-actions[data-offers-registration] { flex: 1 0 100%; justify-content: flex-end; }
 }
 @media (max-width: 359px) {
   .library-shell .app-wordmark { font-size: 13px; }

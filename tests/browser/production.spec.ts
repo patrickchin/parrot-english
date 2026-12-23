@@ -139,7 +139,7 @@ test('production prepares player code from a scene list and defers owner JavaScr
   catalogs = 0;
   await page.goto('/en/owner/packs');
   await expect(page.getByRole('heading', { level: 1, name: 'Manage collections', exact: true })).toBeVisible();
-  await expect(page.getByText('Sign in to manage packs.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Log in to manage packs.', { exact: true })).toBeVisible();
   expect(requested('OwnerPacks')).toBe(true);
   expect(codecsRequested()).toBe(false);
   expect(catalogs).toBe(0);
