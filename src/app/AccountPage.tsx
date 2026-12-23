@@ -62,7 +62,6 @@ function PasswordSignIn() {
     }
   }
 
-  const passwordHint = [registering && 'account-password-rules', error && 'account-password-error'].filter(Boolean).join(' ') || undefined;
   return <div className="space-y-4">
     <div className="flex flex-wrap items-baseline justify-between gap-x-4">
       <h1 className="font-display text-2xl font-bold sm:text-3xl">{t(registering ? 'account.createAccount' : 'account.signIn')}</h1>
@@ -74,15 +73,13 @@ function PasswordSignIn() {
       }}>{t(registering ? 'account.signIn' : 'account.createAccount')}</Button>
     </div>
     <form onSubmit={submit} className="grid gap-3">
-      {registering && <p className="text-sm text-muted-foreground">{t('account.guardianNotice')}</p>}
       <label className="font-semibold" htmlFor="account-username">{t('account.username')}</label>
       <Input id="account-username" ref={usernameInput} autoComplete="username" autoCapitalize="none" spellCheck={false}
         pattern="[A-Za-z0-9_]{3,32}" maxLength={32} required title={registering ? t('account.usernameRules') : undefined}
         className="h-12 bg-card text-base" />
       <label className="font-semibold" htmlFor="account-password">{t('account.password')}</label>
       <Input id="account-password" ref={passwordInput} type="password" autoComplete={registering ? 'new-password' : 'current-password'}
-        minLength={15} maxLength={128} required aria-describedby={passwordHint} className="h-12 bg-card text-base" />
-      {registering && <p id="account-password-rules" className="text-sm text-muted-foreground">{t('account.passwordRules')}</p>}
+        required aria-describedby={error ? 'account-password-error' : undefined} className="h-12 bg-card text-base" />
       {error && <p id="account-password-error" role="alert" className="text-sm text-destructive">{t(error)}</p>}
       <Button type="submit" disabled={pending}>{t(registering ? pending ? 'account.creatingAccount' : 'account.createAccount' : pending ? 'account.signingIn' : 'account.signIn')}</Button>
     </form>

@@ -14,7 +14,7 @@ test('password registration admits one credential and isolates learner sessions 
   t.after(() => database.db.destroy());
   const service = createAccountsService({ database, origin, secret, passwordSignIn: true });
   await service.migrate();
-  const password = randomBytes(24).toString('base64url');
+  const password = '#';
   const register = '/api/account/register';
   const signIn = '/api/account/password';
   const credentials = { username: 'Practice_Friend', password };
@@ -27,7 +27,7 @@ test('password registration admits one credential and isolates learner sessions 
   const post = (path, body) => call(path, { method: 'POST', body });
   assert.deepEqual(await (await call('/api/account')).json(), { account: null, passwordSignIn: true, emailSignIn: false });
   assert.equal((await call(register, { method: 'POST', body: credentials, from: 'https://other.test' })).status, 403);
-  assert.equal((await post(register, { ...credentials, password: 'short' })).status, 400);
+  assert.equal((await post(register, { ...credentials, password: '' })).status, 400);
   const attempts = await Promise.all([post(register, credentials), post(register, credentials)]);
   assert.deepEqual(attempts.map(response => response.status).sort(), [200, 409]);
   const [stored] = await database.db.selectFrom('account').select(['password']).execute();
@@ -50,6 +50,10 @@ test('password registration admits one credential and isolates learner sessions 
   const secondLogin = await post(signIn, { ...credentials, username: 'practice_friend' });
   const restored = await call(progressPath, { cookie: secondLogin.headers.getSetCookie()[0].split(';')[0] });
   assert.equal((await restored.json()).progress.lineId, point.lineId);
+
+  const longCredentials = { username: 'Long_Practice', password: 'é !'.repeat(50) };
+  assert.equal((await post(register, longCredentials)).status, 200);
+  assert.equal((await post(signIn, longCredentials)).status, 200);
 });
 
 test('verified accounts resume on another device, keep completion, and isolate progress and publishing', async t => {

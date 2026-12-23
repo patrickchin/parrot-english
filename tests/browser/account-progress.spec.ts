@@ -17,7 +17,7 @@ test.use({ sampleScene: true });
 
 test('learners can create a password account and open My practice', async ({ page }) => {
   const username = 'practice_learner';
-  const password = 'correct practice example password';
+  const password = '#';
   let registered = false;
   let signedIn = false;
   await page.route('**/api/account', route => route.fulfill({ json: {
@@ -65,8 +65,7 @@ test('learners can create a password account and open My practice', async ({ pag
   await expect(page.getByRole('alert')).toHaveText('The username or password is incorrect.');
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Create account', exact: true })).toBeVisible();
-  await expect(page.getByText('Children should ask a parent or guardian for help.', { exact: true })).toBeVisible();
-  await expect(page.getByText(/Password reset isn’t available yet/)).toBeVisible();
+  await expect(page.getByText(/parent or guardian|password reset|use at least/i)).toHaveCount(0);
   await expect(page.getByText('Sign in to keep your practice progress across devices.', { exact: true })).toHaveCount(0);
   await expect(page.getByLabel('Password', { exact: true })).toHaveValue('');
   await page.getByLabel('Password', { exact: true }).fill(password);

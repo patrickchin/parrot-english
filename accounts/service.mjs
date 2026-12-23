@@ -6,6 +6,7 @@ import { getMigrations } from 'better-auth/db/migration';
 import { phoneNumber } from 'better-auth/plugins/phone-number';
 import { challengePattern, createPhoneCodes, migratePhoneCodes, phonePattern } from './phone-codes.mjs';
 import { emailOTP } from 'better-auth/plugins/email-otp';
+import { accountBodyLimit } from '../server/worker.mjs';
 import { createPasswordRegistration, createPracticeProfileStore, createProgressStore, migratePracticeProfile, migrateProgress } from './database.mjs';
 
 const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -84,7 +85,7 @@ export function createAccountsService({
     secret,
     trustedOrigins: [appUrl.origin],
     database: { db: database.db, type: database.type === 'd1' ? 'sqlite' : database.type, transaction: database.type !== 'd1' },
-    emailAndPassword: { enabled: passwordSignIn, disableSignUp: true, minPasswordLength: 15, maxPasswordLength: 128 },
+    emailAndPassword: { enabled: passwordSignIn, disableSignUp: true, minPasswordLength: 1, maxPasswordLength: accountBodyLimit },
     user: { modelName: 'user' },
     session: { disableSessionRefresh: true, expiresIn: 14 * 24 * 3600 },
     advanced: {
@@ -172,8 +173,8 @@ export function createAccountsService({
       if (!passwordSignIn) return notFound();
       const username = typeof body?.username === 'string' ? body.username.trim().toLowerCase() : '';
       const password = body?.password;
-      if (!usernamePattern.test(username) || typeof password !== 'string' || password.length < 15 ||
-          password.length > 128 || Object.keys(body).length !== 2) return rejected(400);
+      if (!usernamePattern.test(username) || typeof password !== 'string' || !password ||
+          password.length > accountBodyLimit || Object.keys(body).length !== 2) return rejected(400);
       const fields = { email: username + usernameDomain, password };
       return authCall(request, route === 'register' ? '/sign-up/learner' : '/sign-in/email', fields, clientIp);
     }

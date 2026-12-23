@@ -5,7 +5,6 @@
     "createAccount": "アカウントを作成",
     "creatingAccount": "アカウントを作成中…",
     "usernameRules": "半角英数字またはアンダースコアを3〜32文字で入力してください。",
-    "passwordRules": "15文字以上。パスワードの再設定はまだできません。",
     "usernameUnavailable": "このユーザー名は使用されています。別の名前を選ぶか、ログインしてください。",
     "invalidPasswordLogin": "ユーザー名またはパスワードが正しくありません。",
     "title": "アカウント",
