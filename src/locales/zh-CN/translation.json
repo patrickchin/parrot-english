@@ -1,5 +1,9 @@
 {
   "account": {
+    "show": "显示",
+    "hide": "隐藏",
+    "showPassword": "显示密码",
+    "hidePassword": "隐藏密码",
     "username": "用户名",
     "password": "密码",
     "createAccount": "创建账号",

@@ -1,5 +1,9 @@
 {
   "account": {
+    "show": "表示",
+    "hide": "非表示",
+    "showPassword": "パスワードを表示",
+    "hidePassword": "パスワードを非表示",
     "username": "ユーザー名",
     "password": "パスワード",
     "createAccount": "アカウントを作成",

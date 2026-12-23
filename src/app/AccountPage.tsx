@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../shared/ui';
 import { Input } from '@/components/ui/input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { AppHeader } from './AppHeader';
 import { useAccount } from './AccountProvider';
 import { MyPractice } from './MyPractice';
@@ -30,6 +31,7 @@ function PasswordSignIn() {
   const { t } = useTranslation();
   const { refresh } = useAccount();
   const [registering, setRegistering] = useState(false);
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const usernameInput = useRef<HTMLInputElement>(null);
@@ -40,6 +42,7 @@ function PasswordSignIn() {
     if (pending || !usernameInput.current || !passwordInput.current) return;
     const username = usernameInput.current.value;
     const password = passwordInput.current.value;
+    setPasswordVisible(false);
     let creating = registering;
     setPending(true);
     setError('');
@@ -67,6 +70,7 @@ function PasswordSignIn() {
       <h1 className="font-display text-2xl font-bold sm:text-3xl">{t(registering ? 'account.createAccount' : 'account.signIn')}</h1>
       <Button type="button" tone="plain" className="min-h-11 px-2 py-1 text-sm underline underline-offset-4" disabled={pending} onClick={() => {
         setRegistering(!registering);
+        setPasswordVisible(false);
         setError('');
         if (passwordInput.current) passwordInput.current.value = '';
         usernameInput.current?.focus();
@@ -78,8 +82,18 @@ function PasswordSignIn() {
         pattern="[A-Za-z0-9_]{3,32}" maxLength={32} required title={registering ? t('account.usernameRules') : undefined}
         className="h-12 bg-card text-base" />
       <label className="font-semibold" htmlFor="account-password">{t('account.password')}</label>
-      <Input id="account-password" ref={passwordInput} type="password" autoComplete={registering ? 'new-password' : 'current-password'}
-        required aria-describedby={error ? 'account-password-error' : undefined} className="h-12 bg-card text-base" />
+      <InputGroup className="h-12 bg-card">
+        <InputGroupInput id="account-password" ref={passwordInput} type={passwordVisible ? 'text' : 'password'}
+          autoComplete={registering ? 'new-password' : 'current-password'} autoCapitalize="none" autoCorrect="off" spellCheck={false}
+          required aria-describedby={error ? 'account-password-error' : undefined} className="h-12 text-base" />
+        <InputGroupAddon align="inline-end" className="py-0">
+          <Button type="button" tone="plain" className="min-h-11 px-3 py-1 text-sm" disabled={pending}
+            aria-controls="account-password" aria-label={t(passwordVisible ? 'account.hidePassword' : 'account.showPassword')}
+            onClick={() => setPasswordVisible(value => !value)}>
+            {t(passwordVisible ? 'account.hide' : 'account.show')}
+          </Button>
+        </InputGroupAddon>
+      </InputGroup>
       {error && <p id="account-password-error" role="alert" className="text-sm text-destructive">{t(error)}</p>}
       <Button type="submit" disabled={pending}>{t(registering ? pending ? 'account.creatingAccount' : 'account.createAccount' : pending ? 'account.signingIn' : 'account.signIn')}</Button>
     </form>
