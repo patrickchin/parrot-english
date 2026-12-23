@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import Credentials from '@alicloud/credentials';
 import { Kysely } from 'kysely';
 import { D1Dialect } from 'kysely-d1';
-import { boundedBody } from '../server/worker.mjs';
+import { accountBodyLimit, boundedBody } from '../server/worker.mjs';
 import { createAccountsService } from './service.mjs';
 import { createOwnerInvoker } from './owner-invoker.mjs';
 
@@ -49,7 +49,7 @@ export function createCloudflareAccounts(env) {
       const value = request.headers.get(name);
       if (value !== null) headers.set(name, value);
     }
-    const { body, tooLarge } = await boundedBody(request, 128 * 1024);
+    const { body, tooLarge } = await boundedBody(request, accountBodyLimit);
     if (tooLarge) return json('request_too_large', 413);
     return service.fetch(new Request(target, { method: request.method, headers, body }), request.headers.get('x-parrotbook-ip'));
   };

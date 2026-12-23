@@ -1,7 +1,7 @@
 const publicCatalog = 'https://parrotbook-media-f6e09412.oss-cn-hongkong.aliyuncs.com/content/catalog.json';
 const accountApiPath = /^\/api\/(?:account|me\/(?:profile|progress|saved-scenes)|packs)(?:\/|$)/;
 const shareApiPath = /^\/api\/shares(?:\/shr_[A-Za-z0-9_-]{24}(?:\/publish)?)?$/;
-const accountBodyLimit = 128 * 1024;
+export const accountBodyLimit = 128 * 1024;
 const privateJson = (value, status) => Response.json(value, { status, headers: {
   'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
 } });

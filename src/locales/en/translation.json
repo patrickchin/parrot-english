@@ -5,7 +5,6 @@
     "createAccount": "Create account",
     "creatingAccount": "Creating account…",
     "usernameRules": "Use 3–32 letters, numbers, or underscores.",
-    "passwordRules": "Use 15 characters or more. Password reset isn’t available yet.",
     "usernameUnavailable": "That username is taken. Choose another one or sign in.",
     "invalidPasswordLogin": "The username or password is incorrect.",
     "title": "Account",

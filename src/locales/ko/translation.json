@@ -5,7 +5,6 @@
     "createAccount": "계정 만들기",
     "creatingAccount": "계정을 만드는 중…",
     "usernameRules": "영문자, 숫자, 밑줄을 사용해 3~32자로 입력하세요.",
-    "passwordRules": "15자 이상 입력하세요. 아직 비밀번호를 재설정할 수 없습니다.",
     "usernameUnavailable": "이미 사용 중인 이름입니다. 다른 이름을 선택하거나 로그인하세요.",
     "invalidPasswordLogin": "사용자 이름 또는 비밀번호가 올바르지 않습니다.",
     "title": "계정",

@@ -5,7 +5,6 @@
     "createAccount": "创建账号",
     "creatingAccount": "正在创建账号…",
     "usernameRules": "请输入 3–32 个英文字母、数字或下划线。",
-    "passwordRules": "至少 15 个字符，目前无法重置密码。",
     "usernameUnavailable": "该用户名已被使用。请选择其他用户名或登录。",
     "invalidPasswordLogin": "用户名或密码不正确。",
     "title": "账号",
