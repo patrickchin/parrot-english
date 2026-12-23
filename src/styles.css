@@ -682,6 +682,11 @@ button:disabled { cursor: not-allowed; }
 @media (max-width: 639px) {
   .language-trigger { gap: 4px; padding: 10px 6px; font-size: 12px; }
   .language-symbol { display: none; }
+  .app-account-link { font-size: 13px; }
+  .app-header:has(.app-account-link) .app-wordmark { container: app-wordmark / inline-size; }
+  @container app-wordmark (max-width: 116px) {
+    .app-wordmark > span { display: none; }
+  }
 }
 @media (max-width: 359px) {
   .library-shell .app-wordmark { font-size: 13px; }

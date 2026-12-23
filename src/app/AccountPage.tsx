@@ -13,7 +13,7 @@ export function AccountPage() {
   return <div className="library-shell min-h-dvh bg-paper text-ink">
     <AppHeader />
     <main className="site-frame library-main">
-      <div className={state.account ? "my-practice" : "mx-auto max-w-2xl py-4 sm:py-8"}>
+      <div className={state.account ? "my-practice" : "mx-auto max-w-md py-4 sm:py-8"}>
         {!state.account && <h1 className="font-display text-2xl font-bold sm:text-3xl">{t('account.title')}</h1>}
         {state.status === 'loading' && <p role="status" className="mt-4">{t('account.loading')}</p>}
         {(state.status === 'disabled' || state.status === 'unavailable') && <p role="status" className="mt-4">{t(state.status === 'disabled' ? 'account.webOnly' : 'account.unavailable')}</p>}

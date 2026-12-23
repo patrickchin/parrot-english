@@ -2,7 +2,7 @@ import { mobileApp, setMobileSystemBars } from '../mobile/platform';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../shared/ui';
 import { useLanguage } from '../i18n';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { LanguageSelect } from './LanguageSelect';
 import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { Menu } from '@base-ui/react/menu';
@@ -21,10 +21,10 @@ export function AppHeader({ onHelp, onBack }: { onHelp?: () => void; onBack?: ()
     { page: 'packs', label: "navigation.packs", href: packsPath(language) },
     ...(account.status === 'ready' && account.account?.canPublish ? [{ page: 'owner-studio', label: 'creator.title', href: ownerStudioPath(language) }] : []),
     { page: 'dubs', label: "navigation.dubs", href: dubsPath(language) },
-    ...(account.status === 'ready' ? [{ page: 'account', label: account.account ? 'account.practiceTitle' : 'account.signIn', href: accountPath(language) }] : []),
     ...(!mobileApp ? [{ page: 'download', label: 'appDownloads.navigation', href: downloadPath(language) }] : []),
   ];
   const activePage = ['pack', 'library', 'speaking'].includes(navigation.page) ? 'packs' : navigation.page;
+  const accountHref = accountPath(language);
   function follow(event: MouseEvent<HTMLAnchorElement>, href: string, onFollow?: () => void) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -52,6 +52,10 @@ export function AppHeader({ onHelp, onBack }: { onHelp?: () => void; onBack?: ()
     </nav>}
     <LanguageSelect />
     <Button variant="ghost" size="icon" onClick={() => setDark(value => !value)} aria-label={t(dark ? "theme.light" : "theme.dark")} className="size-11 shrink-0"><Icon name={dark ? 'sun' : 'moon'} /></Button>
+    {!onBack && activePage !== 'account' && account.status === 'ready' &&
+      <a href={accountHref} onClick={event => follow(event, accountHref)} className={buttonVariants({ className: 'app-account-link min-h-11 sm:px-4' })}>
+        {t(account.account ? 'account.practiceTitle' : 'account.signIn')}
+      </a>}
     {onHelp && <Button variant="ghost" size="icon" onClick={onHelp} aria-label={t("navigation.howToDub")} className="size-11 shrink-0"><Icon name="help" /></Button>}
   </header>;
 }
