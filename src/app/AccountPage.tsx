@@ -1,17 +1,30 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { Button } from '../shared/ui';
+import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { useLanguage } from '../i18n';
 import { AppHeader } from './AppHeader';
 import { useAccount } from './AccountProvider';
 import { MyPractice } from './MyPractice';
 import { AccountRequestError, registerWithPassword, sendSignInCode, signIn, signInWithPassword } from './account-client';
+import { accountPath, createAccountPath } from './routes';
 
 export function AccountPage() {
   const { t } = useTranslation();
   const { state, refresh } = useAccount();
+  const { language } = useLanguage();
+  const [search] = useSearchParams();
+  const navigate = useNavigate();
+  const [username, setUsername] = useState('');
+  const registering = search.get('mode') === 'create';
+  const signedIn = !!state.account;
   const showPasswordForm = state.status === 'ready' && !state.account && state.passwordSignIn;
+  useEffect(() => {
+    if (signedIn && registering) void navigate(accountPath(language), { replace: true });
+  }, [signedIn, registering, language, navigate]);
   return <div className="library-shell min-h-dvh bg-paper text-ink">
     <AppHeader />
     <main className="site-frame library-main">
@@ -21,26 +34,32 @@ export function AccountPage() {
         {(state.status === 'disabled' || state.status === 'unavailable') && <p role="status" className="mt-4">{t(state.status === 'disabled' ? 'account.webOnly' : 'account.unavailable')}</p>}
         {state.status === 'error' && <div className="mt-4 space-y-3"><p role="alert">{t('account.requestFailed')}</p><Button tone="quiet" onClick={() => void refresh()}>{t('account.retry')}</Button></div>}
         {state.status === 'ready' && (state.account ? <MyPractice key={state.account.id} account={state.account} />
-          : state.passwordSignIn ? <PasswordSignIn /> : <SignIn phoneSignIn={state.phoneSignIn === true} emailSignIn={state.emailSignIn !== false} />)}
+          : state.passwordSignIn ? <PasswordSignIn key={registering ? 'create' : 'login'} registering={registering} username={username} setUsername={setUsername} />
+            : <SignIn phoneSignIn={state.phoneSignIn === true} emailSignIn={state.emailSignIn !== false} />)}
       </div>
     </main>
   </div>;
 }
 
-function PasswordSignIn() {
+function PasswordSignIn({ registering, username, setUsername }: { registering: boolean; username: string; setUsername: (value: string) => void }) {
   const { t } = useTranslation();
+  const { language } = useLanguage();
+  const navigate = useNavigate();
+  const { state: historyState } = useLocation();
   const { refresh } = useAccount();
-  const [registering, setRegistering] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(() => !registering && historyState?.afterRegistration ? 'account.requestFailed' : '');
+  const heading = useRef<HTMLHeadingElement>(null);
   const usernameInput = useRef<HTMLInputElement>(null);
   const passwordInput = useRef<HTMLInputElement>(null);
+  const focusHeading = historyState?.focusAccountHeading === true;
+  useEffect(() => { if (focusHeading) heading.current?.focus(); }, [focusHeading]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending || !usernameInput.current || !passwordInput.current) return;
-    const username = usernameInput.current.value;
+    const enteredUsername = usernameInput.current.value;
     const password = passwordInput.current.value;
     setPasswordVisible(false);
     let creating = registering;
@@ -48,14 +67,17 @@ function PasswordSignIn() {
     setError('');
     try {
       if (creating) {
-        await registerWithPassword(username, password);
+        await registerWithPassword(enteredUsername, password);
         creating = false;
-        setRegistering(false);
       }
-      await signInWithPassword(username, password);
-      if (!(await refresh()).account) setError('account.requestFailed');
+      await signInWithPassword(enteredUsername, password);
+      if (!(await refresh()).account) throw new Error('The account session was not available.');
     } catch (cause) {
       const status = cause instanceof AccountRequestError ? cause.status : undefined;
+      if (registering && !creating) {
+        void navigate(accountPath(language), { replace: true, state: { afterRegistration: true, focusAccountHeading: true } });
+        return;
+      }
       if (status === 429) setError('account.tryLater');
       else if (status === 409 && creating) setError('account.usernameUnavailable');
       else if (!creating && (status === 400 || status === 401)) setError('account.invalidPasswordLogin');
@@ -67,18 +89,17 @@ function PasswordSignIn() {
 
   return <div className="space-y-4">
     <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-      <h1 className="font-display text-2xl font-bold sm:text-3xl">{t(registering ? 'account.createAccount' : 'account.signIn')}</h1>
-      <Button type="button" tone="plain" className="min-h-11 px-2 py-1 text-sm underline underline-offset-4" disabled={pending} onClick={() => {
-        setRegistering(!registering);
-        setPasswordVisible(false);
-        setError('');
-        if (passwordInput.current) passwordInput.current.value = '';
-        usernameInput.current?.focus();
-      }}>{t(registering ? 'account.signIn' : 'account.createAccount')}</Button>
+      <h1 ref={heading} tabIndex={-1} className="font-display text-2xl font-bold sm:text-3xl">{t(registering ? 'account.createAccount' : 'account.signIn')}</h1>
+      <Link to={registering ? accountPath(language) : createAccountPath(language)}
+        state={{ focusAccountHeading: true }}
+        className={buttonVariants({ variant: 'outline', className: 'min-h-11 px-4 text-primary' })}
+        aria-disabled={pending || undefined} onClick={event => { if (pending) event.preventDefault(); }}>
+        {t(registering ? 'account.signIn' : 'account.createAccount')}
+      </Link>
     </div>
     <form onSubmit={submit} className="grid gap-3">
       <label className="font-semibold" htmlFor="account-username">{t('account.username')}</label>
-      <Input id="account-username" ref={usernameInput} autoComplete="username" autoCapitalize="none" spellCheck={false}
+      <Input id="account-username" ref={usernameInput} defaultValue={username} onChange={event => setUsername(event.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false}
         pattern="[A-Za-z0-9_]{3,32}" maxLength={32} required title={registering ? t('account.usernameRules') : undefined}
         className="h-12 bg-card text-base" />
       <label className="font-semibold" htmlFor="account-password">{t('account.password')}</label>

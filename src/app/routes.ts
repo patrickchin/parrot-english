@@ -23,6 +23,7 @@ export const libraryPath = (folder: string, language: Language) => languagePath(
 export const downloadPath = (language: Language) => languagePath('/download', language);
 export const dubsPath = (language: Language) => languagePath('/dubs', language);
 export const accountPath = (language: Language) => languagePath('/account', language);
+export const createAccountPath = (language: Language) => `${accountPath(language)}?mode=create`;
 export const speakingPath = (language: Language) => languagePath('/speaking', language);
 export const packsPath = (language: Language) => languagePath('/packs', language);
 export const browseCategoryPath = (category: 'shows' | 'memes', language: Language) => `${packsPath(language)}?category=${category}`;

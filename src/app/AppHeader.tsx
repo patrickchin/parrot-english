@@ -7,7 +7,7 @@ import { LanguageSelect } from './LanguageSelect';
 import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { Menu as MenuIcon } from 'lucide-react';
-import { accountPath, downloadPath, dubsPath, ownerStudioPath, packsPath } from './routes';
+import { accountPath, createAccountPath, downloadPath, dubsPath, ownerStudioPath, packsPath } from './routes';
 import { useAccount } from './AccountProvider';
 import { useSceneNavigation } from './useSceneNavigation';
 import { languagePath } from '../locale';
@@ -25,6 +25,8 @@ export function AppHeader({ onHelp, onBack }: { onHelp?: () => void; onBack?: ()
   ];
   const activePage = ['pack', 'library', 'speaking'].includes(navigation.page) ? 'packs' : navigation.page;
   const accountHref = accountPath(language);
+  const createHref = createAccountPath(language);
+  const offerRegistration = account.status === 'ready' && !account.account && account.passwordSignIn;
   function follow(event: MouseEvent<HTMLAnchorElement>, href: string, onFollow?: () => void) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -53,9 +55,16 @@ export function AppHeader({ onHelp, onBack }: { onHelp?: () => void; onBack?: ()
     <LanguageSelect />
     <Button variant="ghost" size="icon" onClick={() => setDark(value => !value)} aria-label={t(dark ? "theme.light" : "theme.dark")} className="size-11 shrink-0"><Icon name={dark ? 'sun' : 'moon'} /></Button>
     {!onBack && activePage !== 'account' && account.status === 'ready' &&
-      <a href={accountHref} onClick={event => follow(event, accountHref)} className={buttonVariants({ className: 'app-account-link min-h-11 sm:px-4' })}>
-        {t(account.account ? 'account.practiceTitle' : 'account.signIn')}
-      </a>}
+      <div className="app-account-actions" data-offers-registration={offerRegistration ? '' : undefined}>
+        <a href={accountHref} onClick={event => follow(event, accountHref)} className={buttonVariants({
+          variant: offerRegistration ? 'ghost' : 'default', className: 'app-account-link min-h-11 sm:px-4',
+        })}>
+          {t(account.account ? 'account.practiceTitle' : 'account.signIn')}
+        </a>
+        {offerRegistration && <a href={createHref} onClick={event => follow(event, createHref)} className={buttonVariants({ className: 'app-account-link min-h-11 sm:px-4' })}>
+          {t('account.createAccount')}
+        </a>}
+      </div>}
     {onHelp && <Button variant="ghost" size="icon" onClick={onHelp} aria-label={t("navigation.howToDub")} className="size-11 shrink-0"><Icon name="help" /></Button>}
   </header>;
 }
