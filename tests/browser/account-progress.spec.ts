@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import type { Account, PracticeProgress, ProgressPoint } from '../../src/app/account-client';
 import type { Scene } from '../../src/scene';
 import { clips } from '../content-fixtures';
-import { expect, headerDestination, routeContent, test } from './fixtures';
+import { expect, routeContent, test } from './fixtures';
 import { routeShortScene } from './short-scene';
 
 const learner = { id: 'usr_fixtureMary', email: 'mary@example.test', canPublish: false } satisfies Account;
@@ -38,7 +38,25 @@ test('learners can create a password account and open My practice', async ({ pag
   await page.route('**/api/me/progress', route => route.fulfill({ json: { progress: [] } }));
   await page.route('**/api/me/saved-scenes', route => route.fulfill({ json: { sceneIds: [] } }));
 
-  await page.goto('/en/account');
+  const originalViewport = page.viewportSize()!;
+  const header = page.getByRole('banner');
+  await page.setViewportSize({ width: 320, height: originalViewport.height });
+  await page.goto('/es/');
+  await expect(header.getByRole('link', { name: 'Iniciar sesión', exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(header.getByRole('link', { name: 'Inicio de Parrotbook', exact: true })).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await page.goto('/en/');
+  const signIn = header.getByRole('link', { name: 'Sign in', exact: true });
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: originalViewport.height });
+    await expect(signIn).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await page.setViewportSize(originalViewport);
+  await signIn.click();
+  await expect(page).toHaveURL(/\/en\/account$/);
+  await expect(signIn).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Send code' })).toHaveCount(0);
   await page.getByLabel('Username', { exact: true }).fill(username);
   await page.getByLabel('Password', { exact: true }).fill(password);
@@ -149,7 +167,7 @@ test('email sign-in saves line progress and resumes it without loading or replac
   const role = scene.roles[0];
   const lines = scene.lines.filter(line => line.roleId === role.id);
   await page.goto('/en/');
-  await (await headerDestination(page, 'Sign in')).click();
+  await page.getByRole('banner').getByRole('link', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Account' })).toBeVisible();
   const code = await enterCode(page, learner.email);
   await code.fill('000000');
@@ -190,7 +208,7 @@ test('switching accounts in a second tab never syncs the old attempt to the new 
   const state = await accountApi(context, learner);
   const scene = await practiceScene(page);
   await page.goto('/en/');
-  await expect(await headerDestination(page, 'My practice')).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'My practice', exact: true })).toBeInViewport();
   await page.goto('/en/scenes/patrick');
   await page.getByRole('button', { name: 'Start dubbing', exact: true }).click();
   await expect.poll(() => state.writes).toHaveLength(1);
@@ -238,7 +256,7 @@ test('My practice saves scenes and an optional nickname, and opens completed sce
   state.refuseBookmark = false;
   await bookmark.click();
   await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
-  await (await headerDestination(page, 'My practice')).click();
+  await page.getByRole('banner').getByRole('link', { name: 'My practice', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'My practice' })).toBeVisible();
   const saved = page.getByRole('region', { name: 'Saved scenes' });
   const history = page.getByRole('region', { name: 'Practice history' });
