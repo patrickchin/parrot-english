@@ -42,9 +42,10 @@ this account. Domain attachment is managed separately in the Cloudflare dashboar
    `CLOUDFLARE_COM_HEALTH_ORIGIN`. Dispatch `Deploy parrotbook.com` on
    `main`. It applies D1 migrations and deploys both
    Workers before checking the built revision, account readiness, and catalog.
-   The existing accounts Worker also has native builds from GitHub `main`.
-   Disable those builds after the GitHub deployment can update both Workers, so
-   the deployment order stays under one workflow.
+   Use the GitHub workflow for accounts Worker releases and keep the Worker's
+   separate native Git builds disabled. With `CLOUDFLARE_COM_AUTO_DEPLOY=true`,
+   qualifying merges deploy both Workers and then test live `.com` signup and
+   sign-in with a temporary learner.
    The preview can read account readiness. Account sessions, sign-in and
    publication require the canonical HTTPS site.
 4. While ESA serves the apex, use the private ESA accounts gateway to verify

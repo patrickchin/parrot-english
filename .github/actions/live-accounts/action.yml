@@ -1,0 +1,32 @@
+name: Check live Parrotbook accounts
+description: Verify signup and sign-in on parrotbook.com, then remove the temporary learner.
+inputs:
+  cloudflare-account-id:
+    description: Cloudflare account containing parrotbook-accounts
+    required: true
+  cloudflare-api-token:
+    description: Cloudflare token with D1 write permission for cleanup
+    required: true
+  install-dependencies:
+    description: Set to true when the caller has not installed the repository dependencies
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Install dependencies
+      if: inputs.install-dependencies == 'true'
+      shell: bash
+      run: npm ci
+    - name: Install Chromium
+      shell: bash
+      run: npx playwright install --only-shell chromium
+    - name: Verify live signup and sign-in
+      shell: bash
+      run: node scripts/live-accounts.mjs verify
+    - name: Remove the temporary learner
+      if: always()
+      shell: bash
+      env:
+        CLOUDFLARE_ACCOUNT_ID: ${{ inputs.cloudflare-account-id }}
+        CLOUDFLARE_API_TOKEN: ${{ inputs.cloudflare-api-token }}
+      run: node scripts/live-accounts.mjs cleanup

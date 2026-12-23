@@ -95,6 +95,13 @@ anonymous clients cannot read practice data. Test registration, password login,
 nickname, bookmarks, saved-line progress, sign-out, and returning sign-in.
 Removing ESA's accounts origin disables the route without discarding data.
 
+The ESA and Cloudflare deployment workflows run a Chromium smoke test against
+the public `parrotbook.com` account page after deployment. The test creates a
+random temporary learner, verifies automatic login and My practice, signs out,
+then signs in again in a new browser context. The cleanup step runs even when
+the test fails. It uses the existing Cloudflare D1 deployment token to remove
+the fixture and verify that it is gone.
+
 For admin uploads on the Cloudflare site, use the confirmed verified account's
 `usr_…` ID in `ACCOUNTS_PUBLISHER_IDS` and the scoped owner function identity.
 See the [Cloudflare release checks](release/cloudflare-com.md).
