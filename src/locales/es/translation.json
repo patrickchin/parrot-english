@@ -1,5 +1,9 @@
 {
   "account": {
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
     "username": "Nombre de usuario",
     "password": "Contraseña",
     "createAccount": "Crear cuenta",

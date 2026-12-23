@@ -1,5 +1,9 @@
 {
   "account": {
+    "show": "보기",
+    "hide": "숨기기",
+    "showPassword": "비밀번호 보기",
+    "hidePassword": "비밀번호 숨기기",
     "username": "사용자 이름",
     "password": "비밀번호",
     "createAccount": "계정 만들기",
