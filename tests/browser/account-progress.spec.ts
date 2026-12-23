@@ -57,13 +57,17 @@ test('learners can create a password account and open My practice', async ({ pag
   await signIn.click();
   await expect(page).toHaveURL(/\/en\/account$/);
   await expect(signIn).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Send code' })).toHaveCount(0);
   await page.getByLabel('Username', { exact: true }).fill(username);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('alert')).toHaveText('The username or password is incorrect.');
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
-  await expect(page.getByText(/There’s no reset option yet/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Create account', exact: true })).toBeVisible();
+  await expect(page.getByText('Children should ask a parent or guardian for help.', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Password reset isn’t available yet/)).toBeVisible();
+  await expect(page.getByText('Sign in to keep your practice progress across devices.', { exact: true })).toHaveCount(0);
   await expect(page.getByLabel('Password', { exact: true })).toHaveValue('');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Create account', exact: true }).click();

@@ -62,3 +62,9 @@ jobs:
         env:
           EXPECTED_COMMIT: ${{ github.sha }}
         run: node scripts/app-deployment.mjs deploy
+      - name: Check live .com signup and sign-in
+        uses: ./.github/actions/live-accounts
+        with:
+          cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          install-dependencies: 'true'

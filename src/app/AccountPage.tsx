@@ -10,11 +10,12 @@ import { AccountRequestError, registerWithPassword, sendSignInCode, signIn, sign
 export function AccountPage() {
   const { t } = useTranslation();
   const { state, refresh } = useAccount();
+  const showPasswordForm = state.status === 'ready' && !state.account && state.passwordSignIn;
   return <div className="library-shell min-h-dvh bg-paper text-ink">
     <AppHeader />
     <main className="site-frame library-main">
       <div className={state.account ? "my-practice" : "mx-auto max-w-md py-4 sm:py-8"}>
-        {!state.account && <h1 className="font-display text-2xl font-bold sm:text-3xl">{t('account.title')}</h1>}
+        {!state.account && !showPasswordForm && <h1 className="font-display text-2xl font-bold sm:text-3xl">{t('account.title')}</h1>}
         {state.status === 'loading' && <p role="status" className="mt-4">{t('account.loading')}</p>}
         {(state.status === 'disabled' || state.status === 'unavailable') && <p role="status" className="mt-4">{t(state.status === 'disabled' ? 'account.webOnly' : 'account.unavailable')}</p>}
         {state.status === 'error' && <div className="mt-4 space-y-3"><p role="alert">{t('account.requestFailed')}</p><Button tone="quiet" onClick={() => void refresh()}>{t('account.retry')}</Button></div>}
@@ -62,27 +63,28 @@ function PasswordSignIn() {
   }
 
   const passwordHint = [registering && 'account-password-rules', error && 'account-password-error'].filter(Boolean).join(' ') || undefined;
-  return <div className="mt-5 max-w-md space-y-4">
-    <p>{t('account.signInNotice')}</p>
+  return <div className="space-y-4">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+      <h1 className="font-display text-2xl font-bold sm:text-3xl">{t(registering ? 'account.createAccount' : 'account.signIn')}</h1>
+      <Button type="button" tone="plain" className="min-h-11 px-2 py-1 text-sm underline underline-offset-4" disabled={pending} onClick={() => {
+        setRegistering(!registering);
+        setError('');
+        if (passwordInput.current) passwordInput.current.value = '';
+        usernameInput.current?.focus();
+      }}>{t(registering ? 'account.signIn' : 'account.createAccount')}</Button>
+    </div>
     <form onSubmit={submit} className="grid gap-3">
       {registering && <p className="text-sm text-muted-foreground">{t('account.guardianNotice')}</p>}
       <label className="font-semibold" htmlFor="account-username">{t('account.username')}</label>
       <Input id="account-username" ref={usernameInput} autoComplete="username" autoCapitalize="none" spellCheck={false}
-        pattern="[A-Za-z0-9_]{3,32}" maxLength={32} required aria-describedby={registering ? 'account-username-rules' : undefined}
+        pattern="[A-Za-z0-9_]{3,32}" maxLength={32} required title={registering ? t('account.usernameRules') : undefined}
         className="h-12 bg-card text-base" />
-      {registering && <p id="account-username-rules" className="text-sm text-muted-foreground">{t('account.usernameRules')}</p>}
       <label className="font-semibold" htmlFor="account-password">{t('account.password')}</label>
       <Input id="account-password" ref={passwordInput} type="password" autoComplete={registering ? 'new-password' : 'current-password'}
         minLength={15} maxLength={128} required aria-describedby={passwordHint} className="h-12 bg-card text-base" />
       {registering && <p id="account-password-rules" className="text-sm text-muted-foreground">{t('account.passwordRules')}</p>}
       {error && <p id="account-password-error" role="alert" className="text-sm text-destructive">{t(error)}</p>}
       <Button type="submit" disabled={pending}>{t(registering ? pending ? 'account.creatingAccount' : 'account.createAccount' : pending ? 'account.signingIn' : 'account.signIn')}</Button>
-      <Button type="button" tone="quiet" disabled={pending} onClick={() => {
-        setRegistering(!registering);
-        setError('');
-        if (passwordInput.current) passwordInput.current.value = '';
-        usernameInput.current?.focus();
-      }}>{t(registering ? 'account.backToSignIn' : 'account.createAccount')}</Button>
     </form>
   </div>;
 }

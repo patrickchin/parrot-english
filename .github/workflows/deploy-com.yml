@@ -75,3 +75,9 @@ jobs:
       - name: Check accounts readiness
         if: steps.changes.outputs.app_changed == 'true'
         run: curl --fail --silent --show-error --max-time 15 "$SITE_URL/api/account/health" | jq -e '.ok == true' >/dev/null
+      - name: Check live .com signup and sign-in
+        if: steps.changes.outputs.app_changed == 'true'
+        uses: ./.github/actions/live-accounts
+        with:
+          cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
