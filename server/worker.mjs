@@ -1,10 +1,31 @@
 const publicCatalog = 'https://parrotbook-media-f6e09412.oss-cn-hongkong.aliyuncs.com/content/catalog.json';
 const accountApiPath = /^\/api\/(?:account|me\/(?:profile|progress|saved-scenes)|packs)(?:\/|$)/;
 const shareApiPath = /^\/api\/shares(?:\/shr_[A-Za-z0-9_-]{24}(?:\/publish)?)?$/;
+const scanPage = /^\/face-scan(?:\/index\.html|\/)?$/;
+const scanRuntime = /^\/face-scan\/runtime\/0\.10\.35\/(face_landmarker\.task|vision_wasm_(?:nosimd_)?internal\.wasm)$/;
+const scanHeaders = {
+  'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer',
+  'Permissions-Policy': 'camera=(self), microphone=()',
+  'Content-Security-Policy': "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; worker-src 'self'; img-src 'self' blob:; media-src blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+};
 export const accountBodyLimit = 128 * 1024;
 const privateJson = (value, status) => Response.json(value, { status, headers: {
   'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
 } });
+
+async function scanRuntimeRequest(file, method, headers) {
+  const wasm = file.endsWith('.wasm');
+  const url = wasm ? `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm/${file}`
+    : 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+  try {
+    const asset = await fetch(url, { method, redirect: 'error', signal: AbortSignal.timeout(18000) });
+    if (asset.ok) return new Response(asset.body, { headers: {
+      ...headers, 'Content-Type': wasm ? 'application/wasm' : 'application/octet-stream',
+      'Cache-Control': 'public, max-age=31536000, immutable',
+    } });
+  } catch { /* The scan can retry if a pinned runtime asset is temporarily unavailable. */ }
+  return new Response('Face tracking temporarily unavailable', { status: 503, headers });
+}
 
 function httpsEndpoint(configured) {
   try {
@@ -150,10 +171,14 @@ export function createWorker(assets, revision = null, { platform = 'Alibaba ESA'
           { headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8' } });
       }
       if (path === '/favicon.ico') return new Response(null, { status: 204, headers });
+      const runtime = scanRuntime.exec(path);
+      if (runtime) return scanRuntimeRequest(runtime[1], request.method, headers);
+      const isScan = scanPage.test(path);
       const pagePath = path.replace(/^\/(?:en|zh|es|ja|ko)(?=\/|$)/, '') || '/';
       const appRoute = pagePath === '/' || /^\/s\/shr_[A-Za-z0-9_-]{24}\/?$/.test(pagePath) || /^\/(?:account|dubs|download|speaking)\/?$/.test(pagePath) || /^\/owner\/(?:packs|studio)\/?$/.test(pagePath) || /^\/packs(?:\/pack_[A-Za-z0-9_-]{1,80})?\/?$/.test(pagePath) || /^\/library\/[a-z0-9-]+\/?$/.test(pagePath) || /^\/scenes\/[a-z0-9-]+(?:\/dubs\/[A-Za-z0-9_-]+)?\/?$/.test(pagePath);
-      const assetPath = appRoute ? '/index.html' : path;
+      const assetPath = isScan ? '/face-scan/index.html' : appRoute ? '/index.html' : path;
       const assetHeaders = { ...headers, ...(/^\/(?:s\/|owner\/|account(?:\/|$))/.test(pagePath) ? { 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' } : {}), 'Cache-Control': path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache' };
+      if (isScan) Object.assign(assetHeaders, scanHeaders);
       if (fetchAsset) {
         const response = await fetchAsset(request, assetPath, env);
         if (response.status === 404) return new Response('Not found', { status: 404, headers });

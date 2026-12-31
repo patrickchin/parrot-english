@@ -169,3 +169,20 @@ test('one packs API serves the public catalog without credentials and forwards p
     assert.equal(privateResponse.headers.get('cache-control'), 'private, no-store');
   }
 });
+
+test('face scan is an independent, unindexed camera page with a read-only runtime asset path', async () => {
+  const entry = { type: 'text/html', body: '<title>Face scan</title>', encoding: 'utf8' };
+  const worker = createWorker({ '/face-scan/index.html': entry });
+  const get = (path, method = 'GET') => worker.fetch(new Request('https://parrotbook.test' + path, { method }));
+  for (const path of ['/face-scan', '/face-scan/', '/face-scan/index.html']) {
+    const response = await get(path);
+    assert.equal(await response.text(), entry.body);
+    assert.match(response.headers.get('x-robots-tag'), /noindex/);
+    assert.equal(response.headers.get('permissions-policy'), 'camera=(self), microphone=()');
+    assert.match(response.headers.get('content-security-policy'), /connect-src 'self'/);
+    assert.match(response.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+  }
+  assert.equal((await get('/face-scan/runtime/user.jpg', 'POST')).status, 405);
+  assert.equal((await get('/face-scan/runtime/user.jpg')).status, 404);
+  assert.equal((await get('/en/face-scan')).status, 404);
+});

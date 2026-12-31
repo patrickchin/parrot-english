@@ -45,6 +45,10 @@ function apiConfiguration(): Plugin {
   const middleware = (preview: boolean) => async (request: import('node:http').IncomingMessage, response: import('node:http').ServerResponse, next: () => void) => {
     const url = new URL(request.url ?? '/', 'http://localhost');
     const path = url.pathname;
+    if (path === '/face-scan' && (request.method === 'GET' || request.method === 'HEAD')) {
+      request.url = '/face-scan/index.html' + url.search;
+      return next();
+    }
     if (path === '/api/packs' && !url.search && (request.method === 'GET' || request.method === 'HEAD')) {
       if (!preview) {
         request.url = '/__content/catalog.json';
@@ -91,10 +95,22 @@ function apiConfiguration(): Plugin {
   return { name: 'public-api-configuration', configureServer(server) { server.middlewares.use(middleware(false)); }, configurePreviewServer(server) { server.middlewares.use(middleware(true)); } };
 }
 const accountsOrigin = localAccountsOrigin();
-const proxy = accountsOrigin ? { [accountsRoute.source]: accountsOrigin } : undefined;
-export default defineConfig({
+const faceRuntime = '/face-scan/runtime/0.10.35/';
+const proxy = {
+  ...(accountsOrigin ? { [accountsRoute.source]: accountsOrigin } : {}),
+  [`^${faceRuntime.replaceAll('.', '\\.')}vision_wasm_(?:nosimd_)?internal\\.wasm$`]: {
+    target: 'https://cdn.jsdelivr.net', changeOrigin: true,
+    rewrite: (path: string) => path.replace(faceRuntime, '/npm/@mediapipe/tasks-vision@0.10.35/wasm/'),
+  },
+  [`^${faceRuntime.replaceAll('.', '\\.')}face_landmarker\\.task$`]: {
+    target: 'https://storage.googleapis.com', changeOrigin: true,
+    rewrite: () => '/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+  },
+};
+export default defineConfig(({ mode }) => ({
   define: { __APP_REVISION__: JSON.stringify(execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()) },
   plugins: [react(), apiConfiguration(), authoringPreview()],
   server: { proxy }, preview: { proxy },
+  build: mode === 'mobile' ? {} : { rolldownOptions: { input: ['index.html', 'face-scan/index.html'] } },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-});
+}));
