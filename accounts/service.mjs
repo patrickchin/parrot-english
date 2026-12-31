@@ -6,7 +6,8 @@ import { getMigrations } from 'better-auth/db/migration';
 import { phoneNumber } from 'better-auth/plugins/phone-number';
 import { challengePattern, createPhoneCodes, migratePhoneCodes, phonePattern } from './phone-codes.mjs';
 import { emailOTP } from 'better-auth/plugins/email-otp';
-import { accountBodyLimit } from '../server/worker.mjs';
+import { accountBodyLimit, faceReferenceDownload, faceReferencePath } from '../server/worker.mjs';
+import { handleFaceReferences } from './face-references.mjs';
 import { createPasswordRegistration, createPracticeProfileStore, createProgressStore, migratePracticeProfile, migrateProgress } from './database.mjs';
 
 const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -62,6 +63,7 @@ function ownerRoute(pathname, search, method) {
 
 export function createAccountsService({
   database, origin, secret, sendCode, sms, passwordSignIn = false, smsDailyLimit = 50, publisherIds = [], allowPhonePublishers = false, invokeOwner,
+  faceReferences,
 }) {
   const appUrl = new URL(origin);
   const loopback = appUrl.protocol === 'http:' && appUrl.hostname === '127.0.0.1';
@@ -156,14 +158,16 @@ export function createAccountsService({
     const learnerRoute = pathname === '/api/me/profile' && ['GET', 'PUT'].includes(method) ? 'profile'
       : pathname === '/api/me/saved-scenes' && method === 'GET' || savedSceneMatch && method === 'PUT' ? 'saved-scenes'
         : pathname === '/api/me/progress' && method === 'GET' || progressMatch && ['GET', 'PUT'].includes(method) ? 'progress' : undefined;
+    const referenceRoute = pathname === faceReferencePath && ['GET', 'PUT', 'DELETE'].includes(method)
+      || pathname === faceReferenceDownload && method === 'GET';
     const route = pathname === '/api/account' && method === 'GET' ? 'account'
       : method === 'POST' && ['/api/account/register', '/api/account/password', '/api/account/code', '/api/account/sign-in', '/api/account/sign-out'].includes(pathname) ? pathname.split('/').at(-1)
-        : learnerRoute ?? (packPath ? 'pack' : undefined);
+        : learnerRoute ?? (referenceRoute ? 'face-reference' : packPath ? 'pack' : undefined);
     if (!route || (search && route !== 'pack')) return notFound();
     let body;
     if (method !== 'GET') {
       if (request.headers.get('Origin') !== appUrl.origin) return rejected(403);
-      if (request.body) {
+      if (request.body && !referenceRoute) {
         if (request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return rejected(415);
         try { body = await request.json(); } catch { return rejected(400); }
         if (!body || typeof body !== 'object' || Array.isArray(body)) return rejected(400);
@@ -212,6 +216,11 @@ export function createAccountsService({
     if (!account) return rejected(401);
     const expectedAccount = request.headers.get('X-Parrotbook-Account');
     if (expectedAccount && expectedAccount !== account.id) return json({ error: 'account_changed' }, 409);
+    if (route === 'face-reference') {
+      if (!faceReferences) return unusable();
+      if ((method !== 'GET' || pathname === faceReferenceDownload) && !expectedAccount) return rejected(403);
+      return handleFaceReferences(request, faceReferences, account.id, pathname === faceReferenceDownload);
+    }
     if (route === 'sign-out') return authCall(request, '/sign-out', {}, clientIp);
     if (route === 'profile') {
       if (method === 'GET') return json({ nickname: await practiceProfile.readNickname(account.id) });
