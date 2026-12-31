@@ -10,8 +10,18 @@ test('face scan keeps capture local, resumes a partial set, and exports retaken 
   await page.addInitScript(() => {
     let tracks: MediaStreamTrack[] = [];
     let starts = 0;
+    let trackingAllowed = false;
+    let onTrackingAllowed: (() => void) | undefined;
     Object.defineProperty(window, 'faceScanFixture', {
-      value: { yaw: 0, pitch: 0, faces: 1, get recording() { return tracks.some(track => track.readyState === 'live'); } },
+      value: {
+        yaw: 0, pitch: 0, faces: 1,
+        get recording() { return tracks.some(track => track.readyState === 'live'); },
+        allowTracking() {
+          trackingAllowed = true;
+          onTrackingAllowed?.();
+          onTrackingAllowed = undefined;
+        },
+      },
     });
     const browser = window as typeof window & { faceScanFixture: { yaw: number; pitch: number; faces: number } };
     Object.defineProperty(navigator, 'mediaDevices', { value: { async getUserMedia(constraints?: MediaStreamConstraints) {
@@ -37,7 +47,11 @@ test('face scan keeps capture local, resumes a partial set, and exports retaken 
     } } });
     class FixtureTracker {
       onmessage?: (event: { data: object }) => void;
-      constructor() { setTimeout(() => this.onmessage?.({ data: { type: 'ready' } }), 0); }
+      constructor() {
+        const ready = () => setTimeout(() => this.onmessage?.({ data: { type: 'ready' } }), 0);
+        if (trackingAllowed) ready();
+        else onTrackingAllowed = ready;
+      }
       terminate() { this.onmessage = undefined; }
       postMessage({ frame }: { frame: ImageBitmap }) {
         frame.close();
@@ -64,6 +78,22 @@ test('face scan keeps capture local, resumes a partial set, and exports retaken 
   await expect(page.getByRole('status')).toContainText('Allow camera access');
   await angle(0, 0, 2);
   await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('status')).toContainText('Preparing face tracking');
+  const spinnerOffsets = await page.evaluate(async () => {
+    const [animation] = document.getAnimations();
+    const spinner = (animation.effect as KeyframeEffect).target!;
+    const lens = spinner.parentElement!.getBoundingClientRect();
+    animation.pause();
+    await animation.ready;
+    return [0, 187.5, 375, 562.5].map(time => {
+      animation.currentTime = time;
+      const ring = spinner.getBoundingClientRect();
+      return Math.hypot(ring.left + ring.width / 2 - lens.left - lens.width / 2,
+        ring.top + ring.height / 2 - lens.top - lens.height / 2);
+    });
+  });
+  expect(Math.max(...spinnerOffsets)).toBeLessThan(1);
+  await page.evaluate(() => Reflect.get(window, 'faceScanFixture').allowTracking());
   await expect(page.getByRole('status')).toContainText('Keep just your face in view');
   await expect(page.getByText('Angle 1 of 3')).toBeVisible();
   await angle(0);

@@ -134,7 +134,7 @@ h1:focus { outline: none; }
 .aperture-track { stroke: #72688b; }
 .aperture [data-state="current"] .aperture-track { stroke: #c0b2f1; }
 .aperture .aperture-fill { stroke: var(--success); stroke-width: 3.65; transition: stroke-dasharray 115ms linear; }
-.aim-point, .capture-spinner, .capture-confirmation {
+.aim-point, .capture-confirmation {
   position: absolute;
   display: grid;
   place-items: center;
@@ -159,8 +159,11 @@ h1:focus { outline: none; }
 }
 @keyframes indicator-in { from { opacity: 0; scale: .9; } to { opacity: 1; scale: 1; } }
 .capture-spinner {
-  top: 50%; left: 50%;
+  position: absolute;
+  inset: 0;
+  margin: auto;
   width: 28px; height: 28px;
+  border-radius: 50%;
   border: 2px solid #c8bcfc55; border-top-color: var(--accent);
   animation: spin .75s linear infinite;
 }
