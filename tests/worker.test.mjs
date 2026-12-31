@@ -186,3 +186,20 @@ test('face scan is an independent, unindexed camera page with a read-only runtim
   assert.equal((await get('/face-scan/runtime/user.jpg')).status, 404);
   assert.equal((await get('/en/face-scan')).status, 404);
 });
+
+test('face scan serves pinned runtime assets and rejects redirects across edge runtimes', async t => {
+  const upstream = t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    assert.equal(options.redirect, 'manual');
+    if (options.method === 'HEAD') return new Response(null, { status: 200 });
+    return new Response(null, { status: 302, headers: { Location: 'https://example.com/unexpected' } });
+  });
+  const worker = createWorker({});
+  const asset = 'https://parrotbook.test/face-scan/runtime/0.10.35/vision_wasm_internal.wasm';
+  const head = await worker.fetch(new Request(asset, { method: 'HEAD' }));
+  assert.equal(head.status, 200);
+  assert.equal(head.headers.get('content-type'), 'application/wasm');
+  assert.match(head.headers.get('cache-control'), /immutable/);
+  assert.equal(upstream.mock.calls[0].arguments[0], 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm/vision_wasm_internal.wasm');
+  assert.equal((await worker.fetch(new Request(asset))).status, 503);
+  assert.equal(upstream.mock.callCount(), 2);
+});
