@@ -18,8 +18,8 @@ async function scanRuntimeRequest(file, method, headers) {
   const url = wasm ? `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm/${file}`
     : 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
   try {
-    const asset = await fetch(url, { method, redirect: 'error', signal: AbortSignal.timeout(18000) });
-    if (asset.ok) return new Response(asset.body, { headers: {
+    const asset = await fetch(url, { method, redirect: 'manual', signal: AbortSignal.timeout(18000) });
+    if (asset.status === 200) return new Response(asset.body, { headers: {
       ...headers, 'Content-Type': wasm ? 'application/wasm' : 'application/octet-stream',
       'Cache-Control': 'public, max-age=31536000, immutable',
     } });
