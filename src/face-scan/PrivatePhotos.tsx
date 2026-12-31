@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Download, LockKeyhole, Upload, X } from 'lucide-react';
 import { accountPath } from '../app/routes';
 import { characterSheetName } from './expression-sheet';
@@ -13,6 +13,8 @@ export function PrivatePhotos({ upload, sheet = false }: { upload?: Blob; sheet?
   const noun = sheet ? 'sheet' : 'photos';
   const savedLabel = sheet ? 'Saved character sheet' : 'Saved photos';
   const success = sheet ? 'Character sheet saved' : 'Photos uploaded';
+  const titleId = useId();
+  const confirmId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const pending = useRef<AbortController | null>(null);
@@ -120,14 +122,14 @@ export function PrivatePhotos({ upload, sheet = false }: { upload?: Blob; sheet?
     }}>{upload && !uploaded ? <><Upload size={19} aria-hidden="true" /> {sheet ? 'Save sheet privately' : 'Upload photos'}</> :
       <><LockKeyhole size={16} aria-hidden="true" /> {uploaded ? success : savedLabel}</>}
     </button>
-    <dialog ref={dialog} className="scan-dialog storage-dialog" aria-labelledby="storage-title" onClose={() => {
+    <dialog ref={dialog} className="scan-dialog storage-dialog" aria-labelledby={titleId} onClose={() => {
       pending.current?.abort();
       pending.current = null;
       setAction(undefined);
       opener.current?.focus();
     }}>
       <button className="icon-button dialog-close" aria-label={`Close saved ${noun}`} onClick={() => dialog.current?.close()}><X size={21} aria-hidden="true" /></button>
-      <h2 id="storage-title">{sheet ? 'Private character sheet' : 'Private photos'}</h2>
+      <h2 id={titleId}>{sheet ? 'Private character sheet' : 'Private photos'}</h2>
       {state.kind === 'loading' && <p role="status">Checking your Parrotbook account…</p>}
       {state.kind === 'signed-out' && <>
         <p>Sign in to save and access {sheet ? 'your sheet' : 'photos'} from your Parrotbook account. Come back to this tab when you’re signed in.</p>
@@ -147,10 +149,10 @@ export function PrivatePhotos({ upload, sheet = false }: { upload?: Blob; sheet?
             : sheet ? 'You haven’t saved a character sheet yet.' : 'You haven’t uploaded any photos yet.'}</p>
         <div className="storage-actions">
           {confirm ? <>
-            <p id="storage-confirm">{confirm === 'upload'
+            <p id={confirmId}>{confirm === 'upload'
               ? `Replace your previously saved ${noun} with this ${sheet ? 'sheet' : 'scan'}?`
               : `Delete the ${noun} saved to your Parrotbook account?`}</p>
-            <button className="scan-button primary" autoFocus aria-describedby="storage-confirm" onClick={() => void perform(confirm)}>
+            <button className="scan-button primary" autoFocus aria-describedby={confirmId} onClick={() => void perform(confirm)}>
               {confirm === 'upload' ? `Replace saved ${noun}` : `Delete saved ${noun}`}
             </button>
             <button className="scan-button secondary" onClick={() => setConfirm(undefined)}>Cancel</button>

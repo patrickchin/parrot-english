@@ -234,50 +234,24 @@ h1:focus { outline: none; }
 .storage-dialog .storage-message { margin-top: 12px; }
 .storage-dialog [role="alert"] { color: #922747; }
 
-.expression-mark {
-  display: grid; place-items: center; margin: 0 auto 22px;
-  width: 108px; aspect-ratio: 1; border: 1px solid #d7cbee; border-radius: 22px;
-  color: var(--action); background: #efe8fb;
+.saved-scan-controls { display: grid; grid-template-columns: .85fr 1.15fr; gap: 8px; }
+.saved-scan-controls .scan-button { padding-inline: 6px; font-size: 13px; }
+.scan-review-switch {
+  display: flex; gap: 4px; width: min(100%, 385px); margin: 16px auto 0; padding: 4px;
+  border: 1px solid var(--line); border-radius: 14px; background: #eeeafa;
 }
-.expression-camera-controls { display: flex; align-items: center; gap: 12px; }
-.expression-camera-status { color: #ddcfef; font-size: 13px; }
-.expression-camera-status::before {
-  content: ""; display: inline-block; margin-right: 6px;
-  width: 7px; height: 7px; border-radius: 50%; background: var(--success);
+.scan-review-switch button {
+  display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 7px;
+  min-height: 42px; padding: 5px; border: 1px solid transparent; border-radius: 10px;
+  color: var(--muted); background: transparent; font-size: 14px; font-weight: 650;
 }
-.expression-page .expression-cue { color: #dfd6ef; }
-.expression-lens {
-  width: min(100%, clamp(178px, 41svh, 315px)); aspect-ratio: 4 / 5;
-  border-radius: 24px; overflow: hidden;
-}
-.expression-lens::before { inset: 0; border-radius: inherit; }
-.expression-lens video { clip-path: none; }
-.expression-outline {
-  position: absolute; inset: 2px; border-radius: 22px; border: 2px solid #cbbdf485;
-  pointer-events: none; transition: border-color 140ms ease;
-}
-.expression-outline::before, .expression-outline::after {
-  content: ""; position: absolute; top: 42%; width: 14px; border-top: 2px solid #f6edffdb;
-}
-.expression-outline::before { left: 8px; }
-.expression-outline::after { right: 8px; }
-.expression-lens[data-ready="true"] .expression-outline { border-color: var(--success); }
-.expression-lens[data-taking="true"] .expression-outline { border-color: #fff; }
-.expression-shutter { margin-top: 8px; }
-.expression-status { margin: 0 0 2px; min-height: 22px; color: #dfd6ef; font-size: 14px; }
-.expression-page[data-mode="capture"] .scan-button.primary { background: #d4c5ff; color: #221a3b; }
-.expression-page[data-mode="capture"] .scan-button.primary:hover { background: #e8ddff; }
-.expression-page[data-mode="capture"] .scan-button:disabled { cursor: default; opacity: .48; }
-.expression-page[data-mode="capture"] .scan-button.quiet { color: #dfd6ef; }
-.expression-page[data-mode="capture"] .scan-button.quiet:hover { background: #332944; }
-.expression-selected {
-  width: min(100%, 404px); height: clamp(145px, 30svh, 320px); margin: 16px auto 10px;
-  border-radius: 16px; overflow: hidden; background: #211e31;
-}
-.expression-selected img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.expression-choices { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; max-width: 385px; margin: auto; }
-.expression-choices .photo-tile img { height: clamp(36px, 11svh, 75px); }
-.expression-page[data-mode="review"] .expression-layout { max-width: 510px; }
+.scan-review-switch button[aria-pressed="true"] { border-color: var(--line); color: var(--ink); background: #fff; }
+.scan-review-switch button:hover { color: var(--action); }
+.expression-review-controls { margin-top: 12px; }
+.expression-review-label { margin: 0; font-size: 16px; }
+.expression-choices { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.expression-choices .photo-tile img { height: clamp(47px, 11svh, 85px); }
+.scan-review-footer { margin-top: 8px; }
 .character-sheet-preview { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; margin: 16px auto 0; max-width: 460px; }
 .character-sheet-preview > img { display: block; width: 100%; height: auto; }
 .character-sheet-picker {

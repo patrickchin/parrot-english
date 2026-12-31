@@ -12,6 +12,7 @@ async function mockCamera(page: Page, denyFirst = false) {
       value: {
         yaw: 0, pitch: 0, faces: 1,
         get recording() { return tracks.some(track => track.readyState === 'live'); },
+        get cameraRequests() { return starts; },
         allowTracking() {
           trackingAllowed = true;
           onTrackingAllowed?.();
@@ -65,7 +66,8 @@ async function mockCamera(page: Page, denyFirst = false) {
   }, denyFirst);
 }
 
-test('face scan resumes capture and explicitly exports or uploads retaken JPEGs', async ({ page, browserName }) => {
+test('one face scan automatically captures angles and expressions, then reviews and saves both results', async ({ page, browserName }) => {
+  test.setTimeout(80000);
   const requests: string[] = [];
   page.on('request', request => {
     if (request.method() !== 'GET') requests.push(request.url());
@@ -104,14 +106,32 @@ test('face scan resumes capture and explicitly exports or uploads retaken JPEGs'
   await expect(page.getByRole('heading', { name: 'Turn to your left' })).toBeVisible();
   await page.getByRole('button', { name: 'Pause scan' }).click();
   await expect.poll(recording).toBe(false);
-  await expect(page.getByText('1 of 3 captured')).toBeVisible();
+  await expect(page.getByText('1 of 12 captured')).toBeVisible();
 
   await angle(-32);
   await page.getByRole('button', { name: 'Resume scan' }).click();
   await expect(page.getByRole('status')).toContainText('Turn the other way');
   await angle(32);
   await expect(page.getByRole('heading', { name: 'Turn to your right' })).toBeVisible();
+  const cameraRequests = () => page.evaluate(() => Reflect.get(window, 'faceScanFixture').cameraRequests as number);
+  const angleSession = await cameraRequests();
   await angle(-32);
+  await expect(page.getByRole('heading', { name: 'Neutral', exact: true })).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('Face the camera directly');
+  await angle(0, 0, 2);
+  await expect(page.getByRole('status')).toContainText('Keep just your face in view');
+  await angle(0);
+  for (const label of ['Neutral', 'Soft smile', 'Big smile', 'Laughing', 'Surprised', 'Skeptical', 'Concerned', 'Sad', 'Annoyed']) {
+    await expect(page.getByRole('heading', { name: label, exact: true })).toBeVisible();
+  }
+  await expect(page.getByRole('heading', { name: 'Your face scan' })).toBeVisible();
+  expect(await cameraRequests()).toBe(angleSession);
+  await expect.poll(recording).toBe(false);
+  expect(requests).toEqual([]);
+  await verifyExpressionReview(page, browserName);
+  requests.length = 0;
+
+  await page.getByRole('button', { name: 'Angle photos', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Download all 3 photos' })).toBeVisible();
   await expect.poll(recording).toBe(false);
   await page.getByRole('button', { name: 'Add chin angles' }).click();
@@ -119,7 +139,7 @@ test('face scan resumes capture and explicitly exports or uploads retaken JPEGs'
   await angle(0, -20);
   await expect(page.getByRole('heading', { name: 'Lower your chin' })).toBeVisible();
   await angle(0, 20);
-  await expect(page.getByRole('heading', { name: 'Your reference photos' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your face scan' })).toBeVisible();
   await expect.poll(recording).toBe(false);
 
   await page.getByRole('button', { name: 'View right photo' }).click();
@@ -220,10 +240,8 @@ test('face scan phone handoff opens the same unlisted route in a new session', a
   await expect(open).toBeFocused();
 });
 
-test('character sheet guides nine expressions, lets the creator choose and retake, and saves a private PNG', async ({ page, browserName }) => {
-  await mockCamera(page);
+async function verifyExpressionReview(page: Page, browserName: string) {
   const path = '/api/me/face-reference/sheet';
-  const expressions = ['Neutral', 'Soft smile', 'Big smile', 'Laughing', 'Surprised', 'Skeptical', 'Concerned', 'Sad', 'Annoyed'];
   const accountId = 'usr_sheet';
   let saved = false;
   let exported: Buffer;
@@ -238,37 +256,19 @@ test('character sheet guides nine expressions, lets the creator choose and retak
       accountId, saved: saved ? { count: 1, uploadedAt: '2026-12-31T12:00:00Z', revision: '"sheet"' } : null,
     } });
   });
-  await page.goto('/face-scan');
-  await page.getByRole('button', { name: 'Character sheet', exact: true }).click();
-  await page.getByRole('button', { name: 'Start expressions' }).click();
-
-  async function capture(label: string) {
-    await expect(page.getByRole('heading', { name: label, exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Take photos', exact: true }).click();
-    await expect(page.getByRole('heading', { name: `Pick your ${label.toLowerCase()} shot` })).toBeVisible();
-    const choices = page.getByRole('group', { name: 'Candidate photos' });
-    await expect(choices.getByRole('button')).toHaveCount(3);
-    const choice = choices.getByRole('button', { name: 'Select shot 1', exact: true });
-    await choice.click();
-    await expect(choice).toHaveAttribute('aria-pressed', 'true');
-  }
-  for (const label of expressions) {
-    await capture(label);
-    if (label === 'Neutral') {
-      await page.getByRole('button', { name: 'Retake neutral' }).click();
-      await capture(label);
-    }
-    await page.getByRole('button', { name: 'Use this shot' }).click();
-  }
-  await expect(page.getByRole('heading', { name: 'Your character sheet' })).toBeVisible();
-  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'faceScanFixture').recording)).toBe(false);
-  const picker = page.getByRole('group', { name: 'Review a photo' });
+  const picker = page.getByRole('group', { name: 'Review an expression' });
   await expect(picker.getByRole('button')).toHaveCount(9);
-  await picker.getByRole('button', { name: 'Review laughing' }).click();
+  const laughing = picker.getByRole('button', { name: 'Review laughing' });
+  await laughing.click();
+  const choices = page.getByRole('group', { name: 'Choose a laughing shot' });
+  await expect(choices.getByRole('button')).toHaveCount(3);
+  await choices.getByRole('button', { name: 'Select shot 1' }).click();
+  await expect(choices.getByRole('button', { name: 'Select shot 1' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Retake laughing' }).click();
-  await capture('Laughing');
-  await page.getByRole('button', { name: 'Use this shot' }).click();
-  await expect(picker.getByRole('button', { name: 'Review laughing' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { name: 'Laughing', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your face scan' })).toBeVisible();
+  await expect(laughing).toHaveAttribute('aria-pressed', 'true');
+  await expect(choices.getByRole('button', { name: 'Select shot 2' })).toHaveAttribute('aria-pressed', 'true');
   const original = page.waitForEvent('download');
   await page.getByRole('link', { name: 'Save this photo' }).click();
   expect((await original).suggestedFilename()).toBe('laughing.jpg');
@@ -286,4 +286,5 @@ test('character sheet guides nine expressions, lets the creator choose and retak
   await dialog.getByRole('button', { name: 'Save to Parrotbook' }).click();
   await expect(dialog.getByRole('status')).toHaveText('Character sheet saved');
   expect(saved).toBe(true);
-});
+  await dialog.getByRole('button', { name: 'Close saved sheet' }).click();
+}

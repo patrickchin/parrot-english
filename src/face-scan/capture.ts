@@ -1,4 +1,5 @@
-import { approachCue, createHold, sampleInterval, type Pose, type Reading } from './pose';
+import type { Expression, ExpressionShot } from './expression-sheet';
+import { approachCue, createHold, frontFramingCue, sampleInterval, type Pose, type Reading } from './pose';
 import { createTracker } from './tracker';
 
 export type Shot = { blob: Blob; pitch: number };
@@ -31,10 +32,11 @@ type CameraOptions = {
   onInterrupted: () => void;
 };
 type CameraFrame = { now: number; ratio: number; reading: Reading; still?: HTMLCanvasElement };
+type NextFrame = (saveFrame: boolean) => Promise<CameraFrame>;
 
 export async function withTrackedCamera(
   { video, signal, onPhase, onInterrupted }: CameraOptions,
-  run: (next: (saveFrame: boolean) => Promise<CameraFrame>) => Promise<void>,
+  run: (next: NextFrame) => Promise<void>,
 ) {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('This camera needs a secure browser page. Open the HTTPS address in Safari or Chrome.');
   onPhase('camera');
@@ -136,39 +138,85 @@ export async function withTrackedCamera(
   }
 }
 
-export async function scan({
-  queue, startingPitch, onPose, onFeedback, onShot, ...camera
+export async function captureAngles(next: NextFrame, signal: AbortSignal, {
+  queue, startingPitch, onPose, onFeedback, onShot,
 }: {
   queue: readonly Pose[];
   startingPitch: number;
   onPose: (pose: Pose) => void;
   onFeedback: (feedback: CaptureFeedback) => void;
   onShot: (pose: Pose, shot: Shot) => void;
-} & CameraOptions) {
-  const { signal } = camera;
-  await withTrackedCamera(camera, async next => {
-    let calibration = startingPitch;
-    for (const pose of queue) {
-      const hold = createHold(pose.id);
-      let saveCandidate = false;
-      onPose(pose);
-      onFeedback({ cue: approachCue(pose.id), progress: 0 });
-      for (;;) {
-        const { now, ratio, reading, still } = await next(saveCandidate);
-        const result = hold.update(reading, ratio, calibration, now);
-        onFeedback(result);
-        const capture = result.capture && saveCandidate;
-        saveCandidate = result.progress > .45;
-        if (!capture || !reading.face || !still) continue;
-        const shot = { blob: await captureJpeg(still), pitch: reading.face.pitch };
-        signal.throwIfAborted();
-        if (pose.id === 'front') calibration = shot.pitch;
-        onShot(pose, shot);
-        onFeedback({ cue: 'Captured', progress: 1, captured: true });
-        await new Promise(resolve => setTimeout(resolve, 330));
-        signal.throwIfAborted();
-        break;
-      }
+}) {
+  let calibration = startingPitch;
+  for (const pose of queue) {
+    const hold = createHold(pose.id);
+    let saveCandidate = false;
+    onPose(pose);
+    onFeedback({ cue: approachCue(pose.id), progress: 0 });
+    for (;;) {
+      const { now, ratio, reading, still } = await next(saveCandidate);
+      const result = hold.update(reading, ratio, calibration, now);
+      onFeedback(result);
+      const capture = result.capture && saveCandidate;
+      saveCandidate = result.progress > .45;
+      if (!capture || !reading.face || !still) continue;
+      const shot = { blob: await captureJpeg(still), pitch: reading.face.pitch };
+      signal.throwIfAborted();
+      if (pose.id === 'front') calibration = shot.pitch;
+      onShot(pose, shot);
+      await confirmCapture(signal, onFeedback);
+      break;
     }
-  });
+  }
+}
+
+async function confirmCapture(signal: AbortSignal, onFeedback: (feedback: CaptureFeedback) => void) {
+  onFeedback({ cue: 'Captured', progress: 1, captured: true });
+  await new Promise(resolve => setTimeout(resolve, 330));
+  signal.throwIfAborted();
+}
+
+export async function captureExpression(next: NextFrame, signal: AbortSignal, expression: Expression, {
+  onFeedback, onBurst,
+}: {
+  onFeedback: (feedback: CaptureFeedback) => void;
+  onBurst: (frames: ExpressionShot[]) => void;
+}) {
+  const preparation = expression.id === 'neutral' ? 1200 : 2000;
+  const frames: ExpressionShot[] = [];
+  let held = 0;
+  let lastFrame: number | undefined;
+  let inFrame = false;
+  let firstShot: number | undefined;
+  let nextShotAt = 0;
+  onFeedback({ cue: expression.cue, progress: 0 });
+
+  // Advance the countdown only while a single face is framed. The burst leaves room for expressions in motion.
+  for (;;) {
+    const saveFrame = frames.length > 0 ? performance.now() + sampleInterval >= nextShotAt : held >= preparation - sampleInterval * 2;
+    const { now, ratio, reading, still } = await next(saveFrame);
+    const elapsed = lastFrame === undefined ? 0 : now - lastFrame;
+    lastFrame = now;
+    const hint = frontFramingCue(reading, ratio);
+    const wasInFrame = inFrame;
+    inFrame = hint === 'Hold still';
+    held = inFrame && wasInFrame && elapsed < 320 ? Math.min(preparation, held + elapsed) : 0;
+    onFeedback({
+      cue: inFrame ? frames.length ? 'Taking photos…' : expression.cue : hint,
+      progress: frames.length ? .86 + frames.length * .045 : held / preparation * .86,
+    });
+    if (inFrame && still && reading.face && (held >= preparation || frames.length > 0) && now >= nextShotAt) {
+      const face = reading.face;
+      const eyes = face.eyes ?? { x: face.x, y: face.y - face.height * .14, span: face.width * .54 };
+      frames.push({ blob: await captureJpeg(still), eyes });
+      signal.throwIfAborted();
+      firstShot ??= now;
+      nextShotAt = now + 235;
+    }
+    if (frames.length === 3 || (firstShot !== undefined && now - firstShot > 1050)) {
+      onBurst(frames);
+      await confirmCapture(signal, onFeedback);
+      return;
+    }
+  }
 }
