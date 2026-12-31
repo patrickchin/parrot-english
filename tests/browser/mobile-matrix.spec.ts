@@ -19,10 +19,11 @@ test('phone and tablet layouts keep software notices and source hashes readable'
     }), 'Every line of the complete source hash fits the viewport').toBe(true);
     if (viewport.name === 'phone-portrait') await mobileScreenshot(page, info, 'software-notices', viewport.name);
   }
-  await page.getByText('Full Mozilla Public License 2.0', { exact: true }).click();
-  await page.getByText('Full GNU Lesser General Public License 2.1', { exact: true }).click();
-  await expect(page.locator('pre')).toHaveCount(2);
-  for (const licence of await page.locator('pre').all()) await expect(licence).toBeVisible();
+  for (const name of ['Full Mozilla Public License 2.0', 'Full GNU Lesser General Public License 2.1', 'Full Apache License 2.0']) {
+    const summary = page.getByText(name, { exact: true });
+    await summary.click();
+    await expect(page.locator('details').filter({ has: summary }).locator('pre')).toBeVisible();
+  }
   for (const viewport of mobileViewports) {
     await page.setViewportSize(viewport);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

@@ -11,7 +11,7 @@ test('the application gate passes with invalid content and builds without the co
   const root = process.cwd();
   const folder = await mkdtemp(join(tmpdir(), 'parrotbook-app-boundary-'));
   t.after(() => rm(folder, { recursive: true, force: true }));
-  const inputs = ['src', 'server', 'scripts', 'tests', 'index.html', 'package.json', 'package-lock.json',
+  const inputs = ['src', 'server', 'scripts', 'tests', 'index.html', 'face-scan', 'package.json', 'package-lock.json',
     'vite.config.ts', 'postcss.config.mjs', 'tsconfig.json', 'tsconfig.app.json', 'esa.jsonc', '.gitignore'];
   for (const path of inputs) await cp(join(root, path), join(folder, path), { recursive: true });
   // Keep Vite's temporary config output local while reusing installed dependencies.
