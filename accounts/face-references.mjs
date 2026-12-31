@@ -1,5 +1,5 @@
 import { Uint8ArrayReader, Uint8ArrayWriter, ZipReader } from '@zip.js/zip.js';
-import { boundedBody, faceReferenceFilename, faceReferenceLimit } from '../server/worker.mjs';
+import { boundedBody, faceReferenceLimit } from '../server/worker.mjs';
 
 const core = ['01-front.jpg', '02-left.jpg', '03-right.jpg'];
 const filenames = new Set([...core, '04-up.jpg', '05-down.jpg']);
@@ -34,13 +34,22 @@ const metadata = object => object?.size ? {
 } : null;
 const state = (accountId, object) => Response.json({ accountId, saved: metadata(object) }, { headers });
 
-export async function handleFaceReferences(request, bucket, accountId, download) {
-  const key = `face-references/${accountId}.zip`;
+function validSheet(bytes) {
+  if (!bytes || bytes.length < 45) return false;
+  const buffer = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (buffer.getUint32(0) !== 0x89504e47 || buffer.getUint32(4) !== 0x0d0a1a0a ||
+      buffer.getUint32(8) !== 13 || buffer.getUint32(12) !== 0x49484452 ||
+      buffer.getUint32(bytes.length - 8) !== 0x49454e44) return false;
+  return [buffer.getUint32(16), buffer.getUint32(20)].every(size => size > 0 && size <= 2048);
+}
+
+export async function handleFaceReferences(request, bucket, accountId, storage, download) {
+  const key = `${storage.prefix}/${accountId}.${storage.filename.split('.').at(-1)}`;
   if (download) {
     const object = await bucket.get(key);
     if (!object?.size) return error('not_found', 404);
     return new Response(object.body, { headers: {
-      ...headers, 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${faceReferenceFilename}"`,
+      ...headers, 'Content-Type': storage.type, 'Content-Disposition': `attachment; filename="${storage.filename}"`,
     } });
   }
 
@@ -53,11 +62,16 @@ export async function handleFaceReferences(request, bucket, accountId, download)
   let bytes = new Uint8Array();
   let count = 0;
   if (request.method === 'PUT') {
-    if (request.headers.get('Content-Type') !== 'application/zip') return error('invalid_archive', 415);
+    if (request.headers.get('Content-Type') !== storage.type) return error('invalid_file', 415);
     const { body, tooLarge } = await boundedBody(request, faceReferenceLimit);
     if (tooLarge) return error('request_too_large', 413);
-    count = body?.length ? await photoCount(body) : 0;
-    if (!count) return error('invalid_archive', 400);
+    if (storage.type === 'image/png') {
+      if (!validSheet(body)) return error('invalid_file', 400);
+      count = 1;
+    } else {
+      count = body?.length ? await photoCount(body) : 0;
+      if (!count) return error('invalid_archive', 400);
+    }
     bytes = body;
   }
   // An empty object deletes the photo bytes with the same revision check as an upload.

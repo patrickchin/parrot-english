@@ -53,8 +53,14 @@ export async function createLandmarker() {
         light /= 144;
       }
       const degrees = 180 / Math.PI;
+      const [leftEye, rightEye] = [points[33], points[263]];
       return { count, face: {
         x, y, width, height, light,
+        eyes: {
+          x: (leftEye.x + rightEye.x) / 2,
+          y: (leftEye.y + rightEye.y) / 2,
+          span: Math.abs(leftEye.x - rightEye.x),
+        },
         // Use the person's perspective: positive yaw is their left and positive pitch is chin down.
         yaw: Math.atan2(matrix[8], Math.hypot(matrix[0], matrix[4])) * degrees,
         pitch: Math.atan2(-matrix[9], matrix[10]) * degrees,

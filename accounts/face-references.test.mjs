@@ -92,4 +92,21 @@ test('private face photos pass the gateway and are isolated, versioned, and dele
   assert.equal((await call(faceReferenceDownload, { headers: first })).status, 404);
   assert.equal([...entries.values()][0].size, 0);
   assert.equal((await put(photos)).status, 200);
+
+  const sheetPath = faceReferencePath + '/sheet';
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aW4YAAAAASUVORK5CYII=', 'base64');
+  const uploadSheet = body => call(sheetPath, {
+    method: 'PUT', body,
+    headers: { ...first, Origin: origin, 'If-Match': '"empty"', 'Content-Type': 'image/png' },
+  });
+  assert.equal((await uploadSheet(photos)).status, 400);
+  assert.equal((await uploadSheet(png)).status, 200);
+  const sheetDownload = await call(sheetPath + '/download', { headers: first });
+  assert.equal(sheetDownload.headers.get('Cache-Control'), 'private, no-store');
+  assert.equal(sheetDownload.headers.get('Content-Type'), 'image/png');
+  assert.equal(sheetDownload.headers.get('Content-Disposition'), 'attachment; filename="character-sheet.png"');
+  assert.deepEqual(Buffer.from(await sheetDownload.bytes()), png);
+  assert.equal((await call(sheetPath + '/download', { headers: second })).status, 404);
+  assert.equal((await call(sheetPath + '/download')).status, 401);
+  assert.deepEqual(await (await call(faceReferenceDownload, { headers: first })).bytes(), photos);
 });

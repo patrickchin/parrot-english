@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import Credentials from '@alicloud/credentials';
 import { Kysely } from 'kysely';
 import { D1Dialect } from 'kysely-d1';
-import { accountRequestLimit, boundedBody, faceReferencePath } from '../server/worker.mjs';
+import { accountRequestLimit, boundedBody, referenceStorage } from '../server/worker.mjs';
 import { createAccountsService } from './service.mjs';
 import { createOwnerInvoker } from './owner-invoker.mjs';
 
@@ -49,7 +49,7 @@ export function createCloudflareAccounts(env) {
       const value = request.headers.get(name);
       if (value !== null) headers.set(name, value);
     }
-    if (incoming.pathname === faceReferencePath && request.headers.has('if-match')) {
+    if (referenceStorage(incoming.pathname)?.path === incoming.pathname && request.headers.has('if-match')) {
       headers.set('if-match', request.headers.get('if-match'));
     }
     const { body, tooLarge } = await boundedBody(request, accountRequestLimit(incoming.pathname, request.method));

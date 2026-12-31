@@ -1,11 +1,12 @@
 import { createRoot } from 'react-dom/client';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Camera, Check, ChevronRight, Copy, Download, LockKeyhole, QrCode, RotateCcw, ScanFace, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Camera, Check, ChevronRight, Copy, Download, Grid3X3, LockKeyhole, QrCode, RotateCcw, ScanFace, X } from 'lucide-react';
 import { encode } from 'uqr';
 import { scan, type CaptureFeedback } from './capture';
 import { poses, type Pose, type PoseId } from './pose';
 import { archive, referenceName, type References } from './references';
 import { PrivatePhotos } from './PrivatePhotos';
+import { ExpressionScan } from './ExpressionScan';
 import './scan.css';
 
 type Phase = 'intro' | 'camera' | 'loading' | 'live' | 'paused' | 'review';
@@ -103,7 +104,7 @@ function PhotoStrip({ references, active, select }: {
   </ol>;
 }
 
-function FaceScan() {
+function FaceScan({ openExpressions }: { openExpressions: () => void }) {
   const [phase, setPhase] = useState<Phase>('intro');
   const [pose, setPose] = useState<Pose>(poses[0]);
   const [feedback, setFeedback] = useState<CaptureFeedback>(initialFeedback);
@@ -300,6 +301,7 @@ function FaceScan() {
       {phase === 'intro' && <div className="scan-controls intro-actions">
         <p className="setup-tip">Hold your camera at eye level in good light.</p>
         <button className="scan-button primary" onClick={() => start()}><Camera size={19} aria-hidden="true" /> Start scan</button>
+        <button className="scan-button secondary" onClick={openExpressions}><Grid3X3 size={18} aria-hidden="true" /> Character sheet</button>
         <PhoneHandoff />
         <PrivatePhotos />
         <p className="fine-print">Use your own face. Your photos stay in this tab until you save them.</p>
@@ -338,4 +340,10 @@ function FaceScan() {
   </div>;
 }
 
-createRoot(document.getElementById('face-scan')!).render(<FaceScan />);
+function ScanApp() {
+  const [expressionsOpen, setExpressionsOpen] = useState(false);
+  return expressionsOpen ? <ExpressionScan back={() => setExpressionsOpen(false)} /> :
+    <FaceScan openExpressions={() => setExpressionsOpen(true)} />;
+}
+
+createRoot(document.getElementById('face-scan')!).render(<ScanApp />);
