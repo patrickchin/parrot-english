@@ -74,8 +74,10 @@ export function createHold(pose: PoseId) {
   let visibleCue = approachCue(pose);
   let pendingCue = visibleCue;
   let cueSince = 0;
+  let startedAt: number | undefined;
   return {
     update(reading: Reading, ratio: number, calibration: number, now: number) {
+      startedAt ??= now;
       const elapsed = lastTime === undefined ? 0 : now - lastTime;
       lastTime = now;
       const face = reading.face;
@@ -98,7 +100,8 @@ export function createHold(pose: PoseId) {
         pendingCue = cue;
         cueSince = now;
       }
-      if (good || reading.count > 1 || now - cueSince > 120) visibleCue = cue;
+      // Let the new direction settle before correcting the previous pose.
+      if (good || reading.count > 1 || (now - startedAt > 320 && now - cueSince > 120)) visibleCue = cue;
       wasGood = good;
       return { cue: visibleCue, progress: held / holdDuration, capture: good && held >= holdDuration };
     },

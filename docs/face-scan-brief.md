@@ -16,4 +16,4 @@ The independent page uses the existing ESA and Cloudflare website builds. The we
 
 Run `npm run test:browser -- tests/browser/face-scan.spec.ts` to exercise camera denial, multiple faces, the wrong direction, pausing and resuming, retakes, and ZIP/JPEG downloads. The test uses an emulated camera feed and deterministic pose measurements. Real front-camera comfort, lighting tolerance, and speed should be evaluated with the creator on a physical phone.
 
-The production build also captured the front view from a MediaPipe test portrait provided to the real landmark worker through an emulated camera stream in phone-sized Chromium and WebKit. In those runs, the time from the hold cue to capture was about 0.6 seconds.
+The production edge build captured all five views using the real landmark worker with a synthetic portrait sequence in phone-sized Chromium and WebKit. Testing the actual model caught a reversed yaw and pitch convention. After correction the angle sequence completed in both engines, with about 0.7 seconds from the hold cue to capture for each view.

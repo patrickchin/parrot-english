@@ -55,9 +55,9 @@ export async function createLandmarker() {
       const degrees = 180 / Math.PI;
       return { count, face: {
         x, y, width, height, light,
-        // MediaPipe returns a row-major rotation in a right-handed camera space.
-        yaw: Math.atan2(-matrix[8], Math.hypot(matrix[0], matrix[4])) * degrees,
-        pitch: Math.atan2(matrix[9], matrix[10]) * degrees,
+        // Use the person's perspective: positive yaw is their left and positive pitch is chin down.
+        yaw: Math.atan2(matrix[8], Math.hypot(matrix[0], matrix[4])) * degrees,
+        pitch: Math.atan2(-matrix[9], matrix[10]) * degrees,
         roll: Math.atan2(matrix[4], matrix[0]) * degrees,
       } };
     },

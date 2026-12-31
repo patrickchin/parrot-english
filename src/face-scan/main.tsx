@@ -231,7 +231,7 @@ function FaceScan() {
           <Viewfinder live={phase === 'live'} pose={pose} feedback={feedback} />
           {phase === 'live' && <div className="camera-prompt">
             {feedback.captured ? <Check size={19} aria-hidden="true" /> : <Direction size={19} aria-hidden="true" />}
-            <span role="status" aria-atomic="true">{feedback.cue}</span>
+            <span role="status" aria-atomic="true"><span className="sr-only">{pose.title}. </span><span>{feedback.cue}</span></span>
           </div>}
           {phase === 'loading' && <span className="camera-prompt" role="status"><span className="spinner" aria-hidden="true" />Preparing face tracking</span>}
           {!active && <span className="camera-prompt preview-label"><Camera size={16} aria-hidden="true" /> Camera off</span>}
