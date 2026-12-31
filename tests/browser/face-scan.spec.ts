@@ -1,16 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { BlobReader, BlobWriter, ZipReader } from '@zip.js/zip.js';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-test('face scan resumes capture and explicitly exports or uploads retaken JPEGs', async ({ page, browserName }) => {
-  const requests: string[] = [];
-  page.on('request', request => {
-    if (request.method() !== 'GET') requests.push(request.url());
-  });
-  await page.addInitScript(() => {
+async function mockCamera(page: Page, denyFirst = false) {
+  await page.addInitScript(denyFirst => {
     let tracks: MediaStreamTrack[] = [];
     let starts = 0;
-    let trackingAllowed = false;
+    let trackingAllowed = !denyFirst;
     let onTrackingAllowed: (() => void) | undefined;
     Object.defineProperty(window, 'faceScanFixture', {
       value: {
@@ -26,7 +22,7 @@ test('face scan resumes capture and explicitly exports or uploads retaken JPEGs'
     const browser = window as typeof window & { faceScanFixture: { yaw: number; pitch: number; faces: number } };
     Object.defineProperty(navigator, 'mediaDevices', { value: { async getUserMedia(constraints?: MediaStreamConstraints) {
       if (constraints?.audio !== false) throw new Error('Face scan asked for audio');
-      if (starts++ === 0) throw new DOMException('Camera denied', 'NotAllowedError');
+      if (starts++ === 0 && denyFirst) throw new DOMException('Camera denied', 'NotAllowedError');
       const canvas = document.createElement('canvas');
       canvas.width = 640;
       canvas.height = 640;
@@ -58,7 +54,7 @@ test('face scan resumes capture and explicitly exports or uploads retaken JPEGs'
         const { yaw, pitch, faces } = browser.faceScanFixture;
         setTimeout(() => this.onmessage?.({
           data: { type: 'reading', value: { count: faces, face: faces === 1 ? {
-            x: .5, y: .5, width: .38, height: .50, light: 115, roll: 0, yaw, pitch,
+            x: .5, y: .5, width: .38, height: .50, light: 115, roll: 0, yaw, pitch, eyes: { x: .5, y: .42, span: .2 },
           } : undefined } },
         }), 0);
       }
@@ -66,7 +62,15 @@ test('face scan resumes capture and explicitly exports or uploads retaken JPEGs'
     window.Worker = FixtureTracker as unknown as typeof Worker;
     // OffscreenCanvas isn't needed by the fake tracker used in this browser test.
     if (!window.OffscreenCanvas) Object.defineProperty(window, 'OffscreenCanvas', { value: class {} });
+  }, denyFirst);
+}
+
+test('face scan resumes capture and explicitly exports or uploads retaken JPEGs', async ({ page, browserName }) => {
+  const requests: string[] = [];
+  page.on('request', request => {
+    if (request.method() !== 'GET') requests.push(request.url());
   });
+  await mockCamera(page, true);
   async function angle(yaw: number, pitch = 0, faces = 1) {
     await page.evaluate(values => Object.assign(Reflect.get(window, 'faceScanFixture'), values), { yaw, pitch, faces });
   }
@@ -214,4 +218,72 @@ test('face scan phone handoff opens the same unlisted route in a new session', a
   await page.keyboard.press('Escape');
   await expect(dialog).not.toBeVisible();
   await expect(open).toBeFocused();
+});
+
+test('character sheet guides nine expressions, lets the creator choose and retake, and saves a private PNG', async ({ page, browserName }) => {
+  await mockCamera(page);
+  const path = '/api/me/face-reference/sheet';
+  const expressions = ['Neutral', 'Soft smile', 'Big smile', 'Laughing', 'Surprised', 'Skeptical', 'Concerned', 'Sad', 'Annoyed'];
+  const accountId = 'usr_sheet';
+  let saved = false;
+  let exported: Buffer;
+  await page.route(`**${path}`, async route => {
+    if (route.request().method() === 'PUT') {
+      expect(route.request().headers()['x-parrotbook-account']).toBe(accountId);
+      expect(route.request().headers()['content-type']).toBe('image/png');
+      if (browserName !== 'webkit') expect(route.request().postDataBuffer()).toEqual(exported);
+      saved = true;
+    }
+    return route.fulfill({ json: {
+      accountId, saved: saved ? { count: 1, uploadedAt: '2026-12-31T12:00:00Z', revision: '"sheet"' } : null,
+    } });
+  });
+  await page.goto('/face-scan');
+  await page.getByRole('button', { name: 'Character sheet', exact: true }).click();
+  await page.getByRole('button', { name: 'Start expressions' }).click();
+
+  async function capture(label: string) {
+    await expect(page.getByRole('heading', { name: label, exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Take photos', exact: true }).click();
+    await expect(page.getByRole('heading', { name: `Pick your ${label.toLowerCase()} shot` })).toBeVisible();
+    const choices = page.getByRole('group', { name: 'Candidate photos' });
+    await expect(choices.getByRole('button')).toHaveCount(3);
+    const choice = choices.getByRole('button', { name: 'Select shot 1', exact: true });
+    await choice.click();
+    await expect(choice).toHaveAttribute('aria-pressed', 'true');
+  }
+  for (const label of expressions) {
+    await capture(label);
+    if (label === 'Neutral') {
+      await page.getByRole('button', { name: 'Retake neutral' }).click();
+      await capture(label);
+    }
+    await page.getByRole('button', { name: 'Use this shot' }).click();
+  }
+  await expect(page.getByRole('heading', { name: 'Your character sheet' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'faceScanFixture').recording)).toBe(false);
+  const picker = page.getByRole('group', { name: 'Review a photo' });
+  await expect(picker.getByRole('button')).toHaveCount(9);
+  await picker.getByRole('button', { name: 'Review laughing' }).click();
+  await page.getByRole('button', { name: 'Retake laughing' }).click();
+  await capture('Laughing');
+  await page.getByRole('button', { name: 'Use this shot' }).click();
+  await expect(picker.getByRole('button', { name: 'Review laughing' })).toHaveAttribute('aria-pressed', 'true');
+  const original = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Save this photo' }).click();
+  expect((await original).suggestedFilename()).toBe('laughing.jpg');
+  const png = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Download sheet' }).click();
+  const download = await png;
+  expect(download.suggestedFilename()).toBe('character-sheet.png');
+  exported = await readFile((await download.path())!);
+  expect(exported.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  expect([exported.readUInt32BE(16), exported.readUInt32BE(20)]).toEqual([1264, 1594]);
+  expect(saved).toBe(false);
+
+  await page.getByRole('button', { name: 'Save sheet privately' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Private character sheet' });
+  await dialog.getByRole('button', { name: 'Save to Parrotbook' }).click();
+  await expect(dialog.getByRole('status')).toHaveText('Character sheet saved');
+  expect(saved).toBe(true);
 });

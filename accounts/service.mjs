@@ -6,7 +6,7 @@ import { getMigrations } from 'better-auth/db/migration';
 import { phoneNumber } from 'better-auth/plugins/phone-number';
 import { challengePattern, createPhoneCodes, migratePhoneCodes, phonePattern } from './phone-codes.mjs';
 import { emailOTP } from 'better-auth/plugins/email-otp';
-import { accountBodyLimit, faceReferenceDownload, faceReferencePath } from '../server/worker.mjs';
+import { accountBodyLimit, referenceStorage } from '../server/worker.mjs';
 import { handleFaceReferences } from './face-references.mjs';
 import { createPasswordRegistration, createPracticeProfileStore, createProgressStore, migratePracticeProfile, migrateProgress } from './database.mjs';
 
@@ -158,8 +158,9 @@ export function createAccountsService({
     const learnerRoute = pathname === '/api/me/profile' && ['GET', 'PUT'].includes(method) ? 'profile'
       : pathname === '/api/me/saved-scenes' && method === 'GET' || savedSceneMatch && method === 'PUT' ? 'saved-scenes'
         : pathname === '/api/me/progress' && method === 'GET' || progressMatch && ['GET', 'PUT'].includes(method) ? 'progress' : undefined;
-    const referenceRoute = pathname === faceReferencePath && ['GET', 'PUT', 'DELETE'].includes(method)
-      || pathname === faceReferenceDownload && method === 'GET';
+    const storage = referenceStorage(pathname);
+    const download = !!storage && pathname !== storage.path;
+    const referenceRoute = !!storage && (download ? method === 'GET' : ['GET', 'PUT', 'DELETE'].includes(method));
     const route = pathname === '/api/account' && method === 'GET' ? 'account'
       : method === 'POST' && ['/api/account/register', '/api/account/password', '/api/account/code', '/api/account/sign-in', '/api/account/sign-out'].includes(pathname) ? pathname.split('/').at(-1)
         : learnerRoute ?? (referenceRoute ? 'face-reference' : packPath ? 'pack' : undefined);
@@ -218,8 +219,8 @@ export function createAccountsService({
     if (expectedAccount && expectedAccount !== account.id) return json({ error: 'account_changed' }, 409);
     if (route === 'face-reference') {
       if (!faceReferences) return unusable();
-      if ((method !== 'GET' || pathname === faceReferenceDownload) && !expectedAccount) return rejected(403);
-      return handleFaceReferences(request, faceReferences, account.id, pathname === faceReferenceDownload);
+      if ((method !== 'GET' || download) && !expectedAccount) return rejected(403);
+      return handleFaceReferences(request, faceReferences, account.id, storage, download);
     }
     if (route === 'sign-out') return authCall(request, '/sign-out', {}, clientIp);
     if (route === 'profile') {

@@ -1,4 +1,4 @@
-import { approachCue, createHold, sampleInterval, type Pose } from './pose';
+import { approachCue, createHold, sampleInterval, type Pose, type Reading } from './pose';
 import { createTracker } from './tracker';
 
 export type Shot = { blob: Blob; pitch: number };
@@ -12,11 +12,11 @@ export function cameraError(error: unknown) {
   return 'The camera didn’t start. Try again in Safari or Chrome.';
 }
 
-function photo(canvas: HTMLCanvasElement, pitch: number) {
-  return new Promise<Shot>((resolve, reject) => {
+export function captureJpeg(canvas: HTMLCanvasElement) {
+  return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(blob => {
       canvas.width = canvas.height = 0;
-      if (blob?.type === 'image/jpeg') resolve({ blob, pitch });
+      if (blob?.type === 'image/jpeg') resolve(blob);
       else reject(new Error('JPEG capture failed'));
     }, 'image/jpeg', 0.94);
   });
@@ -24,19 +24,18 @@ function photo(canvas: HTMLCanvasElement, pitch: number) {
 
 const nextPaint = () => new Promise<number>(resolve => requestAnimationFrame(resolve));
 
-export async function scan({
-  video, queue, startingPitch, signal, onPhase, onPose, onFeedback, onShot, onInterrupted,
-}: {
+type CameraOptions = {
   video: HTMLVideoElement;
-  queue: readonly Pose[];
-  startingPitch: number;
   signal: AbortSignal;
   onPhase: (phase: 'camera' | 'loading' | 'live') => void;
-  onPose: (pose: Pose) => void;
-  onFeedback: (feedback: CaptureFeedback) => void;
-  onShot: (pose: Pose, shot: Shot) => void;
   onInterrupted: () => void;
-}) {
+};
+type CameraFrame = { now: number; ratio: number; reading: Reading; still?: HTMLCanvasElement };
+
+export async function withTrackedCamera(
+  { video, signal, onPhase, onInterrupted }: CameraOptions,
+  run: (next: (saveFrame: boolean) => Promise<CameraFrame>) => Promise<void>,
+) {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('This camera needs a secure browser page. Open the HTTPS address in Safari or Chrome.');
   onPhase('camera');
   let stream: MediaStream;
@@ -94,15 +93,10 @@ export async function scan({
     const draw = input.getContext('2d');
     const drawStill = still.getContext('2d');
     if (!draw || !drawStill) throw new Error('This browser couldn’t read camera frames.');
-    let calibration = startingPitch;
     let latestSample = -Infinity;
     let lastFrameAt = performance.now();
     let lastVideoTime = -1;
-    for (const pose of queue) {
-      const hold = createHold(pose.id);
-      let saveCandidate = false;
-      onPose(pose);
-      onFeedback({ cue: approachCue(pose.id), progress: 0 });
+    await run(async saveFrame => {
       for (;;) {
         const now = await nextPaint();
         signal.throwIfAborted();
@@ -120,7 +114,7 @@ export async function scan({
           input.height = height;
         }
         draw.drawImage(video, 0, 0, width, height);
-        if (saveCandidate) {
+        if (saveFrame) {
           if (still.width !== video.videoWidth || still.height !== video.videoHeight) {
             still.width = video.videoWidth;
             still.height = video.videoHeight;
@@ -133,12 +127,40 @@ export async function scan({
         signal.throwIfAborted();
         if (performance.now() - now > 300) continue;
         const ratio = (width / height) / (video.clientWidth / video.clientHeight);
+        return { now, ratio, reading, still: saveFrame ? still : undefined };
+      }
+    });
+  } finally {
+    signal.removeEventListener('abort', release);
+    release();
+  }
+}
+
+export async function scan({
+  queue, startingPitch, onPose, onFeedback, onShot, ...camera
+}: {
+  queue: readonly Pose[];
+  startingPitch: number;
+  onPose: (pose: Pose) => void;
+  onFeedback: (feedback: CaptureFeedback) => void;
+  onShot: (pose: Pose, shot: Shot) => void;
+} & CameraOptions) {
+  const { signal } = camera;
+  await withTrackedCamera(camera, async next => {
+    let calibration = startingPitch;
+    for (const pose of queue) {
+      const hold = createHold(pose.id);
+      let saveCandidate = false;
+      onPose(pose);
+      onFeedback({ cue: approachCue(pose.id), progress: 0 });
+      for (;;) {
+        const { now, ratio, reading, still } = await next(saveCandidate);
         const result = hold.update(reading, ratio, calibration, now);
         onFeedback(result);
         const capture = result.capture && saveCandidate;
         saveCandidate = result.progress > .45;
-        if (!capture || !reading.face) continue;
-        const shot = await photo(still, reading.face.pitch);
+        if (!capture || !reading.face || !still) continue;
+        const shot = { blob: await captureJpeg(still), pitch: reading.face.pitch };
         signal.throwIfAborted();
         if (pose.id === 'front') calibration = shot.pitch;
         onShot(pose, shot);
@@ -148,8 +170,5 @@ export async function scan({
         break;
       }
     }
-  } finally {
-    signal.removeEventListener('abort', release);
-    release();
-  }
+  });
 }

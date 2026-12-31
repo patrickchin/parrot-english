@@ -13,8 +13,13 @@ export const faceReferencePath = '/api/me/face-reference';
 export const faceReferenceDownload = faceReferencePath + '/download';
 export const faceReferenceLimit = 8 * 1024 * 1024;
 export const faceReferenceFilename = 'face-references.zip';
+const photoStorage = { path: faceReferencePath, filename: faceReferenceFilename, type: 'application/zip', prefix: 'face-references' };
+const sheetStorage = { path: faceReferencePath + '/sheet', filename: 'character-sheet.png', type: 'image/png', prefix: 'character-sheets' };
+export function referenceStorage(path) {
+  return [photoStorage, sheetStorage].find(storage => path === storage.path || path === storage.path + '/download');
+}
 export const accountRequestLimit = (path, method) =>
-  path === faceReferencePath && method === 'PUT' ? faceReferenceLimit : accountBodyLimit;
+  method === 'PUT' && referenceStorage(path)?.path === path ? faceReferenceLimit : accountBodyLimit;
 const privateJson = (value, status) => Response.json(value, { status, headers: {
   'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
 } });
@@ -95,6 +100,7 @@ async function accountRequest(request, url, env, boundOrigin) {
   if (!['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method)) return privateJson({ error: 'method_not_allowed' }, 405);
   if (request.method !== 'GET' && request.headers.get('Origin') !== url.origin) return privateJson({ error: 'request_rejected' }, 403);
   try {
+    const storage = referenceStorage(url.pathname);
     const { body, tooLarge } = await boundedBody(request, accountRequestLimit(url.pathname, request.method));
     if (tooLarge) return privateJson({ error: 'request_too_large' }, 413);
     const upstreamHeaders = new Headers();
@@ -103,7 +109,7 @@ async function accountRequest(request, url, env, boundOrigin) {
       for (const name of ['cookie', 'origin', 'content-type', 'x-parrotbook-account']) {
         if (request.headers.has(name)) upstreamHeaders.set(name, request.headers.get(name));
       }
-      if (url.pathname === faceReferencePath && request.headers.has('if-match')) {
+      if (url.pathname === storage?.path && request.headers.has('if-match')) {
         upstreamHeaders.set('if-match', request.headers.get('if-match'));
       }
       // Cloudflare sets this header for external requests. ESA must opt in after configuring its equivalent.
@@ -123,9 +129,9 @@ async function accountRequest(request, url, env, boundOrigin) {
       for (const value of values) responseHeaders.append(header, value);
     }
     const type = response.headers.get('content-type');
-    if (url.pathname === faceReferenceDownload && request.method === 'GET' && response.status === 200 && type === 'application/zip') {
+    if (storage && url.pathname === storage.path + '/download' && request.method === 'GET' && response.status === 200 && type === storage.type) {
       responseHeaders.set('Content-Type', type);
-      responseHeaders.set('Content-Disposition', `attachment; filename="${faceReferenceFilename}"`);
+      responseHeaders.set('Content-Disposition', `attachment; filename="${storage.filename}"`);
     } else if ((response.status >= 300 && response.status < 400) || !type?.startsWith('application/json')) return unavailable();
     return new Response(response.body, { status: response.status, headers: responseHeaders });
   } catch { return unavailable(); }

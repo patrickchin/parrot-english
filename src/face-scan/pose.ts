@@ -17,6 +17,7 @@ export type Face = {
   width: number;
   height: number;
   light: number;
+  eyes?: { x: number; y: number; span: number };
 };
 export type Reading = { count: number; face?: Face };
 
@@ -108,4 +109,8 @@ export function createHold(pose: PoseId) {
       return { cue: visibleCue, progress: held / holdDuration, capture: good && held >= holdDuration };
     },
   };
+}
+
+export function frontFramingCue(reading: Reading, ratio: number) {
+  return guidance(reading, 'front', ratio, 0, true);
 }
