@@ -3,10 +3,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Camera, Check, ChevronRight, Copy, Download, Grid3X3, LockKeyhole, QrCode, RotateCcw, ScanFace, X } from 'lucide-react';
 import { encode } from 'uqr';
 import { captureAngles, captureExpression, withTrackedCamera, type CaptureFeedback } from './capture';
-import { expressions, type ExpressionTake } from './expression-sheet';
+import { expressions, renderExpressionSheet, type ExpressionTake } from './expression-sheet';
 import { poses, type Pose, type PoseId } from './pose';
-import { archive, referenceName, type References } from './references';
-import { PrivatePhotos } from './PrivatePhotos';
+import { archive, referenceName, scanArchiveName, type References } from './references';
+import { PrivateScan } from './PrivateScan';
 import { ExpressionReview } from './ExpressionReview';
 import './scan.css';
 
@@ -112,8 +112,14 @@ function FaceScan() {
   const [references, setReferences] = useState<References>({});
   const [selected, select] = useState<PoseId>('front');
   const [message, setMessage] = useState('');
-  const [zip, setZip] = useState<{ url: string; blob: Blob }>();
+  const [zip, setZip] = useState<string>();
   const [zipError, setZipError] = useState(false);
+  const [sheet, setSheet] = useState<{ blob: Blob; takes: readonly ExpressionTake[] }>();
+  const [sheetError, setSheetError] = useState(false);
+  const [sheetAttempt, retrySheet] = useState(0);
+  const [scanFile, setScanFile] = useState<{ blob: Blob; url: string; references: References; sheet: Blob }>();
+  const [scanFileError, setScanFileError] = useState(false);
+  const [scanFileAttempt, retryScanFile] = useState(0);
   const [takes, setTakes] = useState<(ExpressionTake | undefined)[]>([]);
   const [captureIndex, setCaptureIndex] = useState<number>();
   const [reviewIndex, setReviewIndex] = useState(0);
@@ -132,6 +138,8 @@ function FaceScan() {
   const retakingAngle = typeof plan.current === 'string' && plan.current !== 'core' && plan.current !== 'extra';
   const retakingExpression = typeof plan.current === 'object';
   const sheetTakes = useMemo(() => takes.filter((take): take is ExpressionTake => !!take), [takes]);
+  const readySheet = sheet?.takes === sheetTakes ? sheet.blob : undefined;
+  const readyScan = scanFile?.references === references && scanFile.sheet === readySheet ? scanFile : undefined;
   const expression = captureIndex === undefined ? undefined : expressions[captureIndex];
   const progressCount = plan.current === 'core' ? coreAngles.filter(angle => !!references[angle.id]).length + sheetTakes.length :
     plan.current === 'extra' ? stageAngles.filter(angle => !!references[angle.id]).length : 0;
@@ -200,13 +208,43 @@ function FaceScan() {
     archive(references).then(blob => {
       if (cancelled) return;
       url = URL.createObjectURL(blob);
-      setZip({ url, blob });
+      setZip(url);
     }).catch(() => { if (!cancelled) setZipError(true); });
     return () => {
       cancelled = true;
       if (url) URL.revokeObjectURL(url);
     };
   }, [reviewing, references]);
+
+  useEffect(() => {
+    setSheetError(false);
+    if (!reviewing || sheetTakes.length !== expressions.length) {
+      setSheet(undefined);
+      return;
+    }
+    let current = true;
+    void renderExpressionSheet(sheetTakes.map(take => take.frames[take.selected])).then(blob => {
+      if (current) setSheet({ blob, takes: sheetTakes });
+    }).catch(() => { if (current) setSheetError(true); });
+    return () => { current = false; };
+  }, [reviewing, sheetTakes, sheetAttempt]);
+
+  useEffect(() => {
+    setScanFileError(false);
+    setScanFile(undefined);
+    if (!reviewing || !readySheet) return;
+    let current = true;
+    let url: string | undefined;
+    void archive(references, readySheet).then(blob => {
+      if (!current) return;
+      url = URL.createObjectURL(blob);
+      setScanFile({ blob, url, references, sheet: readySheet });
+    }).catch(() => { if (current) setScanFileError(true); });
+    return () => {
+      current = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [reviewing, references, readySheet, scanFileAttempt]);
 
   function start(nextPlan: CapturePlan = 'core') {
     if (controller.current || !video.current) return;
@@ -341,7 +379,7 @@ function FaceScan() {
         <p className="setup-tip">Hold your camera at eye level in good light.</p>
         <button className="scan-button primary" onClick={() => start()}><Camera size={19} aria-hidden="true" /> Start scan</button>
         <PhoneHandoff />
-        <div className="saved-scan-controls"><PrivatePhotos /><PrivatePhotos sheet /></div>
+        <PrivateScan />
         <p className="fine-print">Use your own face. Your photos stay in this tab until you save them.</p>
       </div>}
 
@@ -368,6 +406,9 @@ function FaceScan() {
           setTakes(updated);
         }}
         retake={() => start({ expression: reviewIndex })}
+        sheet={readySheet}
+        sheetError={sheetError}
+        retry={() => retrySheet(attempt => attempt + 1)}
       />}
       {reviewing && reviewView === 'angles' && selectedReference && <>
         <figure className="review-image">
@@ -380,16 +421,22 @@ function FaceScan() {
             <button className="scan-button secondary" onClick={() => start(selected)}><RotateCcw size={16} aria-hidden="true" /> Retake {selectedPose?.label.toLowerCase()}</button>
             <a className="scan-button secondary" href={selectedReference.url} download={referenceName(selected)}><Download size={16} aria-hidden="true" /> Save this photo</a>
           </div>
-          {zip ? <>
-            <PrivatePhotos upload={zip.blob} />
-            <a className="scan-button secondary" href={zip.url} download="face-references.zip"><Download size={19} aria-hidden="true" /> Download all {count} photos</a>
-          </> : <p className="archive-status" role="status">{zipError ? 'The ZIP couldn’t be prepared. You can save each photo individually.' : 'Preparing your photos…'}</p>}
+          {zip ? <a className="scan-button secondary" href={zip} download="face-references.zip"><Download size={19} aria-hidden="true" /> Download all {count} photos</a>
+            : <p className="archive-status" role="status">{zipError ? 'The ZIP couldn’t be prepared. You can save each photo individually.' : 'Preparing your photos…'}</p>}
           {count < poses.length && <button className="scan-button quiet extra-angles" onClick={() => start('extra')}>
             {count === 3 ? 'Add chin angles' : 'Add the final angle'}<ChevronRight size={17} aria-hidden="true" />
           </button>}
         </div>
       </>}
       {reviewing && <div className="scan-controls scan-review-footer">
+        {readyScan ? <>
+          <PrivateScan upload={readyScan.blob} />
+          <a className="scan-button secondary" href={readyScan.url} download={scanArchiveName}>
+            <Download size={19} aria-hidden="true" /> Download full scan
+          </a>
+        </> : <p className="archive-status" role="status">{scanFileError ? 'The full scan couldn’t be prepared.' :
+          sheetError ? 'Generate the character sheet to save the full scan.' : 'Preparing your full scan…'}</p>}
+        {scanFileError && <button className="scan-button secondary" onClick={() => retryScanFile(attempt => attempt + 1)}>Prepare scan again</button>}
         <button className="scan-button quiet discard" onClick={reset}>Discard and start over</button>
       </div>}
     </main>

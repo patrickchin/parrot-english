@@ -234,8 +234,6 @@ h1:focus { outline: none; }
 .storage-dialog .storage-message { margin-top: 12px; }
 .storage-dialog [role="alert"] { color: #922747; }
 
-.saved-scan-controls { display: grid; grid-template-columns: .85fr 1.15fr; gap: 8px; }
-.saved-scan-controls .scan-button { padding-inline: 6px; font-size: 13px; }
 .scan-review-switch {
   display: flex; gap: 4px; width: min(100%, 385px); margin: 16px auto 0; padding: 4px;
   border: 1px solid var(--line); border-radius: 14px; background: #eeeafa;

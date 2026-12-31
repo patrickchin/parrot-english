@@ -11,15 +11,16 @@ const scanHeaders = {
 export const accountBodyLimit = 128 * 1024;
 export const faceReferencePath = '/api/me/face-reference';
 export const faceReferenceDownload = faceReferencePath + '/download';
-export const faceReferenceLimit = 8 * 1024 * 1024;
-export const faceReferenceFilename = 'face-references.zip';
-const photoStorage = { path: faceReferencePath, filename: faceReferenceFilename, type: 'application/zip', prefix: 'face-references' };
+export const faceReferenceLimit = 16 * 1024 * 1024;
+export const faceReferenceFilename = 'face-scan.zip';
+const scanStorage = { path: faceReferencePath, filename: faceReferenceFilename, type: 'application/zip', prefix: 'face-references' };
 const sheetStorage = { path: faceReferencePath + '/sheet', filename: 'character-sheet.png', type: 'image/png', prefix: 'character-sheets' };
 export function referenceStorage(path) {
-  return [photoStorage, sheetStorage].find(storage => path === storage.path || path === storage.path + '/download');
+  return [scanStorage, sheetStorage].find(storage => path === storage.path || path === storage.path + '/download');
 }
-export const accountRequestLimit = (path, method) =>
-  method === 'PUT' && referenceStorage(path)?.path === path ? faceReferenceLimit : accountBodyLimit;
+export function accountRequestLimit(path, method) {
+  return method === 'PUT' && path === faceReferencePath ? faceReferenceLimit : accountBodyLimit;
+}
 const privateJson = (value, status) => Response.json(value, { status, headers: {
   'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
 } });

@@ -14,7 +14,7 @@ Desktop users can scan a QR code or copy the public scan address before starting
 
 The independent page uses the existing ESA and Cloudflare website builds. The website serves the MediaPipe JavaScript and provides a same-origin read-only route for its pinned WASM and landmark model. Detection runs on the device in a browser worker where supported, with a main-thread fallback. Capture and local downloads are account-free. Photos remain in browser memory until the creator downloads them or chooses to upload.
 
-Alibaba ESA runs the live page and forwards same-origin storage requests to the Cloudflare accounts Worker. The private `parrotbook-face-references` R2 bucket holds one angle ZIP and one character sheet PNG per account, each up to 8 MiB. D1 holds account data. The start screen lets creators retrieve or delete either saved file. A fresh upload asks before replacing a saved file. The character sheet’s individual shots remain in the browser.
+Alibaba ESA runs the live page and forwards same-origin storage requests to the Cloudflare accounts Worker. The private `parrotbook-face-references` R2 bucket holds one complete ZIP per account, up to 16 MiB. It contains the labeled PNG and every captured angle JPEG. D1 holds account data. The start screen lets creators retrieve or delete the saved scan and any earlier standalone sheet. A fresh upload asks before replacing the saved scan. The character sheet’s individual shots are available from the browser.
 
 ## Verification
 
