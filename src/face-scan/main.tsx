@@ -1,19 +1,20 @@
 import { createRoot } from 'react-dom/client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Camera, Check, ChevronRight, Copy, Download, Grid3X3, LockKeyhole, QrCode, RotateCcw, ScanFace, X } from 'lucide-react';
 import { encode } from 'uqr';
-import { scan, type CaptureFeedback } from './capture';
+import { captureAngles, captureExpression, withTrackedCamera, type CaptureFeedback } from './capture';
+import { expressions, type ExpressionTake } from './expression-sheet';
 import { poses, type Pose, type PoseId } from './pose';
 import { archive, referenceName, type References } from './references';
 import { PrivatePhotos } from './PrivatePhotos';
-import { ExpressionScan } from './ExpressionScan';
+import { ExpressionReview } from './ExpressionReview';
 import './scan.css';
 
 type Phase = 'intro' | 'camera' | 'loading' | 'live' | 'paused' | 'review';
 const directions = { front: ScanFace, left: ArrowLeft, right: ArrowRight, up: ArrowUp, down: ArrowDown };
 const initialFeedback = { cue: 'Center your face in the oval', progress: 0 };
 
-type CapturePlan = 'core' | 'extra' | PoseId;
+type CapturePlan = 'core' | 'extra' | PoseId | { expression: number };
 const coreAngles = poses.slice(0, 3);
 const extraAngles = poses.slice(3);
 const phoneUrl = 'https://parrotbook.com/face-scan';
@@ -27,20 +28,20 @@ function anglesFor(plan: CapturePlan): readonly Pose[] {
   return poses.filter(angle => angle.id === plan);
 }
 
-function Aperture({ angles, references, active, feedback }: {
-  angles: readonly Pose[];
-  references: References;
-  active?: PoseId;
+function Aperture({ items, completed = [], active, feedback }: {
+  items: readonly { id: string }[];
+  completed?: readonly string[];
+  active?: string;
   feedback: CaptureFeedback;
 }) {
-  const sector = 100 / angles.length;
-  const span = sector - (angles.length === 1 ? 2 : 3);
+  const sector = 100 / items.length;
+  const span = sector - (items.length === 1 ? 2 : 3);
   return <svg className="aperture" viewBox="0 0 220 270" aria-hidden="true">
-    {angles.map((angle, index) => {
-      const current = angle.id === active;
-      const complete = !!references[angle.id] && (!current || feedback.captured);
+    {items.map((item, index) => {
+      const current = item.id === active;
+      const complete = current ? !!feedback.captured : completed.includes(item.id);
       const offset = -index * sector - 1;
-      return <g key={angle.id} data-state={complete ? 'complete' : current ? 'current' : 'waiting'}>
+      return <g key={item.id} data-state={complete ? 'complete' : current ? 'current' : 'waiting'}>
         <path className="aperture-track" d={aperturePath} pathLength="100"
           strokeDasharray={`${span} 100`} strokeDashoffset={offset} />
         {(complete || current && feedback.progress > 0) &&
@@ -104,7 +105,7 @@ function PhotoStrip({ references, active, select }: {
   </ol>;
 }
 
-function FaceScan({ openExpressions }: { openExpressions: () => void }) {
+function FaceScan() {
   const [phase, setPhase] = useState<Phase>('intro');
   const [pose, setPose] = useState<Pose>(poses[0]);
   const [feedback, setFeedback] = useState<CaptureFeedback>(initialFeedback);
@@ -113,18 +114,29 @@ function FaceScan({ openExpressions }: { openExpressions: () => void }) {
   const [message, setMessage] = useState('');
   const [zip, setZip] = useState<{ url: string; blob: Blob }>();
   const [zipError, setZipError] = useState(false);
+  const [takes, setTakes] = useState<(ExpressionTake | undefined)[]>([]);
+  const [captureIndex, setCaptureIndex] = useState<number>();
+  const [reviewIndex, setReviewIndex] = useState(0);
+  const [reviewView, setReviewView] = useState<'angles' | 'sheet'>('sheet');
   const video = useRef<HTMLVideoElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const controller = useRef<AbortController | null>(null);
   const images = useRef<References>({});
+  const savedTakes = useRef<(ExpressionTake | undefined)[]>([]);
   const plan = useRef<CapturePlan>('core');
   const active = phase === 'camera' || phase === 'loading' || phase === 'live';
   const reviewing = phase === 'review';
   const count = Object.keys(references).length;
   const stageAngles = anglesFor(plan.current);
   const addingOrRetaking = plan.current !== 'core';
-  const retaking = plan.current !== 'core' && plan.current !== 'extra';
-  const stageCount = retaking ? Number(!!feedback.captured) : stageAngles.filter(angle => !!references[angle.id]).length;
+  const retakingAngle = typeof plan.current === 'string' && plan.current !== 'core' && plan.current !== 'extra';
+  const retakingExpression = typeof plan.current === 'object';
+  const sheetTakes = useMemo(() => takes.filter((take): take is ExpressionTake => !!take), [takes]);
+  const expression = captureIndex === undefined ? undefined : expressions[captureIndex];
+  const progressCount = plan.current === 'core' ? coreAngles.filter(angle => !!references[angle.id]).length + sheetTakes.length :
+    plan.current === 'extra' ? stageAngles.filter(angle => !!references[angle.id]).length : 0;
+  const progressTotal = plan.current === 'core' ? coreAngles.length + expressions.length : stageAngles.length;
+  const hasProgress = count > 0 || sheetTakes.length > 0;
   const selectedReference = references[selected];
   const selectedPose = poses.find(angle => angle.id === selected);
   const step = stageAngles.indexOf(pose) + 1;
@@ -133,6 +145,7 @@ function FaceScan({ openExpressions }: { openExpressions: () => void }) {
   function clearPhotos() {
     Object.values(images.current).forEach(image => URL.revokeObjectURL(image.url));
     images.current = {};
+    savedTakes.current = [];
   }
 
   function pause(reason = 'Your progress is ready to resume.') {
@@ -153,6 +166,8 @@ function FaceScan({ openExpressions }: { openExpressions: () => void }) {
       controller.current = null;
       clearPhotos();
       setReferences({});
+      setTakes([]);
+      setCaptureIndex(undefined);
       setPhase('intro');
     }
     document.addEventListener('visibilitychange', hidden);
@@ -196,34 +211,53 @@ function FaceScan({ openExpressions }: { openExpressions: () => void }) {
   function start(nextPlan: CapturePlan = 'core') {
     if (controller.current || !video.current) return;
     plan.current = nextPlan;
-    const replace = nextPlan !== 'core' && nextPlan !== 'extra' ? nextPlan : undefined;
+    const replace = typeof nextPlan === 'string' && nextPlan !== 'core' && nextPlan !== 'extra' ? nextPlan : undefined;
     const queue = anglesFor(nextPlan).filter(angle => replace || !images.current[angle.id]);
-    if (!queue.length) {
+    const expressionQueue = typeof nextPlan === 'object' ? [nextPlan.expression] : nextPlan === 'core' ?
+      expressions.flatMap((_, index) => savedTakes.current[index] ? [] : [index]) : [];
+    if (!queue.length && !expressionQueue.length) {
       setPhase('review');
       return;
     }
     const session = new AbortController();
     controller.current = session;
-    setPose(queue[0]);
+    if (queue[0]) setPose(queue[0]);
+    setCaptureIndex(queue.length ? undefined : expressionQueue[0]);
     setMessage('');
     setFeedback(initialFeedback);
 
-    void scan({
-      video: video.current, queue, startingPitch: images.current.front?.pitch ?? 0, signal: session.signal,
+    const onFeedback = (next: CaptureFeedback) => setFeedback(current => current.cue === next.cue && current.progress === next.progress &&
+      current.captured === next.captured ? current : next);
+    void withTrackedCamera({
+      video: video.current, signal: session.signal,
       onPhase: setPhase,
-      onPose: setPose,
-      onFeedback: next => setFeedback(current => current.cue === next.cue && current.progress === next.progress &&
-        current.captured === next.captured ? current : next),
-      onShot(angle, shot) {
-        const current = images.current[angle.id];
-        if (current) URL.revokeObjectURL(current.url);
-        images.current = { ...images.current, [angle.id]: { ...shot, url: URL.createObjectURL(shot.blob) } };
-        setReferences(images.current);
-      },
       onInterrupted: () => pause('The camera disconnected. Reconnect it or resume on this device.'),
+    }, async next => {
+      await captureAngles(next, session.signal, {
+        queue, startingPitch: images.current.front?.pitch ?? 0, onPose: setPose, onFeedback,
+        onShot(angle, shot) {
+          const current = images.current[angle.id];
+          if (current) URL.revokeObjectURL(current.url);
+          images.current = { ...images.current, [angle.id]: { ...shot, url: URL.createObjectURL(shot.blob) } };
+          setReferences(images.current);
+        },
+      });
+      for (const index of expressionQueue) {
+        setCaptureIndex(index);
+        await captureExpression(next, session.signal, expressions[index], {
+          onFeedback,
+          onBurst(frames) {
+            const updated = [...savedTakes.current];
+            updated[index] = { frames, selected: Math.floor(frames.length / 2) };
+            savedTakes.current = updated;
+            setTakes(updated);
+          },
+        });
+      }
     }).then(() => {
       if (session.signal.aborted) return;
-      select(replace ?? (nextPlan === 'extra' ? queue[0].id : 'front'));
+      if (queue.length) select(replace ?? (nextPlan === 'extra' ? queue[0].id : 'front'));
+      setReviewView(expressionQueue.length ? 'sheet' : 'angles');
       setPhase('review');
     }).catch(error => {
       if (session.signal.aborted) return;
@@ -237,6 +271,9 @@ function FaceScan({ openExpressions }: { openExpressions: () => void }) {
   function reset() {
     clearPhotos();
     setReferences({});
+    setTakes([]);
+    setCaptureIndex(undefined);
+    setReviewIndex(0);
     setMessage('');
     setFeedback(initialFeedback);
     setPose(poses[0]);
@@ -248,11 +285,13 @@ function FaceScan({ openExpressions }: { openExpressions: () => void }) {
   const heading = phase === 'intro' ? 'Face scan' :
     phase === 'camera' ? 'Allow camera access' :
     phase === 'loading' ? 'Getting your camera ready' :
-    phase === 'review' ? 'Your reference photos' :
-    phase === 'paused' ? 'Scan paused' : pose.title;
+    phase === 'review' ? 'Your face scan' :
+    phase === 'paused' ? 'Scan paused' : expression?.label ?? pose.title;
   const cue = phase === 'camera' ? 'Choose Allow when asked.' :
     phase === 'loading' ? 'Preparing face tracking' :
-    feedback.cue === 'Turn slowly' || feedback.cue === 'Tilt slowly' ? pose.hint : feedback.cue;
+    !expression && (feedback.cue === 'Turn slowly' || feedback.cue === 'Tilt slowly') ? pose.hint : feedback.cue;
+  const progressItems = expression ? (retakingExpression ? [expression] : expressions) : stageAngles;
+  const completedItems = expression ? expressions.filter((_, index) => takes[index]).map(item => item.id) : Object.keys(references);
 
   return <div className="scan-page" data-mode={active ? 'capture' : phase}>
     <header className="scan-header">
@@ -266,25 +305,25 @@ function FaceScan({ openExpressions }: { openExpressions: () => void }) {
     <main className="scan-layout">
       {phase === 'intro' && <div className="intro-optics" aria-hidden="true">
         <div className="intro-lens">
-          <Aperture angles={coreAngles} references={{}} feedback={initialFeedback} />
+          <Aperture items={coreAngles} feedback={initialFeedback} />
           <ScanFace size={92} strokeWidth={1} />
         </div>
       </div>}
       {reviewing && <span className="review-check" aria-hidden="true"><Check size={22} strokeWidth={2.4} /></span>}
       <section className="scan-copy">
-        {active && <p className="scan-step">{phase === 'live' ? `Angle ${step} of ${stageAngles.length}` : 'Camera setup'}</p>}
-        <h1 ref={title} tabIndex={-1}>{phase === 'live' ? <span className="pose-heading" key={pose.id}>{heading}</span> : heading}</h1>
-        {phase === 'intro' && <p>Take three guided photos for your AI video or character reference.</p>}
-        {reviewing && <p>{count} photos ready to review and save.</p>}
+        {active && <p className="scan-step">{phase === 'live' ? (expression && captureIndex !== undefined ?
+          `Expression ${captureIndex + 1} of ${expressions.length}` : `Angle ${step} of ${stageAngles.length}`) : 'Camera setup'}</p>}
+        <h1 ref={title} tabIndex={-1}>{phase === 'live' ? <span className="pose-heading" key={expression?.id ?? pose.id}>{heading}</span> : heading}</h1>
+        {phase === 'intro' && <p>Capture three angles and nine expressions for your character reference.</p>}
         {phase === 'paused' && <p role="status">{message}</p>}
       </section>
 
       <div className="capture-preview" hidden={!active} data-preview={phase}>
         <div className="capture-lens">
           <video ref={video} autoPlay muted playsInline disablePictureInPicture aria-hidden="true" />
-          <Aperture angles={stageAngles} references={retaking && !feedback.captured ? {} : references}
-            active={phase === 'live' ? pose.id : undefined} feedback={feedback} />
-          {phase === 'live' && pose.id !== 'front' && !feedback.captured && feedback.progress === 0 &&
+          <Aperture items={progressItems} completed={retakingAngle || retakingExpression ? [] : completedItems}
+            active={phase === 'live' ? expression?.id ?? pose.id : undefined} feedback={feedback} />
+          {phase === 'live' && !expression && pose.id !== 'front' && !feedback.captured && feedback.progress === 0 &&
             <span className="aim-point" data-direction={pose.id} aria-hidden="true"><Direction size={24} strokeWidth={2.1} /></span>}
           {phase === 'loading' && <span className="capture-spinner" aria-hidden="true" />}
           {phase === 'live' && feedback.captured &&
@@ -301,21 +340,36 @@ function FaceScan({ openExpressions }: { openExpressions: () => void }) {
       {phase === 'intro' && <div className="scan-controls intro-actions">
         <p className="setup-tip">Hold your camera at eye level in good light.</p>
         <button className="scan-button primary" onClick={() => start()}><Camera size={19} aria-hidden="true" /> Start scan</button>
-        <button className="scan-button secondary" onClick={openExpressions}><Grid3X3 size={18} aria-hidden="true" /> Character sheet</button>
         <PhoneHandoff />
-        <PrivatePhotos />
+        <div className="saved-scan-controls"><PrivatePhotos /><PrivatePhotos sheet /></div>
         <p className="fine-print">Use your own face. Your photos stay in this tab until you save them.</p>
       </div>}
 
       {phase === 'paused' && <div className="scan-controls">
-        <p className="paused-count"><Camera size={17} aria-hidden="true" /> Camera paused{count > 0 && ` · ${stageCount} of ${stageAngles.length} captured`}</p>
-        <button className="scan-button primary" onClick={() => start(plan.current)}><Camera size={19} aria-hidden="true" /> {count ? 'Resume scan' : 'Try again'}</button>
+        <p className="paused-count"><Camera size={17} aria-hidden="true" /> Camera paused{progressCount > 0 && ` · ${progressCount} of ${progressTotal} captured`}</p>
+        <button className="scan-button primary" onClick={() => start(plan.current)}><Camera size={19} aria-hidden="true" /> {hasProgress ? 'Resume scan' : 'Try again'}</button>
         <button className="scan-button quiet" onClick={addingOrRetaking ? () => setPhase('review') : reset}>
-          {addingOrRetaking ? 'Back to photos' : count ? 'Discard and start over' : 'Back to start'}
+          {addingOrRetaking ? 'Back to review' : hasProgress ? 'Discard and start over' : 'Back to start'}
         </button>
       </div>}
 
-      {reviewing && selectedReference && <>
+      {reviewing && <div className="scan-review-switch" role="group" aria-label="Scan results">
+        <button aria-pressed={reviewView === 'sheet'} onClick={() => setReviewView('sheet')}><Grid3X3 size={17} aria-hidden="true" /> Character sheet</button>
+        <button aria-pressed={reviewView === 'angles'} onClick={() => setReviewView('angles')}><ScanFace size={17} aria-hidden="true" /> Angle photos</button>
+      </div>}
+      {reviewing && reviewView === 'sheet' && sheetTakes.length === expressions.length && <ExpressionReview
+        takes={sheetTakes} index={reviewIndex} select={setReviewIndex}
+        choose={choice => {
+          const take = savedTakes.current[reviewIndex];
+          if (!take || take.selected === choice) return;
+          const updated = [...savedTakes.current];
+          updated[reviewIndex] = { ...take, selected: choice };
+          savedTakes.current = updated;
+          setTakes(updated);
+        }}
+        retake={() => start({ expression: reviewIndex })}
+      />}
+      {reviewing && reviewView === 'angles' && selectedReference && <>
         <figure className="review-image">
           <img src={selectedReference.url} alt={`${selectedPose?.label} face reference`} />
           <figcaption>{selectedPose?.label}</figcaption>
@@ -333,17 +387,13 @@ function FaceScan({ openExpressions }: { openExpressions: () => void }) {
           {count < poses.length && <button className="scan-button quiet extra-angles" onClick={() => start('extra')}>
             {count === 3 ? 'Add chin angles' : 'Add the final angle'}<ChevronRight size={17} aria-hidden="true" />
           </button>}
-          <button className="scan-button quiet discard" onClick={reset}>Discard and start over</button>
         </div>
       </>}
+      {reviewing && <div className="scan-controls scan-review-footer">
+        <button className="scan-button quiet discard" onClick={reset}>Discard and start over</button>
+      </div>}
     </main>
   </div>;
 }
 
-function ScanApp() {
-  const [expressionsOpen, setExpressionsOpen] = useState(false);
-  return expressionsOpen ? <ExpressionScan back={() => setExpressionsOpen(false)} /> :
-    <FaceScan openExpressions={() => setExpressionsOpen(true)} />;
-}
-
-createRoot(document.getElementById('face-scan')!).render(<ScanApp />);
+createRoot(document.getElementById('face-scan')!).render(<FaceScan />);

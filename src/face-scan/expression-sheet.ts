@@ -14,6 +14,7 @@ export const expressions = [
 
 export type Expression = typeof expressions[number];
 export type ExpressionShot = { blob: Blob; eyes: NonNullable<Face['eyes']> };
+export type ExpressionTake = { frames: ExpressionShot[]; selected: number };
 export const expressionPhotoName = (expression: Expression) => `${expression.id}.jpg`;
 export const characterSheetName = 'character-sheet.png';
 
