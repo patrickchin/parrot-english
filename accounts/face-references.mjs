@@ -3,6 +3,7 @@ import { boundedBody, faceReferenceLimit } from '../server/worker.mjs';
 
 const core = ['01-front.jpg', '02-left.jpg', '03-right.jpg'];
 const filenames = new Set([...core, '04-up.jpg', '05-down.jpg']);
+const sheetName = 'character-sheet.png';
 const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
 const error = (code, status) => Response.json({ error: code }, { status, headers });
 
@@ -13,15 +14,15 @@ async function photoCount(bytes) {
     let size = 0;
     for await (const entry of reader.getEntriesGenerator()) {
       size += entry.uncompressedSize;
-      if (!filenames.has(entry.filename) || names.has(entry.filename) || entry.directory || entry.symlink ||
+      const isSheet = entry.filename === sheetName;
+      if ((!isSheet && !filenames.has(entry.filename)) || names.has(entry.filename) || entry.directory || entry.symlink ||
           entry.encrypted || entry.compressionMethod !== 0 || size > bytes.length ||
           entry.uncompressedSize !== entry.compressedSize || entry.uncompressedSize < 5) return 0;
-      const photo = await entry.getData(new Uint8ArrayWriter(), { checkSignature: true });
-      if (photo[0] !== 0xff || photo[1] !== 0xd8 || photo[2] !== 0xff ||
-          photo.at(-2) !== 0xff || photo.at(-1) !== 0xd9) return 0;
+      const image = await entry.getData(new Uint8ArrayWriter(), { checkSignature: true });
+      if (isSheet ? !validSheet(image) : !validPhoto(image)) return 0;
       names.add(entry.filename);
     }
-    return core.every(name => names.has(name)) ? names.size : 0;
+    return names.has(sheetName) && core.every(name => names.has(name)) ? names.size - 1 : 0;
   } catch {
     return 0;
   } finally {
@@ -31,6 +32,7 @@ async function photoCount(bytes) {
 
 const metadata = object => object?.size ? {
   count: Number(object.customMetadata.count), uploadedAt: object.uploaded.toISOString(), revision: object.httpEtag,
+  includesSheet: object.customMetadata.includesSheet === 'true',
 } : null;
 const state = (accountId, object) => Response.json({ accountId, saved: metadata(object) }, { headers });
 
@@ -42,6 +44,9 @@ function validSheet(bytes) {
       buffer.getUint32(bytes.length - 8) !== 0x49454e44) return false;
   return [buffer.getUint32(16), buffer.getUint32(20)].every(size => size > 0 && size <= 2048);
 }
+
+const validPhoto = bytes => bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff &&
+  bytes.at(-2) === 0xff && bytes.at(-1) === 0xd9;
 
 export async function handleFaceReferences(request, bucket, accountId, storage, download) {
   const key = `${storage.prefix}/${accountId}.${storage.filename.split('.').at(-1)}`;
@@ -65,19 +70,14 @@ export async function handleFaceReferences(request, bucket, accountId, storage, 
     if (request.headers.get('Content-Type') !== storage.type) return error('invalid_file', 415);
     const { body, tooLarge } = await boundedBody(request, faceReferenceLimit);
     if (tooLarge) return error('request_too_large', 413);
-    if (storage.type === 'image/png') {
-      if (!validSheet(body)) return error('invalid_file', 400);
-      count = 1;
-    } else {
-      count = body?.length ? await photoCount(body) : 0;
-      if (!count) return error('invalid_archive', 400);
-    }
+    count = body?.length ? await photoCount(body) : 0;
+    if (!count) return error('invalid_archive', 400);
     bytes = body;
   }
   // An empty object deletes the photo bytes with the same revision check as an upload.
   const result = await bucket.put(key, bytes, {
     onlyIf: current ? { etagMatches: current.etag } : { etagDoesNotMatch: '*' },
-    customMetadata: { count: String(count) },
+    customMetadata: { count: String(count), includesSheet: String(count > 0) },
   });
   return result ? state(accountId, result) : error('photos_changed', 409);
 }

@@ -128,8 +128,7 @@ test('one face scan automatically captures angles and expressions, then reviews 
   expect(await cameraRequests()).toBe(angleSession);
   await expect.poll(recording).toBe(false);
   expect(requests).toEqual([]);
-  await verifyExpressionReview(page, browserName);
-  requests.length = 0;
+  await verifyExpressionReview(page);
 
   await page.getByRole('button', { name: 'Angle photos', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Download all 3 photos' })).toBeVisible();
@@ -170,24 +169,48 @@ test('one face scan automatically captures angles and expressions, then reviews 
   await zip.close();
   expect(requests).toEqual([]);
 
+  await page.getByRole('button', { name: 'Character sheet', exact: true }).click();
+  const sheetDownload = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Download sheet', exact: true }).click();
+  const sheet = await readFile((await (await sheetDownload).path())!);
+  const completeDownload = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Download full scan' }).click();
+  const complete = await completeDownload;
+  expect(complete.suggestedFilename()).toBe('face-scan.zip');
+  const bundle = await readFile((await complete.path())!);
+  const bundleZip = new ZipReader(new BlobReader(new Blob([bundle])));
+  const bundled = await bundleZip.getEntries();
+  expect(bundled.map(entry => entry.filename)).toEqual([...entries.map(entry => entry.filename), 'character-sheet.png']);
+  const bundledSheet = bundled.at(-1)!;
+  if (bundledSheet.directory) throw new Error('Expected the character sheet PNG');
+  expect(Buffer.from(await (await bundledSheet.getData(new BlobWriter())).arrayBuffer())).toEqual(sheet);
+  await bundleZip.close();
+
   const accountId = 'usr_demo';
-  const saved = { count: 5, revision: '"uploaded"', uploadedAt: '2026-12-31T12:00:00Z' };
+  const saved = { count: 5, includesSheet: true, revision: '"uploaded"', uploadedAt: '2026-12-31T12:00:00Z' };
   let signedIn = false;
   let stored = false;
   let uploadAttempts = 0;
   await page.route('**/api/me/face-reference**', async route => {
     const request = route.request();
     if (!signedIn) return route.fulfill({ status: 401, json: { error: 'request_rejected' } });
+    if (request.url().endsWith('/sheet')) return route.fulfill({ json: { accountId, saved: {
+      count: 1, includesSheet: false, revision: '"earlier"', uploadedAt: saved.uploadedAt,
+    } } });
+    if (request.url().endsWith('/sheet/download')) {
+      expect(request.headers()['x-parrotbook-account']).toBe(accountId);
+      return route.fulfill({ contentType: 'image/png', body: sheet });
+    }
     if (request.url().endsWith('/download')) {
       expect(request.headers()['x-parrotbook-account']).toBe(accountId);
-      return route.fulfill({ contentType: 'application/zip', body: original });
+      return route.fulfill({ contentType: 'application/zip', body: bundle });
     }
     if (request.method() === 'PUT') {
       expect(request.headers()['x-parrotbook-account']).toBe(accountId);
       expect(request.headers()['if-match']).toBe('"empty"');
       expect(request.headers()['content-type']).toBe('application/zip');
       // WebKit's request interception does not expose Blob-backed bodies.
-      if (browserName !== 'webkit') expect(request.postDataBuffer()).toEqual(original);
+      if (browserName !== 'webkit') expect(request.postDataBuffer()).toEqual(bundle);
       if (++uploadAttempts === 1) return route.fulfill({ status: 503, json: { error: 'unavailable' } });
       stored = true;
     }
@@ -197,8 +220,8 @@ test('one face scan automatically captures angles and expressions, then reviews 
     }
     return route.fulfill({ json: { accountId, saved: stored ? saved : null } });
   });
-  await page.getByRole('button', { name: 'Upload photos' }).click();
-  const storage = page.getByRole('dialog', { name: 'Private photos' });
+  await page.getByRole('button', { name: 'Save scan privately' }).click();
+  const storage = page.getByRole('dialog', { name: 'Private face scan' });
   const login = storage.getByRole('link', { name: /Sign in to Parrotbook/ });
   await expect(login).toHaveAttribute('href', '/en/account');
   await expect(login).toHaveAttribute('target', '_blank');
@@ -209,22 +232,25 @@ test('one face scan automatically captures angles and expressions, then reviews 
   await save.click();
   await expect(storage.getByRole('alert')).toHaveText('Upload didn’t finish. Try again.');
   await save.click();
-  await expect(storage.getByRole('status')).toHaveText('Photos uploaded');
-  await storage.getByRole('button', { name: 'Close saved photos' }).click();
-  await expect(page.getByRole('button', { name: 'Photos uploaded' })).toBeFocused();
+  await expect(storage.getByRole('status')).toHaveText('Face scan saved');
+  await storage.getByRole('button', { name: 'Close saved scan' }).click();
+  await expect(page.getByRole('button', { name: 'Face scan saved' })).toBeFocused();
   await page.getByRole('button', { name: 'Discard and start over' }).click();
   await expect(page.getByRole('heading', { name: 'Face scan' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start scan' })).toBeVisible();
-  await page.getByRole('button', { name: 'Saved photos', exact: true }).click();
+  await page.getByRole('button', { name: 'Saved scan', exact: true }).click();
   const privateDownload = page.waitForEvent('download');
-  await storage.getByRole('button', { name: 'Download saved photos' }).click();
-  expect(await readFile((await (await privateDownload).path())!)).toEqual(original);
-  const deletePhotos = storage.getByRole('button', { name: 'Delete saved photos' });
+  await storage.getByRole('button', { name: 'Download saved scan' }).click();
+  expect(await readFile((await (await privateDownload).path())!)).toEqual(bundle);
+  const deletePhotos = storage.getByRole('button', { name: 'Delete saved scan' });
   await deletePhotos.click();
-  await expect(storage.getByText('Delete the photos saved to your Parrotbook account?')).toBeVisible();
+  await expect(storage.getByText('Delete the scan saved to your Parrotbook account?')).toBeVisible();
   expect(stored).toBe(true);
   await deletePhotos.click();
-  await expect(storage.getByRole('status')).toHaveText('Saved photos deleted');
+  await expect(storage.getByRole('status')).toHaveText('Saved scan deleted');
+  const earlier = page.waitForEvent('download');
+  await storage.getByRole('button', { name: 'Download earlier sheet' }).click();
+  expect((await earlier).suggestedFilename()).toBe('character-sheet.png');
 });
 
 test('face scan phone handoff opens the same unlisted route in a new session', async ({ page }) => {
@@ -240,22 +266,7 @@ test('face scan phone handoff opens the same unlisted route in a new session', a
   await expect(open).toBeFocused();
 });
 
-async function verifyExpressionReview(page: Page, browserName: string) {
-  const path = '/api/me/face-reference/sheet';
-  const accountId = 'usr_sheet';
-  let saved = false;
-  let exported: Buffer;
-  await page.route(`**${path}`, async route => {
-    if (route.request().method() === 'PUT') {
-      expect(route.request().headers()['x-parrotbook-account']).toBe(accountId);
-      expect(route.request().headers()['content-type']).toBe('image/png');
-      if (browserName !== 'webkit') expect(route.request().postDataBuffer()).toEqual(exported);
-      saved = true;
-    }
-    return route.fulfill({ json: {
-      accountId, saved: saved ? { count: 1, uploadedAt: '2026-12-31T12:00:00Z', revision: '"sheet"' } : null,
-    } });
-  });
+async function verifyExpressionReview(page: Page) {
   const picker = page.getByRole('group', { name: 'Review an expression' });
   await expect(picker.getByRole('button')).toHaveCount(9);
   const laughing = picker.getByRole('button', { name: 'Review laughing' });
@@ -276,15 +287,7 @@ async function verifyExpressionReview(page: Page, browserName: string) {
   await page.getByRole('link', { name: 'Download sheet' }).click();
   const download = await png;
   expect(download.suggestedFilename()).toBe('character-sheet.png');
-  exported = await readFile((await download.path())!);
+  const exported = await readFile((await download.path())!);
   expect(exported.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
   expect([exported.readUInt32BE(16), exported.readUInt32BE(20)]).toEqual([1264, 1594]);
-  expect(saved).toBe(false);
-
-  await page.getByRole('button', { name: 'Save sheet privately' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Private character sheet' });
-  await dialog.getByRole('button', { name: 'Save to Parrotbook' }).click();
-  await expect(dialog.getByRole('status')).toHaveText('Character sheet saved');
-  expect(saved).toBe(true);
-  await dialog.getByRole('button', { name: 'Close saved sheet' }).click();
 }

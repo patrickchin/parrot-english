@@ -2,17 +2,17 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Download, LockKeyhole, Upload, X } from 'lucide-react';
 import { accountPath } from '../app/routes';
 import { characterSheetName } from './expression-sheet';
+import { scanArchiveName } from './references';
 
-type Saved = { count: number; uploadedAt: string; revision: string };
+const path = '/api/me/face-reference';
+type Saved = { count: number; uploadedAt: string; revision: string; includesSheet: boolean };
 type Storage = { accountId: string; saved: Saved | null };
+type Item = 'scan' | 'earlierSheet';
 type Action = 'upload' | 'delete' | 'download';
-type State = { kind: 'loading' | 'signed-out' | 'error' } | { kind: 'ready'; storage: Storage };
+type State = { kind: 'loading' | 'signed-out' | 'error' } | { kind: 'ready'; storage: Storage; earlierSheet: Saved | null };
+type Confirmation = { action: 'upload' | 'delete'; item: Item };
 
-export function PrivatePhotos({ upload, sheet = false }: { upload?: Blob; sheet?: boolean }) {
-  const path = '/api/me/face-reference' + (sheet ? '/sheet' : '');
-  const noun = sheet ? 'sheet' : 'photos';
-  const savedLabel = sheet ? 'Saved character sheet' : 'Saved photos';
-  const success = sheet ? 'Character sheet saved' : 'Photos uploaded';
+export function PrivateScan({ upload }: { upload?: Blob }) {
   const titleId = useId();
   const confirmId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -20,7 +20,7 @@ export function PrivatePhotos({ upload, sheet = false }: { upload?: Blob; sheet?
   const pending = useRef<AbortController | null>(null);
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [action, setAction] = useState<Action>();
-  const [confirm, setConfirm] = useState<'upload' | 'delete'>();
+  const [confirm, setConfirm] = useState<Confirmation>();
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [uploaded, setUploaded] = useState<string>();
@@ -37,14 +37,18 @@ export function PrivatePhotos({ upload, sheet = false }: { upload?: Blob; sheet?
     setConfirm(undefined);
     setNotice('');
     setError('');
+    const options = { signal: request.signal, redirect: 'error' } as const;
     try {
-      const response = await fetch(path, { signal: request.signal, redirect: 'error' });
+      const [response, previous] = await Promise.all([
+        fetch(path, options),
+        fetch(path + '/sheet', options).then(async response => response.ok ? await response.json() as Storage : null).catch(() => null),
+      ]);
       if (response.status === 401) return setState({ kind: 'signed-out' });
       if (!response.ok) throw new Error();
       const storage: Storage = await response.json();
       if (!request.signal.aborted) {
-        setState({ kind: 'ready', storage });
-        setUploaded(previous => previous === storage.saved?.revision ? previous : undefined);
+        setState({ kind: 'ready', storage, earlierSheet: previous?.accountId === storage.accountId ? previous.saved : null });
+        setUploaded(current => current === storage.saved?.revision ? current : undefined);
       }
     } catch {
       if (!request.signal.aborted) setState({ kind: 'error' });
@@ -53,7 +57,7 @@ export function PrivatePhotos({ upload, sheet = false }: { upload?: Blob; sheet?
     }
   }
 
-  async function perform(next: Action) {
+  async function perform(next: Action, item: Item = 'scan') {
     if (pending.current || state.kind !== 'ready') return;
     const request = new AbortController();
     pending.current = request;
@@ -61,12 +65,15 @@ export function PrivatePhotos({ upload, sheet = false }: { upload?: Blob; sheet?
     setConfirm(undefined);
     setNotice('');
     setError('');
+    const earlier = item === 'earlierSheet';
     const downloading = next === 'download';
+    const reference = earlier ? state.earlierSheet : state.storage.saved;
+    const endpoint = path + (earlier ? '/sheet' : '') + (downloading ? '/download' : '');
     const headers = new Headers({ 'X-Parrotbook-Account': state.storage.accountId });
-    if (!downloading) headers.set('If-Match', saved?.revision ?? '"empty"');
+    if (!downloading) headers.set('If-Match', reference?.revision ?? '"empty"');
     if (next === 'upload' && upload) headers.set('Content-Type', upload.type);
     try {
-      const response = await fetch(downloading ? path + '/download' : path, {
+      const response = await fetch(endpoint, {
         method: downloading ? 'GET' : next === 'upload' ? 'PUT' : 'DELETE',
         headers, body: next === 'upload' ? upload : undefined, signal: request.signal, redirect: 'error',
       });
@@ -76,11 +83,11 @@ export function PrivatePhotos({ upload, sheet = false }: { upload?: Blob; sheet?
       }
       if (response.status === 409 || response.status === 404) {
         setState({ kind: 'error' });
-        setError(`Your saved ${noun} or account changed. Check again before continuing.`);
+        setError('Your saved files or account changed. Check again before continuing.');
         return;
       }
       if (response.status === 413) {
-        setError(`This ${sheet ? 'sheet' : 'photo set'} is too large to upload. You can still download it from the review screen.`);
+        setError('This scan is too large to save privately. You can download the full scan from the review screen.');
         return;
       }
       if (!response.ok) throw new Error();
@@ -90,7 +97,7 @@ export function PrivatePhotos({ upload, sheet = false }: { upload?: Blob; sheet?
         const href = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = href;
-        link.download = sheet ? characterSheetName : 'face-references.zip';
+        link.download = earlier ? characterSheetName : scanArchiveName;
         document.body.append(link);
         link.click();
         link.remove();
@@ -98,14 +105,14 @@ export function PrivatePhotos({ upload, sheet = false }: { upload?: Blob; sheet?
       } else {
         const storage: Storage = await response.json();
         if (request.signal.aborted) return;
-        setState({ kind: 'ready', storage });
-        setUploaded(next === 'upload' ? storage.saved?.revision : undefined);
-        setNotice(next === 'upload' ? success : `Saved ${noun} deleted`);
+        setState(earlier ? { ...state, earlierSheet: storage.saved } : { ...state, storage });
+        if (!earlier) setUploaded(next === 'upload' ? storage.saved?.revision : undefined);
+        setNotice(next === 'upload' ? 'Face scan saved' : earlier ? 'Earlier sheet deleted' : 'Saved scan deleted');
       }
     } catch {
       if (!request.signal.aborted) {
         setError(next === 'upload' ? 'Upload didn’t finish. Try again.' :
-          next === 'delete' ? `Couldn’t delete your saved ${noun}. Try again.` : `Couldn’t download your saved ${noun}. Try again.`);
+          next === 'delete' ? 'Couldn’t delete the saved file. Try again.' : 'Couldn’t download the saved file. Try again.');
       }
     } finally {
       if (pending.current === request) {
@@ -119,8 +126,8 @@ export function PrivatePhotos({ upload, sheet = false }: { upload?: Blob; sheet?
     <button ref={opener} className={`scan-button ${upload ? 'primary' : 'quiet'}`} onClick={() => {
       dialog.current?.showModal();
       void check();
-    }}>{upload && !uploaded ? <><Upload size={19} aria-hidden="true" /> {sheet ? 'Save sheet privately' : 'Upload photos'}</> :
-      <><LockKeyhole size={16} aria-hidden="true" /> {uploaded ? success : savedLabel}</>}
+    }}>{upload && !uploaded ? <><Upload size={19} aria-hidden="true" /> Save scan privately</> :
+      <><LockKeyhole size={16} aria-hidden="true" /> {uploaded ? 'Face scan saved' : 'Saved scan'}</>}
     </button>
     <dialog ref={dialog} className="scan-dialog storage-dialog" aria-labelledby={titleId} onClose={() => {
       pending.current?.abort();
@@ -128,11 +135,11 @@ export function PrivatePhotos({ upload, sheet = false }: { upload?: Blob; sheet?
       setAction(undefined);
       opener.current?.focus();
     }}>
-      <button className="icon-button dialog-close" aria-label={`Close saved ${noun}`} onClick={() => dialog.current?.close()}><X size={21} aria-hidden="true" /></button>
-      <h2 id={titleId}>{sheet ? 'Private character sheet' : 'Private photos'}</h2>
+      <button className="icon-button dialog-close" aria-label="Close saved scan" onClick={() => dialog.current?.close()}><X size={21} aria-hidden="true" /></button>
+      <h2 id={titleId}>Private face scan</h2>
       {state.kind === 'loading' && <p role="status">Checking your Parrotbook account…</p>}
       {state.kind === 'signed-out' && <>
-        <p>Sign in to save and access {sheet ? 'your sheet' : 'photos'} from your Parrotbook account. Come back to this tab when you’re signed in.</p>
+        <p>Sign in to save your scan to your Parrotbook account. Come back to this tab when you’re signed in.</p>
         <div className="storage-actions">
           <a className="scan-button primary" href={accountPath('en')} target="_blank" rel="noopener noreferrer">Sign in to Parrotbook <span>(new tab)</span></a>
           <button className="scan-button secondary" onClick={() => void check()}>I’m signed in</button>
@@ -143,35 +150,40 @@ export function PrivatePhotos({ upload, sheet = false }: { upload?: Blob; sheet?
         <div className="storage-actions"><button className="scan-button secondary" onClick={() => void check()}>Check again</button></div>
       </>}
       {state.kind === 'ready' && <>
-        <p>{saved
-          ? `${sheet ? 'Sheet' : `${saved.count} photos`} saved on ${new Date(saved.uploadedAt).toLocaleDateString()}.`
-          : upload ? (sheet ? 'Save this PNG to your Parrotbook account.' : 'Save a ZIP of this scan to your Parrotbook account.')
-            : sheet ? 'You haven’t saved a character sheet yet.' : 'You haven’t uploaded any photos yet.'}</p>
+        {upload && !uploaded ? <p>Save your character sheet and all captured angles together in one ZIP.</p> :
+          saved ? <p>{saved.includesSheet ? 'Character sheet and ' : ''}{saved.count} angle photos saved on {new Date(saved.uploadedAt).toLocaleDateString()}.</p> :
+          !state.earlierSheet && <p>You haven’t saved a face scan yet.</p>}
         <div className="storage-actions">
           {confirm ? <>
-            <p id={confirmId}>{confirm === 'upload'
-              ? `Replace your previously saved ${noun} with this ${sheet ? 'sheet' : 'scan'}?`
-              : `Delete the ${noun} saved to your Parrotbook account?`}</p>
-            <button className="scan-button primary" autoFocus aria-describedby={confirmId} onClick={() => void perform(confirm)}>
-              {confirm === 'upload' ? `Replace saved ${noun}` : `Delete saved ${noun}`}
+            <p id={confirmId}>{confirm.action === 'upload' ? 'Replace your previously saved scan with this one?' :
+              confirm.item === 'scan' ? 'Delete the scan saved to your Parrotbook account?' : 'Delete your earlier standalone character sheet?'}</p>
+            <button className="scan-button primary" autoFocus aria-describedby={confirmId}
+              onClick={() => void perform(confirm.action, confirm.item)}>
+              {confirm.action === 'upload' ? 'Replace saved scan' : confirm.item === 'scan' ? 'Delete saved scan' : 'Delete earlier sheet'}
             </button>
             <button className="scan-button secondary" onClick={() => setConfirm(undefined)}>Cancel</button>
           </> : <>
             {upload && !uploaded && <button className="scan-button primary" disabled={!!action} onClick={() => {
-              if (saved) setConfirm('upload');
+              if (saved) setConfirm({ action: 'upload', item: 'scan' });
               else void perform('upload');
-            }}><Upload size={18} aria-hidden="true" /> {saved ? `Replace ${noun}` : 'Save to Parrotbook'}</button>}
+            }}><Upload size={18} aria-hidden="true" /> {saved ? 'Replace scan' : 'Save to Parrotbook'}</button>}
             {saved && <>
               <button className="scan-button secondary" disabled={!!action} onClick={() => void perform('download')}>
-                <Download size={18} aria-hidden="true" /> Download saved {noun}
+                <Download size={18} aria-hidden="true" /> Download saved scan
               </button>
-              <button className="scan-button quiet" disabled={!!action} onClick={() => setConfirm('delete')}>Delete saved {noun}</button>
+              <button className="scan-button quiet" disabled={!!action} onClick={() => setConfirm({ action: 'delete', item: 'scan' })}>Delete saved scan</button>
+            </>}
+            {state.earlierSheet && <>
+              <button className="scan-button secondary" disabled={!!action} onClick={() => void perform('download', 'earlierSheet')}>
+                <Download size={18} aria-hidden="true" /> Download earlier sheet
+              </button>
+              <button className="scan-button quiet" disabled={!!action} onClick={() => setConfirm({ action: 'delete', item: 'earlierSheet' })}>Delete earlier sheet</button>
             </>}
           </>}
         </div>
       </>}
-      {(action || notice) && <p className="storage-message" role="status">{action === 'upload' ? (sheet ? 'Saving sheet…' : 'Uploading photos…') :
-        action === 'delete' ? `Deleting ${noun}…` : action === 'download' ? 'Preparing your download…' : notice}</p>}
+      {(action || notice) && <p className="storage-message" role="status">{action === 'upload' ? 'Saving scan…' :
+        action === 'delete' ? 'Deleting saved file…' : action === 'download' ? 'Preparing your download…' : notice}</p>}
       {error && <p className="storage-message" role="alert">{error}</p>}
     </dialog>
   </>;

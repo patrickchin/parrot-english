@@ -8,17 +8,19 @@ import { createAccountsService } from './service.mjs';
 
 const origin = 'https://parrotbook.test';
 const core = ['01-front.jpg', '02-left.jpg', '03-right.jpg'];
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aW4YAAAAASUVORK5CYII=', 'base64');
 
-async function archive(names) {
+async function archive(names, sheet = png) {
   const zip = new ZipWriter(new Uint8ArrayWriter(), { level: 0, useWebWorkers: false });
   const jpeg = new Uint8Array(48 * 1024);
   jpeg.set([0xff, 0xd8, 0xff]);
   jpeg.set([0xff, 0xd9], jpeg.length - 2);
   for (const name of names) await zip.add(name, new Uint8ArrayReader(jpeg));
+  if (sheet) await zip.add('character-sheet.png', new Uint8ArrayReader(sheet));
   return zip.close();
 }
 
-test('private face photos pass the gateway and are isolated, versioned, and deletable', async t => {
+test('private scans save angles and the sheet atomically and remain isolated, versioned, and deletable', async t => {
   const database = createDatabase();
   t.after(() => database.db.destroy());
   const entries = new Map();
@@ -67,17 +69,27 @@ test('private face photos pass the gateway and are isolated, versioned, and dele
   assert.equal((await put(photos, '"empty"', { 'X-Parrotbook-Account': second['X-Parrotbook-Account'] })).status, 409);
   assert.equal((await put(new Uint8Array(faceReferenceLimit + 1))).status, 413);
   assert.equal((await put(await archive(['01-front.jpg', '02-left.jpg', '../03-right.jpg']))).status, 400);
+  const priorAngles = await archive(core, null);
+  assert.equal((await put(priorAngles)).status, 400);
+  assert.equal((await put(await archive(core, new Uint8Array(64)))).status, 400);
 
-  const storedResponse = await put(photos);
+  const previous = await bucket.put(`face-references/${first['X-Parrotbook-Account']}.zip`, priorAngles, {
+    onlyIf: { etagDoesNotMatch: '*' }, customMetadata: { count: '3' },
+  });
+  assert.deepEqual(await (await call(faceReferenceDownload, { headers: first })).bytes(), priorAngles);
+  const { saved: earlier } = await (await call(faceReferencePath, { headers: first })).json();
+  assert.equal(earlier.includesSheet, false);
+  const storedResponse = await put(photos, previous.httpEtag);
   assert.equal(storedResponse.status, 200);
   const { saved } = await storedResponse.json();
   assert.equal(saved.count, 3);
+  assert.equal(saved.includesSheet, true);
   assert.equal((await put(photos)).status, 409);
   assert.equal((await call(faceReferenceDownload)).status, 401);
   assert.equal((await call(faceReferenceDownload, { headers: second })).status, 404);
   const download = await call(faceReferenceDownload, { headers: first });
   assert.equal(download.headers.get('Cache-Control'), 'private, no-store');
-  assert.equal(download.headers.get('Content-Disposition'), 'attachment; filename="face-references.zip"');
+  assert.equal(download.headers.get('Content-Disposition'), 'attachment; filename="face-scan.zip"');
   assert.deepEqual(await download.bytes(), photos);
 
   const replacement = await put(await archive([...core, '04-up.jpg']), saved.revision);
@@ -94,13 +106,14 @@ test('private face photos pass the gateway and are isolated, versioned, and dele
   assert.equal((await put(photos)).status, 200);
 
   const sheetPath = faceReferencePath + '/sheet';
-  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aW4YAAAAASUVORK5CYII=', 'base64');
-  const uploadSheet = body => call(sheetPath, {
-    method: 'PUT', body,
+  const standaloneSheet = await call(sheetPath, {
+    method: 'PUT', body: png,
     headers: { ...first, Origin: origin, 'If-Match': '"empty"', 'Content-Type': 'image/png' },
   });
-  assert.equal((await uploadSheet(photos)).status, 400);
-  assert.equal((await uploadSheet(png)).status, 200);
+  assert.equal(standaloneSheet.status, 404);
+  await bucket.put(`character-sheets/${first['X-Parrotbook-Account']}.png`, png, {
+    onlyIf: { etagDoesNotMatch: '*' }, customMetadata: { count: '1' },
+  });
   const sheetDownload = await call(sheetPath + '/download', { headers: first });
   assert.equal(sheetDownload.headers.get('Cache-Control'), 'private, no-store');
   assert.equal(sheetDownload.headers.get('Content-Type'), 'image/png');
