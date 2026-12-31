@@ -29,7 +29,7 @@ h1:focus { outline: none; }
 }
 
 .scan-page {
-  min-height: 100svh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   padding: env(safe-area-inset-top) max(20px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
