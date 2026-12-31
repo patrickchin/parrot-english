@@ -4,7 +4,9 @@ The standalone Parrotbook website route at `/face-scan` captures a set of still 
 
 ## Capture
 
-The browser requests the front camera after Start scan. Mirrored live preview, framing guidance, and a steady-hold ring lead through front, left and right three-quarter views, and a slight chin lift and drop. The camera turns off when paused, backgrounded, or finished. The review screen offers individual retakes and JPEG downloads, plus a ZIP containing the five original-orientation camera frames.
+The browser requests the front camera after Start scan. Mirrored live preview, framing guidance, and a steady-hold ring lead through front, left and right three-quarter views, and a slight chin lift and drop. Users can finish after the core three views and add the chin angles from review. The camera turns off when paused, backgrounded, or finished. The review screen offers individual retakes and JPEG downloads, plus a ZIP containing the captured original-orientation camera frames.
+
+The live layout uses a direction target next to the viewfinder, a progress ring, and one framing correction at a time. The review pass looked at the movement target in Google Pixel Face Unlock, Apple’s progress circle, iProov’s short framing prompts, and Persona’s guided left and right capture. [Google Pixel example](https://9to5google.com/2024/10/28/pixel-11-tensor-g6-face-unlock-dark/), [Apple Face ID setup](https://support.apple.com/en-us/108411), [iProov face capture screens](https://assets.applytosupply.digitalmarketplace.service.gov.uk/g-cloud-14/documents/704371/449394530236909-service-definition-document-2024-05-02-1416.pdf#page=7), [Persona selfie flow](https://withpersona.com/blog/what-is-selfie-identity-verification-and-how-does-it-work).
 
 ## Data and deployment
 

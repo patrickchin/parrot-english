@@ -79,6 +79,11 @@ test('face scan keeps capture local, resumes a partial set, and exports retaken 
   await expect(page.getByRole('heading', { name: 'Turn to your right' })).toBeVisible();
   await angle(-32);
   await expect(page.getByRole('heading', { name: 'Lift your chin' })).toBeVisible();
+  await page.getByRole('button', { name: 'Finish with 3 photos' }).click();
+  await expect(page.getByRole('link', { name: 'Download all 3 photos' })).toBeVisible();
+  await expect.poll(recording).toBe(false);
+  await page.getByRole('button', { name: 'Add chin angles' }).click();
+  await expect(page.getByRole('heading', { name: 'Lift your chin' })).toBeVisible();
   await angle(0, -20);
   await expect(page.getByRole('heading', { name: 'Lower your chin' })).toBeVisible();
   await angle(0, 20);

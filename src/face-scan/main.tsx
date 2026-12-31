@@ -10,8 +10,9 @@ type Phase = 'intro' | 'camera' | 'loading' | 'live' | 'paused' | 'review';
 const directions = { front: ScanFace, left: ArrowLeft, right: ArrowRight, up: ArrowUp, down: ArrowDown };
 const initialFeedback = { cue: 'Center your face in the oval', progress: 0 };
 
-function Aperture({ progress, captured }: { progress: number; captured: boolean }) {
+function Aperture({ live, progress, captured }: { live: boolean; progress: number; captured: boolean }) {
   return <svg className={'aperture' + (captured ? ' aperture-captured' : '')} viewBox="0 0 300 350" aria-hidden="true">
+    {live && <path className="aperture-shade" fillRule="evenodd" d="M-200-200h700v750h-700z M150 14a127 161 0 0 1 0 322 127 161 0 0 1 0-322" />}
     <ellipse className="aperture-base" cx="150" cy="175" rx="116" ry="151" />
     <ellipse className="aperture-line" cx="150" cy="175" rx="127" ry="161" pathLength="100" />
     <path className="aperture-progress" d="M150 14a127 161 0 0 1 0 322 127 161 0 0 1 0-322" pathLength="100"
@@ -23,9 +24,9 @@ function Viewfinder({ live, pose, feedback }: { live: boolean; pose: Pose; feedb
   const captured = !!feedback.captured;
   const Direction = directions[pose.id];
   return <div className="scan-optics">
-    <Aperture progress={live ? feedback.progress : 0} captured={live && captured} />
-    {live && !captured && feedback.progress === 0 && pose.id !== 'front' &&
-      <span className="aim-point" data-direction={pose.id} key={pose.id} aria-hidden="true"><Direction size={21} /></span>}
+    <Aperture live={live} progress={live ? feedback.progress : 0} captured={live && captured} />
+    {live && pose.id !== 'front' && <span className="aim-point" data-direction={pose.id}
+      data-visible={!captured && feedback.progress === 0} aria-hidden="true"><Direction size={21} /></span>}
     {live && captured && <span className="capture-confirmation" aria-hidden="true"><Check size={35} strokeWidth={2.25} /></span>}
   </div>;
 }
@@ -33,8 +34,9 @@ function Viewfinder({ live, pose, feedback }: { live: boolean; pose: Pose; feedb
 function PoseStrip({ references, active, review, select }: {
   references: References; active?: PoseId; review?: boolean; select: (id: PoseId) => void;
 }) {
-  return <ol className="poses" aria-label={review ? 'Reference photos' : 'Capture angles'}>
-    {poses.map(pose => {
+  const angles = review ? poses.filter(pose => references[pose.id]) : poses;
+  return <ol className="poses" data-angle-count={angles.length} aria-label={review ? 'Reference photos' : 'Capture angles'}>
+    {angles.map(pose => {
       const shot = references[pose.id];
       const selected = active === pose.id;
       const Icon = shot ? Check : directions[pose.id];
@@ -48,6 +50,15 @@ function PoseStrip({ references, active, review, select }: {
         </span>}
       </li>;
     })}
+  </ol>;
+}
+
+function AngleProgress({ references, active }: { references: References; active: PoseId }) {
+  return <ol className="angle-progress" aria-label="Capture angles">
+    {poses.map(pose => <li key={pose.id} aria-current={pose.id === active ? 'step' : undefined}
+      data-captured={!!references[pose.id]}>
+      <span className="sr-only">{pose.label}{references[pose.id] ? ' captured' : ''}</span>
+    </li>)}
   </ol>;
 }
 
@@ -68,6 +79,7 @@ function FaceScan() {
   const active = phase === 'camera' || phase === 'loading' || phase === 'live';
   const reviewing = phase === 'review';
   const count = Object.keys(references).length;
+  const canFinish = !retake.current && !!(references.front && references.left && references.right) && count < poses.length;
   const selectedReference = references[selected];
   const selectedPose = poses.find(angle => angle.id === selected);
   const step = poses.indexOf(pose) + 1;
@@ -180,6 +192,13 @@ function FaceScan() {
     setPhase('intro');
   }
 
+  function finish() {
+    controller.current?.abort();
+    controller.current = null;
+    select('front');
+    setPhase('review');
+  }
+
   const heading = phase === 'intro' ? 'Face scan' :
     phase === 'camera' ? 'Allow camera access' :
     phase === 'loading' ? 'Getting the camera ready' :
@@ -193,8 +212,8 @@ function FaceScan() {
     </header>
     <main className="scan-layout">
       <section className="scan-copy">
-        <h1 ref={title} tabIndex={-1}>{heading}</h1>
-        {phase === 'intro' && <p>Capture five angles of your face to use as references for AI video or character creation.</p>}
+        <h1 ref={title} tabIndex={-1}>{phase === 'live' ? <span className="pose-heading" key={pose.id}>{heading}</span> : heading}</h1>
+        {phase === 'intro' && <p>Capture your face from three to five angles for AI video or character creation.</p>}
         {phase === 'camera' && <p>Choose Allow when your browser asks to use the front camera.</p>}
         {phase === 'loading' && <p>Loading face tracking. Face a soft light and hold your camera at eye level.</p>}
         {phase === 'live' && <p>{pose.hint}</p>}
@@ -212,7 +231,7 @@ function FaceScan() {
           <Viewfinder live={phase === 'live'} pose={pose} feedback={feedback} />
           {phase === 'live' && <div className="camera-prompt">
             {feedback.captured ? <Check size={19} aria-hidden="true" /> : <Direction size={19} aria-hidden="true" />}
-            <span role="status">{feedback.cue}</span>
+            <span role="status" aria-atomic="true">{feedback.cue}</span>
           </div>}
           {phase === 'loading' && <span className="camera-prompt" role="status"><span className="spinner" aria-hidden="true" />Preparing face tracking</span>}
           {!active && <span className="camera-prompt preview-label"><Camera size={16} aria-hidden="true" /> Camera off</span>}
@@ -222,26 +241,32 @@ function FaceScan() {
       <div className="scan-controls">
         <div className="angle-header">
           <p>{reviewing ? 'Choose an angle' : phase === 'live' ? `Angle ${step} of ${poses.length}` : 'Capture angles'}</p>
-          <span>{count} of {poses.length} captured</span>
+          <span>{reviewing ? `${count} photos` : `${count} of ${poses.length} captured`}</span>
         </div>
-        <PoseStrip references={references} active={reviewing ? selected : active || count ? pose.id : undefined} review={reviewing} select={select} />
+        {active ? <AngleProgress references={references} active={pose.id} /> :
+          <PoseStrip references={references} active={reviewing ? selected : count ? pose.id : undefined} review={reviewing} select={select} />}
         {phase === 'intro' && <>
           <button className="scan-button primary" onClick={() => start()}><Camera size={19} aria-hidden="true" /> Start scan</button>
           <p className="fine-print">Use your own face. Photos stay in this tab until you save them.</p>
         </>}
-        {active && <button className="scan-button quiet" onClick={() => pause()}>{phase === 'live' ? 'Pause scan' : 'Cancel'}</button>}
+        {active && <div className={canFinish ? 'review-actions' : undefined}>
+          <button className="scan-button quiet" onClick={() => pause()}>{phase === 'live' ? 'Pause scan' : 'Cancel'}</button>
+          {canFinish && <button className="scan-button secondary" onClick={finish}>Finish with {count} photos</button>}
+        </div>}
         {phase === 'paused' && <>
           <button className="scan-button primary" onClick={() => start(retake.current)}><Camera size={19} aria-hidden="true" /> {count ? 'Resume scan' : 'Try again'}</button>
+          {canFinish && <button className="scan-button quiet" onClick={finish}>Finish with {count} photos</button>}
           {retake.current ? <button className="scan-button quiet" onClick={() => setPhase('review')}>Back to photos</button> :
             <button className="scan-button quiet" onClick={reset}>{count ? 'Discard and start over' : 'Back to start'}</button>}
         </>}
         {reviewing && selectedReference && <>
-          {zip ? <a className="scan-button primary" href={zip} download="face-references.zip"><Download size={19} aria-hidden="true" /> Download all 5 photos</a>
+          {zip ? <a className="scan-button primary" href={zip} download="face-references.zip"><Download size={19} aria-hidden="true" /> Download all {count} photos</a>
             : <p className="archive-status" role="status">{zipError ? 'The ZIP couldn’t be prepared. You can save each photo individually.' : 'Preparing your download…'}</p>}
           <div className="review-actions">
             <button className="scan-button secondary" onClick={() => start(selected)}><RotateCcw size={15} aria-hidden="true" /> Retake {selectedPose?.label.toLowerCase()}</button>
             <a className="scan-button secondary" href={selectedReference.url} download={referenceName(selected)}><Download size={16} aria-hidden="true" /> Save this photo</a>
           </div>
+          {count < poses.length && <button className="scan-button quiet" onClick={() => start()}>Add {count === 3 ? 'chin angles' : 'the final angle'}</button>}
           <button className="scan-button quiet" onClick={reset}>Discard and start over</button>
           <p className="fine-print">Save your photos before leaving this page.</p>
         </>}

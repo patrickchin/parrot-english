@@ -62,6 +62,8 @@ h1:focus { outline: none; }
   text-wrap: balance;
 }
 .scan-copy p { max-width: 36ch; margin: 0; color: var(--muted); font-size: 16px; line-height: 1.55; }
+.pose-heading { display: inline-block; animation: instruction-in 165ms ease-out both; }
+@keyframes instruction-in { from { opacity: .55; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
 .scan-stage {
   grid-area: stage;
   position: relative;
@@ -90,6 +92,7 @@ h1:focus { outline: none; }
 .aperture, .scan-silhouette { position: absolute; }
 .aperture { width: 100%; height: 100%; overflow: visible; }
 .aperture :is(ellipse, path) { fill: none; }
+.aperture .aperture-shade { fill: #09162a61; }
 .aperture .aperture-base { stroke: #deebff46; stroke-width: 1; stroke-dasharray: 1 6; stroke-linecap: round; }
 .aperture .aperture-line, .aperture .aperture-progress {
   stroke-width: 3; stroke-linecap: round; stroke: #d7e5ff99;
@@ -98,12 +101,16 @@ h1:focus { outline: none; }
 .aperture .aperture-progress { stroke: var(--mint); transition: stroke-dasharray 95ms linear; }
 .aperture-captured .aperture-progress { stroke-width: 5; }
 .scan-silhouette { color: #91abdc9c; width: 29%; height: 37%; top: 27%; left: 35.5%; }
-.scan-stage[data-preview="live"] .scan-optics { filter: drop-shadow(0 0 1px #04102f); }
 .aim-point, .capture-confirmation {
   position: absolute; display: grid; place-items: center; border-radius: 50%;
   transform: translate(-50%, -50%); animation: indicator-in 170ms cubic-bezier(.2,.72,.28,1) both;
 }
-.aim-point { width: 37px; height: 37px; background: #111f39; color: #ecf3ff; border: 1px solid #dae7ffb3; }
+.aim-point {
+  width: 37px; height: 37px; background: #111f39; color: #ecf3ff; border: 1px solid #dae7ffb3;
+  animation: none; opacity: 0; scale: .9;
+  transition: top 220ms ease-out, left 220ms ease-out, opacity 125ms linear, scale 145ms ease-out;
+}
+.aim-point[data-visible="true"] { opacity: 1; scale: 1; }
 .aim-point[data-direction="left"] { left: 13%; top: 51%; }
 .aim-point[data-direction="right"] { left: 87%; top: 51%; }
 .aim-point[data-direction="up"] { left: 50%; top: 8%; }
@@ -131,6 +138,12 @@ h1:focus { outline: none; }
 .angle-header p { font-weight: 750; }
 .angle-header span { color: var(--muted); font-variant-numeric: tabular-nums; }
 .poses { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; margin: 10px 0 17px; padding: 0; list-style: none; }
+.poses[data-angle-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.poses[data-angle-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.angle-progress { display: flex; gap: 6px; margin: 10px 0 14px; padding: 0; list-style: none; }
+.angle-progress li { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
+.angle-progress li[aria-current="step"] { background: #7397ef; }
+.angle-progress li[data-captured="true"] { background: #258563; }
 .pose-tile {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
   width: 100%; min-height: 57px; padding: 5px 2px;
@@ -192,6 +205,6 @@ h1:focus { outline: none; }
   .scan-layout { padding-top: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .aperture .aperture-progress { transition: none; }
-  .spinner, .aim-point, .capture-confirmation { animation: none; }
+  .aperture .aperture-progress, .aim-point { transition: none; }
+  .spinner, .pose-heading, .capture-confirmation { animation: none; }
 }
