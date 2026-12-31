@@ -65,12 +65,12 @@ test('face scan keeps capture local, resumes a partial set, and exports retaken 
   await angle(0, 0, 2);
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByRole('status')).toContainText('Keep just your face in view');
-  await expect(page.getByText('0 of 5 captured')).toBeVisible();
+  await expect(page.getByText('Angle 1 of 3')).toBeVisible();
   await angle(0);
   await expect(page.getByRole('heading', { name: 'Turn to your left' })).toBeVisible();
   await page.getByRole('button', { name: 'Pause scan' }).click();
   await expect.poll(recording).toBe(false);
-  await expect(page.getByText('1 of 5 captured')).toBeVisible();
+  await expect(page.getByText('1 of 3 captured')).toBeVisible();
 
   await angle(-32);
   await page.getByRole('button', { name: 'Resume scan' }).click();
@@ -78,8 +78,6 @@ test('face scan keeps capture local, resumes a partial set, and exports retaken 
   await angle(32);
   await expect(page.getByRole('heading', { name: 'Turn to your right' })).toBeVisible();
   await angle(-32);
-  await expect(page.getByRole('heading', { name: 'Lift your chin' })).toBeVisible();
-  await page.getByRole('button', { name: 'Finish with 3 photos' }).click();
   await expect(page.getByRole('link', { name: 'Download all 3 photos' })).toBeVisible();
   await expect.poll(recording).toBe(false);
   await page.getByRole('button', { name: 'Add chin angles' }).click();
@@ -116,6 +114,20 @@ test('face scan keeps capture local, resumes a partial set, and exports retaken 
   }
   await zip.close();
   await page.getByRole('button', { name: 'Discard and start over' }).click();
-  await expect(page.getByText('0 of 5 captured')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Face scan' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start scan' })).toBeVisible();
   expect(requests).toEqual([]);
+});
+
+test('face scan phone handoff opens the same unlisted route in a new session', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 760 });
+  await page.goto('/face-scan');
+  const open = page.getByRole('button', { name: 'Open on a phone' });
+  await open.click();
+  const dialog = page.getByRole('dialog', { name: 'Open on your phone' });
+  await expect(dialog.getByRole('img', { name: 'QR code for parrotbook.com/face-scan' })).toBeVisible();
+  await expect(dialog.getByRole('textbox', { name: 'Face scan address' })).toHaveValue('https://parrotbook.com/face-scan');
+  await page.keyboard.press('Escape');
+  await expect(dialog).not.toBeVisible();
+  await expect(open).toBeFocused();
 });

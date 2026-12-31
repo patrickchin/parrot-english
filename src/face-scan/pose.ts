@@ -43,7 +43,9 @@ function guidance(reading: Reading, pose: PoseId, ratio: number, calibration: nu
   const height = face.height * verticalCrop;
   if (Math.abs(x) > 0.20 || Math.abs(y) > 0.21) return 'Move back to the center of the oval';
   if (height > 0.77 || width > 0.81) return 'Move a little farther away';
-  if (height < 0.34) return 'Move a little closer';
+  // Chin movement shortens the projected face in the tighter portrait viewfinder.
+  const minimumHeight = pose === 'up' || pose === 'down' ? 0.31 : 0.34;
+  if (height < minimumHeight) return 'Move a little closer';
   if (face.light < 34) return 'Face a window or a soft light';
 
   const tolerance = holding ? 3 : 0;
