@@ -1,5 +1,5 @@
 const publicCatalog = 'https://parrotbook-media-f6e09412.oss-cn-hongkong.aliyuncs.com/content/catalog.json';
-const accountApiPath = /^\/api\/(?:account|me\/(?:profile|progress|saved-scenes)|packs)(?:\/|$)/;
+const accountApiPath = /^\/api\/(?:account|me\/(?:profile|progress|saved-scenes|face-reference)|packs)(?:\/|$)/;
 const shareApiPath = /^\/api\/shares(?:\/shr_[A-Za-z0-9_-]{24}(?:\/publish)?)?$/;
 const scanPage = /^\/face-scan(?:\/index\.html|\/)?$/;
 const scanRuntime = /^\/face-scan\/runtime\/0\.10\.35\/(face_landmarker\.task|vision_wasm_(?:nosimd_)?internal\.wasm)$/;
@@ -9,6 +9,12 @@ const scanHeaders = {
   'Content-Security-Policy': "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; worker-src 'self'; img-src 'self' blob:; media-src blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
 };
 export const accountBodyLimit = 128 * 1024;
+export const faceReferencePath = '/api/me/face-reference';
+export const faceReferenceDownload = faceReferencePath + '/download';
+export const faceReferenceLimit = 8 * 1024 * 1024;
+export const faceReferenceFilename = 'face-references.zip';
+export const accountRequestLimit = (path, method) =>
+  path === faceReferencePath && method === 'PUT' ? faceReferenceLimit : accountBodyLimit;
 const privateJson = (value, status) => Response.json(value, { status, headers: {
   'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
 } });
@@ -89,13 +95,16 @@ async function accountRequest(request, url, env, boundOrigin) {
   if (!['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method)) return privateJson({ error: 'method_not_allowed' }, 405);
   if (request.method !== 'GET' && request.headers.get('Origin') !== url.origin) return privateJson({ error: 'request_rejected' }, 403);
   try {
-    const { body, tooLarge } = await boundedBody(request, accountBodyLimit);
+    const { body, tooLarge } = await boundedBody(request, accountRequestLimit(url.pathname, request.method));
     if (tooLarge) return privateJson({ error: 'request_too_large' }, 413);
     const upstreamHeaders = new Headers();
     if (!binding) upstreamHeaders.set('x-parrotbook-gateway', env.ACCOUNTS_GATEWAY_SECRET);
     if (!boundOrigin || url.origin === boundOrigin) {
       for (const name of ['cookie', 'origin', 'content-type', 'x-parrotbook-account']) {
         if (request.headers.has(name)) upstreamHeaders.set(name, request.headers.get(name));
+      }
+      if (url.pathname === faceReferencePath && request.headers.has('if-match')) {
+        upstreamHeaders.set('if-match', request.headers.get('if-match'));
       }
       // Cloudflare sets this header for external requests. ESA must opt in after configuring its equivalent.
       const ipHeader = binding ? 'cf-connecting-ip' : env.ACCOUNTS_TRUST_ESA_CLIENT_IP === 'true' && 'ali-real-client-ip';
@@ -113,7 +122,11 @@ async function accountRequest(request, url, env, boundOrigin) {
       const values = header === 'Set-Cookie' && response.headers.getSetCookie ? response.headers.getSetCookie() : [response.headers.get(header)];
       for (const value of values) responseHeaders.append(header, value);
     }
-    if ((response.status >= 300 && response.status < 400) || !response.headers.get('content-type')?.startsWith('application/json')) return unavailable();
+    const type = response.headers.get('content-type');
+    if (url.pathname === faceReferenceDownload && request.method === 'GET' && response.status === 200 && type === 'application/zip') {
+      responseHeaders.set('Content-Type', type);
+      responseHeaders.set('Content-Disposition', `attachment; filename="${faceReferenceFilename}"`);
+    } else if ((response.status >= 300 && response.status < 400) || !type?.startsWith('application/json')) return unavailable();
     return new Response(response.body, { status: response.status, headers: responseHeaders });
   } catch { return unavailable(); }
 }

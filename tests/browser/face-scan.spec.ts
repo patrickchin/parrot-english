@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { BlobReader, BlobWriter, ZipReader } from '@zip.js/zip.js';
 import { expect, test } from '@playwright/test';
 
-test('face scan keeps capture local, resumes a partial set, and exports retaken JPEGs', async ({ page }) => {
+test('face scan resumes capture and explicitly exports or uploads retaken JPEGs', async ({ page, browserName }) => {
   const requests: string[] = [];
   page.on('request', request => {
     if (request.method() !== 'GET') requests.push(request.url());
@@ -134,7 +134,8 @@ test('face scan keeps capture local, resumes a partial set, and exports retaken 
   await page.getByRole('link', { name: 'Download all 5 photos' }).click();
   const file = await download;
   expect(file.suggestedFilename()).toBe('face-references.zip');
-  const zip = new ZipReader(new BlobReader(new Blob([await readFile((await file.path())!)])));
+  const original = await readFile((await file.path())!);
+  const zip = new ZipReader(new BlobReader(new Blob([original])));
   const entries = await zip.getEntries();
   expect(entries.map(entry => entry.filename)).toEqual(['01-front.jpg', '02-left.jpg', '03-right.jpg', '04-up.jpg', '05-down.jpg']);
   for (const entry of entries) {
@@ -143,10 +144,63 @@ test('face scan keeps capture local, resumes a partial set, and exports retaken 
     expect(Array.from(new Uint8Array(await photo.slice(0, 3).arrayBuffer()))).toEqual([0xff, 0xd8, 0xff]);
   }
   await zip.close();
+  expect(requests).toEqual([]);
+
+  const accountId = 'usr_demo';
+  const saved = { count: 5, revision: '"uploaded"', uploadedAt: '2026-12-31T12:00:00Z' };
+  let signedIn = false;
+  let stored = false;
+  let uploadAttempts = 0;
+  await page.route('**/api/me/face-reference**', async route => {
+    const request = route.request();
+    if (!signedIn) return route.fulfill({ status: 401, json: { error: 'request_rejected' } });
+    if (request.url().endsWith('/download')) {
+      expect(request.headers()['x-parrotbook-account']).toBe(accountId);
+      return route.fulfill({ contentType: 'application/zip', body: original });
+    }
+    if (request.method() === 'PUT') {
+      expect(request.headers()['x-parrotbook-account']).toBe(accountId);
+      expect(request.headers()['if-match']).toBe('"empty"');
+      expect(request.headers()['content-type']).toBe('application/zip');
+      // WebKit's request interception does not expose Blob-backed bodies.
+      if (browserName !== 'webkit') expect(request.postDataBuffer()).toEqual(original);
+      if (++uploadAttempts === 1) return route.fulfill({ status: 503, json: { error: 'unavailable' } });
+      stored = true;
+    }
+    if (request.method() === 'DELETE') {
+      expect(request.headers()['if-match']).toBe(saved.revision);
+      stored = false;
+    }
+    return route.fulfill({ json: { accountId, saved: stored ? saved : null } });
+  });
+  await page.getByRole('button', { name: 'Upload photos' }).click();
+  const storage = page.getByRole('dialog', { name: 'Private photos' });
+  const login = storage.getByRole('link', { name: /Sign in to Parrotbook/ });
+  await expect(login).toHaveAttribute('href', '/en/account');
+  await expect(login).toHaveAttribute('target', '_blank');
+  expect(uploadAttempts).toBe(0);
+  signedIn = true;
+  await storage.getByRole('button', { name: 'I’m signed in' }).click();
+  const save = storage.getByRole('button', { name: 'Save to Parrotbook' });
+  await save.click();
+  await expect(storage.getByRole('alert')).toHaveText('Upload didn’t finish. Try again.');
+  await save.click();
+  await expect(storage.getByRole('status')).toHaveText('Photos uploaded');
+  await storage.getByRole('button', { name: 'Close saved photos' }).click();
+  await expect(page.getByRole('button', { name: 'Photos uploaded' })).toBeFocused();
   await page.getByRole('button', { name: 'Discard and start over' }).click();
   await expect(page.getByRole('heading', { name: 'Face scan' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start scan' })).toBeVisible();
-  expect(requests).toEqual([]);
+  await page.getByRole('button', { name: 'Saved photos', exact: true }).click();
+  const privateDownload = page.waitForEvent('download');
+  await storage.getByRole('button', { name: 'Download saved photos' }).click();
+  expect(await readFile((await (await privateDownload).path())!)).toEqual(original);
+  const deletePhotos = storage.getByRole('button', { name: 'Delete saved photos' });
+  await deletePhotos.click();
+  await expect(storage.getByText('Delete the photos saved to your Parrotbook account?')).toBeVisible();
+  expect(stored).toBe(true);
+  await deletePhotos.click();
+  await expect(storage.getByRole('status')).toHaveText('Saved photos deleted');
 });
 
 test('face scan phone handoff opens the same unlisted route in a new session', async ({ page }) => {

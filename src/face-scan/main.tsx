@@ -5,6 +5,7 @@ import { encode } from 'uqr';
 import { scan, type CaptureFeedback } from './capture';
 import { poses, type Pose, type PoseId } from './pose';
 import { archive, referenceName, type References } from './references';
+import { PrivatePhotos } from './PrivatePhotos';
 import './scan.css';
 
 type Phase = 'intro' | 'camera' | 'loading' | 'live' | 'paused' | 'review';
@@ -58,7 +59,7 @@ function PhoneHandoff() {
       setCopyStatus('');
       dialog.current?.showModal();
     }}><QrCode size={18} aria-hidden="true" /> Open on a phone</button>
-    <dialog ref={dialog} className="phone-dialog" aria-labelledby="phone-title" onClose={() => opener.current?.focus()}>
+    <dialog ref={dialog} className="scan-dialog" aria-labelledby="phone-title" onClose={() => opener.current?.focus()}>
       <form method="dialog">
         <button className="icon-button dialog-close" aria-label="Close phone handoff"><X size={21} aria-hidden="true" /></button>
       </form>
@@ -109,7 +110,7 @@ function FaceScan() {
   const [references, setReferences] = useState<References>({});
   const [selected, select] = useState<PoseId>('front');
   const [message, setMessage] = useState('');
-  const [zip, setZip] = useState('');
+  const [zip, setZip] = useState<{ url: string; blob: Blob }>();
   const [zipError, setZipError] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -175,7 +176,7 @@ function FaceScan() {
   }, [active]);
 
   useEffect(() => {
-    setZip('');
+    setZip(undefined);
     setZipError(false);
     if (!reviewing) return;
     let cancelled = false;
@@ -183,7 +184,7 @@ function FaceScan() {
     archive(references).then(blob => {
       if (cancelled) return;
       url = URL.createObjectURL(blob);
-      setZip(url);
+      setZip({ url, blob });
     }).catch(() => { if (!cancelled) setZipError(true); });
     return () => {
       cancelled = true;
@@ -300,6 +301,7 @@ function FaceScan() {
         <p className="setup-tip">Hold your camera at eye level in good light.</p>
         <button className="scan-button primary" onClick={() => start()}><Camera size={19} aria-hidden="true" /> Start scan</button>
         <PhoneHandoff />
+        <PrivatePhotos />
         <p className="fine-print">Use your own face. Your photos stay in this tab until you save them.</p>
       </div>}
 
@@ -322,8 +324,10 @@ function FaceScan() {
             <button className="scan-button secondary" onClick={() => start(selected)}><RotateCcw size={16} aria-hidden="true" /> Retake {selectedPose?.label.toLowerCase()}</button>
             <a className="scan-button secondary" href={selectedReference.url} download={referenceName(selected)}><Download size={16} aria-hidden="true" /> Save this photo</a>
           </div>
-          {zip ? <a className="scan-button primary" href={zip} download="face-references.zip"><Download size={19} aria-hidden="true" /> Download all {count} photos</a>
-            : <p className="archive-status" role="status">{zipError ? 'The ZIP couldn’t be prepared. You can save each photo individually.' : 'Preparing your download…'}</p>}
+          {zip ? <>
+            <PrivatePhotos upload={zip.blob} />
+            <a className="scan-button secondary" href={zip.url} download="face-references.zip"><Download size={19} aria-hidden="true" /> Download all {count} photos</a>
+          </> : <p className="archive-status" role="status">{zipError ? 'The ZIP couldn’t be prepared. You can save each photo individually.' : 'Preparing your photos…'}</p>}
           {count < poses.length && <button className="scan-button quiet extra-angles" onClick={() => start('extra')}>
             {count === 3 ? 'Add chin angles' : 'Add the final angle'}<ChevronRight size={17} aria-hidden="true" />
           </button>}
